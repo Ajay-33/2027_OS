@@ -2052,7 +2052,11 @@
         const spo2El = document.getElementById('fbSpo2Val');
         if (spo2El) spo2El.textContent = fb.spo2 > 0 ? `${fb.spo2}%` : '—';
         const vo2El = document.getElementById('fbVo2Val');
-        if (vo2El) vo2El.textContent = fb.vo2Max > 0 ? `${fb.vo2Max}` : '—';
+        if (vo2El) {
+          if (fb.vo2Max > 0) vo2El.textContent = `${fb.vo2Max}`;
+          else if (fb.tempDelta !== null && fb.tempDelta !== undefined) vo2El.textContent = `${fb.tempDelta >= 0 ? '+' : ''}${fb.tempDelta}°C`;
+          else vo2El.textContent = '—';
+        }
         const respEl = document.getElementById('fbRespVal');
         if (respEl) respEl.textContent = fb.respRate > 0 ? `${fb.respRate}/m` : '—';
         const distEl = document.getElementById('fbDistFloorsVal');
@@ -2747,19 +2751,24 @@
       document.getElementById('btnFanCloud').addEventListener('click', openAccountModal);
       document.getElementById('btnCloseAccount').addEventListener('click', () => document.getElementById('modalAccount').classList.add('hidden'));
       async function pullFitbitFromServer(dateKey, silent = false) {
-        if (!isFitbitConnected) {
-          if (!silent) showToast('Sign In Required', 'Sign in with Google to sync your Fitbit Air');
-          return;
-        }
         const spinIcon = document.getElementById('iconSyncSpin');
         if (spinIcon) spinIcon.classList.add('spin-sync');
         try {
           const res = await fetch('/api/fitbit/sync?date=' + encodeURIComponent(dateKey));
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            if (!silent) showToast('Health Sync Notice', data.error || 'Reconnect Google Health in Account settings');
+          if (res.status === 401) {
+            if (!silent) {
+              openAccountModal();
+              showToast('Sign In Needed', data.error || 'Sign in with Google to sync your Fitbit Air');
+            }
             return;
           }
+          if (!res.ok) {
+            if (!silent) showToast('Health Sync Notice', data.error || 'Could not sync Google Health');
+            return;
+          }
+          isCloudSignedIn = true;
+          isFitbitConnected = true;
           const d = getDayData(dateKey);
           d.fitbit = {
             steps: data.steps || 0,
@@ -2779,7 +2788,7 @@
             source: data.source || 'Fitbit Air · Google Health'
           };
           if (data.sleepHours > 0) d.sleep = data.sleepHours;
-          if (data.azm > 0 && d.move === 0) d.move = data.azm;
+          if (data.azm > 0) d.move = data.azm;
           saveState();
           renderDashboard();
           if (!silent) showToast('Fitbit Air Synced', `${(data.steps || 0).toLocaleString()} steps · ${data.sleepHours || 0}h sleep`);
@@ -2823,11 +2832,6 @@
         btn.addEventListener('click', () => { fitbitModalTab = btn.dataset.fbTab; renderFitbitModalTabs(); });
       });
       document.getElementById('btnFitbitQuickAddStep').addEventListener('click', () => {
-        if (!isCloudSignedIn) {
-          openAccountModal();
-          showToast('Sign in with Google', 'Sign in once to sync your Fitbit Air live');
-          return;
-        }
         pullFitbitFromServer(selectedDate, false);
       });
       document.getElementById('inputFitbitFiles').addEventListener('change', (e) => {

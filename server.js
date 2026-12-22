@@ -50,6 +50,9 @@ async function initDatabase() {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
+  await pool.query(`ALTER TABLE planner_users ADD COLUMN IF NOT EXISTS google_access_token TEXT;`);
+  await pool.query(`ALTER TABLE planner_users ADD COLUMN IF NOT EXISTS google_refresh_token TEXT;`);
+  await pool.query(`ALTER TABLE planner_users ADD COLUMN IF NOT EXISTS google_expires_at BIGINT;`);
   await pool.query(`
     CREATE TABLE IF NOT EXISTS "user_sessions" (
       "sid" varchar NOT NULL COLLATE "default",
@@ -390,15 +393,17 @@ async function start() {
       const steps = Number(raw.steps.json?.rollupDataPoints?.[0]?.steps?.countSum || 0);
       const calories = Math.round(Number(raw.calories.json?.rollupDataPoints?.[0]?.totalCalories?.kcalSum || 0));
 
-      // Active Zone Minutes (primary on Fitbit Air) with Active Minutes fallback
+      // Active Zone Minutes (verified exact v4 fields: sumInFatBurnHeartZone + sumInCardioHeartZone + sumInPeakHeartZone)
       const azmObj = raw.azm.json?.rollupDataPoints?.[0]?.activeZoneMinutes || {};
-      const azmPrimary = sumNumericFields(azmObj, ['activeZoneMinutesSum', 'totalMinutesSum', 'minutesSum', 'fatBurnMinutesSum', 'cardioMinutesSum', 'peakMinutesSum']);
-      const amObj = raw.activeMinutes.json?.rollupDataPoints?.[0]?.activeMinutes || {};
-      const amFallback = Math.round(
-        Number(amObj.activeMinutesSum || amObj.moderateMinutesSum || 0) +
-        Number(amObj.vigorousMinutesSum || 0)
-      );
-      const azm = Math.round(azmPrimary || amFallback);
+      const azmZonesSum =
+        Number(azmObj.sumInFatBurnHeartZone || 0) +
+        Number(azmObj.sumInCardioHeartZone || 0) +
+        Number(azmObj.sumInPeakHeartZone || 0);
+      const amList = raw.activeMinutes.json?.rollupDataPoints?.[0]?.activeMinutes?.activeMinutesRollupByActivityLevel || [];
+      const amModVig = amList
+        .filter(x => x.activityLevel === 'MODERATE' || x.activityLevel === 'VIGOROUS')
+        .reduce((acc, x) => acc + Number(x.activeMinutesSum || 0), 0);
+      const azm = Math.round(azmZonesSum || amModVig);
 
       const distObj = raw.distance.json?.rollupDataPoints?.[0]?.distance || {};
       const distMeters = Number(distObj.millimetersSum || 0) / 1000 || Number(distObj.metersSum || 0);
@@ -415,8 +420,9 @@ async function start() {
         const s = pt?.sleep || {};
         const mins = Number(s?.summary?.minutesAsleep || 0);
         totalSleepMin += mins;
-        if (!sleepScore && Number(s?.summary?.minutesInBed || 0) > 0) {
-          sleepScore = Math.round((mins / Number(s.summary.minutesInBed)) * 100);
+        const sleepPeriod = Number(s?.summary?.minutesInSleepPeriod || s?.summary?.minutesInBed || 0);
+        if (!sleepScore && sleepPeriod > 0) {
+          sleepScore = Math.min(100, Math.round((mins / sleepPeriod) * 100));
         }
         if (Array.isArray(s.stages)) {
           for (const st of s.stages) {
@@ -449,16 +455,29 @@ async function start() {
       const vo2Max = Math.round(sumNumericFields(latestVo2, ['vo2Max', 'cardioFitnessScore', 'millilitersPerKilogramPerMinute']));
 
       const tempPt = findDayPoint(raw.temp.json?.dataPoints, 'dailySleepTemperatureDerivations', date);
-      const tempDelta = tempPt && tempPt.relativeBaselineCelsius !== undefined
-        ? Math.round(Number(tempPt.relativeBaselineCelsius) * 10) / 10
-        : null;
+      let tempDelta = null;
+      if (tempPt) {
+        if (tempPt.nightlyTemperatureCelsius !== undefined && tempPt.baselineTemperatureCelsius !== undefined) {
+          tempDelta = Math.round((Number(tempPt.nightlyTemperatureCelsius) - Number(tempPt.baselineTemperatureCelsius)) * 10) / 10;
+        } else if (tempPt.relativeBaselineCelsius !== undefined) {
+          tempDelta = Math.round(Number(tempPt.relativeBaselineCelsius) * 10) / 10;
+        }
+      }
 
       const exercises = (raw.exercise.json?.dataPoints || []).map(pt => {
         const ex = pt?.exercise || {};
-        const durMin = ex.interval?.startTime && ex.interval?.endTime
-          ? Math.max(1, Math.round((new Date(ex.interval.endTime) - new Date(ex.interval.startTime)) / 60000))
-          : 0;
-        return { type: ex.exerciseType || ex.displayName || 'Workout', durationMin: durMin };
+        let durMin = 0;
+        if (typeof ex.activeDuration === 'string' && ex.activeDuration.endsWith('s')) {
+          durMin = Math.max(1, Math.round(parseFloat(ex.activeDuration) / 60));
+        } else if (ex.interval?.startTime && ex.interval?.endTime) {
+          durMin = Math.max(1, Math.round((new Date(ex.interval.endTime) - new Date(ex.interval.startTime)) / 60000));
+        }
+        return {
+          type: ex.displayName || ex.exerciseType || 'Workout',
+          durationMin: durMin,
+          calories: Math.round(Number(ex.metricsSummary?.caloriesKcal || 0)),
+          avgHr: Math.round(Number(ex.metricsSummary?.averageHeartRateBeatsPerMinute || 0))
+        };
       });
 
       // Compute Readiness Score (0-100) from available vitals
@@ -500,40 +519,49 @@ async function start() {
     const q = String(message).trim();
     if (!q) return res.status(400).json({ error: 'Ask a question first.' });
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    let geminiFailureReason = '';
     if (apiKey) {
-      try {
-        const systemPrompt = `You are Ajay's sharp, warm, data-driven Personal 2027 OS & Fitbit Air Coach.
+      const systemPrompt = `You are Ajay's sharp, warm, data-driven Personal 2027 OS & Fitbit Air Coach.
 Answer concisely in 2-4 crisp bullet points or 1-2 short paragraphs using his real metrics below. Be specific with his numbers, give actionable advice (training intensity, recovery, sleep, deep work, habit streaks), and never invent metrics that are 0 or missing.
 
 USER LIVE SNAPSHOT:
 ${JSON.stringify(context, null, 2)}`;
 
-        const contents = [
-          ...history.slice(-6).map(m => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: String(m.text || '') }]
-          })),
-          { role: 'user', parts: [{ text: q }] }
-        ];
+      const contents = [
+        ...history.slice(-6).filter(m => m && m.text).map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: String(m.text) }]
+        })),
+        { role: 'user', parts: [{ text: q }] }
+      ];
 
-        const gRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents,
-              generationConfig: { temperature: 0.65, maxOutputTokens: 420 }
-            })
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+      for (const model of modelsToTry) {
+        try {
+          const gRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents,
+                generationConfig: { temperature: 0.65, maxOutputTokens: 450 }
+              })
+            }
+          );
+          const gJson = await gRes.json().catch(() => ({}));
+          const reply = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (gRes.ok && reply) {
+            return res.json({ reply, engine: model });
           }
-        );
-        const gJson = await gRes.json();
-        const reply = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (reply) return res.json({ reply, engine: 'Gemini 2.5 Flash' });
-      } catch (err) {
-        console.error('[Gemini AI Coach Error]', err.message);
+          geminiFailureReason = gJson?.error?.message || `HTTP ${gRes.status} from ${model}`;
+          console.error(`[Gemini AI Coach Error - ${model}]`, geminiFailureReason);
+        } catch (err) {
+          geminiFailureReason = err.message;
+          console.error(`[Gemini AI Coach Exception - ${model}]`, err.message);
+        }
       }
     }
 
@@ -574,7 +602,11 @@ ${JSON.stringify(context, null, 2)}`;
         ? `Best next win: finish **${missedHabits[0]}** and log a quick Focus session.`
         : `You're crushing today's checklist—keep hydrating (${today.water || 0}/8) and wind down on time.`);
     }
-    lines.push(`*(Tip: Add a free \`GEMINI_API_KEY\` from Google AI Studio in Render's Environment tab to unlock full generative Gemini 2.5 Flash coaching!)*`);
+    if (apiKey && geminiFailureReason) {
+      lines.push(`*(Gemini API notice: ${geminiFailureReason})*`);
+    } else if (!apiKey) {
+      lines.push(`*(Tip: Add a free GEMINI_API_KEY in Render's Environment tab to unlock Gemini coaching.)*`);
+    }
 
     res.json({ reply: lines.join('\n\n'), engine: 'Built-in Coach' });
   });
