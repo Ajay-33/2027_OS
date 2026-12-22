@@ -324,6 +324,23 @@ async function start() {
         rhrRes.json().catch(() => ({}))
       ]);
 
+      // Surface clear Google Health API errors instead of silent zeros
+      const firstErr = [stepsJson, calJson, azmJson, sleepJson, rhrJson].find(j => j && j.error);
+      if (!stepsRes.ok && firstErr?.error) {
+        const msg = firstErr.error.message || 'Google Health API request failed';
+        const code = firstErr.error.code || stepsRes.status;
+        if (code === 401) {
+          return res.status(401).json({ error: 'Google Health permission expired. Click Reconnect Health to sign in again.' });
+        }
+        if (String(msg).includes('ACCOUNT_NOT_LINKED')) {
+          return res.status(400).json({ error: 'Link your Fitbit Air to the Google Health mobile app with this Gmail first.' });
+        }
+        if (code === 403) {
+          return res.status(403).json({ error: 'Google Health API permission denied. Enable Google Health API in Cloud Console & grant health scopes on sign-in.' });
+        }
+        return res.status(502).json({ error: msg });
+      }
+
       const steps = Number(stepsJson?.rollupDataPoints?.[0]?.steps?.countSum || 0);
       const calories = Math.round(Number(calJson?.rollupDataPoints?.[0]?.totalCalories?.kcalSum || 0));
 

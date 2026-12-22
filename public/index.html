@@ -376,6 +376,20 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .view-enter { animation: fadeSlideIn 0.24s ease-out; }
+  
+    /* Mobile & Polish Enhancements */
+    html, body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+    @media (max-width: 640px) {
+      input[type="text"], input[type="email"], input[type="number"], textarea, select { font-size: 16px !important; }
+    }
+    .mobile-bottom-nav {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .mobile-nav-btn.active {
+      color: var(--accent-1);
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .spin-sync { animation: spinSlow 0.9s linear infinite; }
   </style>
 </head>
 <body data-theme="ember" data-mode="dark" class="selection:bg-orange-500/30">
@@ -399,12 +413,12 @@
         </div>
       </div>
 
-      <!-- Segmented Tabs -->
-      <nav class="flex items-center surface-pill rounded-xl p-1 gap-0.5" aria-label="Primary views">
-        <button id="tabBtn2027" data-tab="dashboard" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all">2027</button>
-        <button id="tabBtnMaps" data-tab="maps" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all">Maps</button>
-        <button id="tabBtnWeek" data-tab="week" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all">Week</button>
-        <button id="tabBtnYear" data-tab="year" class="nav-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all">Year</button>
+      <!-- Desktop Segmented Tabs -->
+      <nav class="hidden md:flex items-center surface-pill rounded-xl p-1 gap-0.5" aria-label="Primary views">
+        <button id="tabBtn2027" data-tab="dashboard" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Today</button>
+        <button id="tabBtnMaps" data-tab="maps" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Goals</button>
+        <button id="tabBtnWeek" data-tab="week" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Week</button>
+        <button id="tabBtnYear" data-tab="year" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Year</button>
       </nav>
 
       <!-- Right Controls: Avatar Fan-Out (Connected Services) + Mode Wipe Toggle + Cmd + Account -->
@@ -523,9 +537,12 @@
             <span id="fitbitSyncSourceBadge" class="text-[10px] px-2 py-0.5 rounded-full surface-pill text-sub">Ready to sync</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnFitbitQuickAddStep" class="surface-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold text-teal-400">+1k steps</button>
-            <button id="btnOpenFitbitFromCard" class="px-3 py-1 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-[11px] font-semibold shadow-md shadow-teal-500/25 hover:brightness-110 transition-all">
-              Sync / Import
+            <button id="btnFitbitQuickAddStep" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-[11px] font-semibold shadow-md shadow-teal-500/25 hover:brightness-110 transition-all inline-flex items-center gap-1.5">
+              <svg id="iconSyncSpin" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Sync Live</span>
+            </button>
+            <button id="btnOpenFitbitFromCard" class="surface-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-sub hover:text-main transition-colors">
+              Manual / Import
             </button>
           </div>
         </div>
@@ -955,6 +972,28 @@
 
   </main>
 
+  <!-- ==================== MOBILE BOTTOM TAB BAR ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] backdrop-blur-xl mobile-bottom-nav" aria-label="Mobile navigation">
+    <div class="grid grid-cols-4 h-14 max-w-md mx-auto">
+      <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+        <span>Today</span>
+      </button>
+      <button data-tab="maps" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+        <span>Goals</span>
+      </button>
+      <button data-tab="week" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span>Week</span>
+      </button>
+      <button data-tab="year" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span>Year</span>
+      </button>
+    </div>
+  </nav>
+
   <!-- ==================== GOOGLE ACCOUNT & AUTO-SYNC MODAL ==================== -->
   <div id="modalAccount" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
     <div class="glass-card rounded-3xl w-full max-w-md p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl">
@@ -1378,14 +1417,18 @@
       function saveState(skipCloud = false) {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         if (!skipCloud && isCloudSignedIn) {
+          const badge = document.getElementById('liveSyncBadge');
+          if (badge) badge.textContent = 'Syncing...';
           clearTimeout(cloudSaveTimer);
           cloudSaveTimer = setTimeout(() => {
             fetch('/api/state', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(state)
-            }).catch(() => {});
-          }, 600);
+            })
+              .then(r => { if (r.ok && badge) badge.textContent = 'Cloud Synced'; })
+              .catch(() => { if (badge) badge.textContent = 'Saved locally'; });
+          }, 500);
         }
       }
 
@@ -1828,14 +1871,20 @@
         const liveBadge = document.getElementById('liveSyncBadge');
         if (acc.signedIn && acc.email) {
           dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          label.textContent = acc.email.split('@')[0];
-          liveBadge.textContent = `Google · ${acc.email}`;
+          label.textContent = (acc.name || acc.email.split('@')[0]).split(' ')[0];
+          liveBadge.textContent = 'Cloud Synced';
+          liveBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 font-semibold';
         } else {
           dot.className = 'w-2 h-2 rounded-full bg-amber-400';
           label.textContent = 'Sign in';
           liveBadge.textContent = 'Local Mode';
         }
 
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          const isCurrent = btn.dataset.tab === activeTab;
+          btn.classList.toggle('active', isCurrent);
+          btn.classList.toggle('text-sub', !isCurrent);
+        });
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const isCurrent = btn.dataset.tab === activeTab;
           btn.className = isCurrent
@@ -2428,7 +2477,12 @@
         if (acc.signedIn) {
           document.getElementById('accountNameLabel').textContent = acc.name || state.settings.ownerName || 'Ajay';
           document.getElementById('accountEmailLabel').textContent = acc.email;
-          document.getElementById('accountAvatarBadge').textContent = (acc.name || acc.email || 'A')[0].toUpperCase();
+          const avEl = document.getElementById('accountAvatarBadge');
+          if (acc.picture) {
+            avEl.innerHTML = `<img src="${acc.picture}" alt="Profile" class="w-10 h-10 rounded-full object-cover" referrerpolicy="no-referrer" />`;
+          } else {
+            avEl.textContent = (acc.name || acc.email || 'A')[0].toUpperCase();
+          }
           document.getElementById('selectSyncInterval').value = acc.syncInterval || '30';
         } else {
           document.getElementById('inputGmailAddr').value = acc.email || '';
@@ -2556,8 +2610,9 @@
       }
 
       // ==================== EVENT HANDLERS ====================
-      document.querySelectorAll('.nav-tab').forEach(btn => {
+      document.querySelectorAll('.nav-tab, .mobile-nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           activeTab = btn.dataset.tab;
           if (activeTab === 'week') selectedWeekMonday = getMondayKey(selectedDate);
           renderAll();
@@ -2576,16 +2631,18 @@
       document.getElementById('btnCloseAccount').addEventListener('click', () => document.getElementById('modalAccount').classList.add('hidden'));
       async function pullFitbitFromServer(dateKey, silent = false) {
         if (!isFitbitConnected) {
-          if (!silent) showToast('Reconnect Health First', 'Tap Reconnect Health to link your Fitbit Air');
+          if (!silent) showToast('Sign In Required', 'Sign in with Google to sync your Fitbit Air');
           return;
         }
+        const spinIcon = document.getElementById('iconSyncSpin');
+        if (spinIcon) spinIcon.classList.add('spin-sync');
         try {
           const res = await fetch('/api/fitbit/sync?date=' + encodeURIComponent(dateKey));
+          const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            if (!silent) showToast('Fitbit Sync Needed', 'Reconnect Fitbit in Account settings');
+            if (!silent) showToast('Health Sync Notice', data.error || 'Reconnect Google Health in Account settings');
             return;
           }
-          const data = await res.json();
           const d = getDayData(dateKey);
           d.fitbit = {
             steps: data.steps || d.fitbit.steps || 0,
@@ -2601,7 +2658,9 @@
           renderDashboard();
           if (!silent) showToast('Fitbit Air Synced', `${(data.steps || 0).toLocaleString()} steps · ${data.sleepHours || 0}h sleep`);
         } catch (err) {
-          if (!silent) showToast('Sync Failed', 'Could not reach Fitbit API');
+          if (!silent) showToast('Sync Failed', 'Could not reach server. Check your connection.');
+        } finally {
+          if (spinIcon) spinIcon.classList.remove('spin-sync');
         }
       }
 
@@ -2638,10 +2697,12 @@
         btn.addEventListener('click', () => { fitbitModalTab = btn.dataset.fbTab; renderFitbitModalTabs(); });
       });
       document.getElementById('btnFitbitQuickAddStep').addEventListener('click', () => {
-        const d = getDayData(selectedDate);
-        d.fitbit.steps = (d.fitbit.steps || 0) + 1000;
-        if (!d.fitbit.source) d.fitbit.source = 'Manual Sync';
-        saveState(); renderDashboard();
+        if (!isCloudSignedIn) {
+          openAccountModal();
+          showToast('Sign in with Google', 'Sign in once to sync your Fitbit Air live');
+          return;
+        }
+        pullFitbitFromServer(selectedDate, false);
       });
       document.getElementById('inputFitbitFiles').addEventListener('change', (e) => {
         if (e.target.files?.length) handleFitbitFileList(e.target.files);
@@ -2709,9 +2770,16 @@
       });
 
       // Date switching
-      document.getElementById('btnPrevDay').addEventListener('click', () => { selectedDate = addDays(selectedDate, -1); renderDashboard(); });
-      document.getElementById('btnNextDay').addEventListener('click', () => { selectedDate = addDays(selectedDate, 1); renderDashboard(); });
-      document.getElementById('btnJumpToday').addEventListener('click', () => { selectedDate = getTodayKey(); renderDashboard(); });
+      function onDateChanged() {
+        renderDashboard();
+        if (isCloudSignedIn && isFitbitConnected) {
+          const d = getDayData(selectedDate);
+          if (!d.fitbit || !d.fitbit.source) pullFitbitFromServer(selectedDate, true);
+        }
+      }
+      document.getElementById('btnPrevDay').addEventListener('click', () => { selectedDate = addDays(selectedDate, -1); onDateChanged(); });
+      document.getElementById('btnNextDay').addEventListener('click', () => { selectedDate = addDays(selectedDate, 1); onDateChanged(); });
+      document.getElementById('btnJumpToday').addEventListener('click', () => { selectedDate = getTodayKey(); onDateChanged(); });
 
       // Water
       document.getElementById('waterDrops').addEventListener('click', (e) => {
@@ -2776,6 +2844,29 @@
         document.getElementById('formAddHabit').classList.add('hidden');
         saveState(); renderDashboard(); showToast('Habit Added', name);
       });
+      // Real mobile touch swipe gesture on habit rows
+      let habitTouchStartX = 0;
+      let habitTouchStartY = 0;
+      let habitTouchId = null;
+      const habitsListEl = document.getElementById('habitsList');
+      habitsListEl.addEventListener('touchstart', (e) => {
+        const row = e.target.closest('[data-habit-row]');
+        if (!row || !e.touches.length) return;
+        habitTouchStartX = e.touches[0].clientX;
+        habitTouchStartY = e.touches[0].clientY;
+        habitTouchId = row.dataset.habitRow;
+      }, { passive: true });
+      habitsListEl.addEventListener('touchend', (e) => {
+        if (!habitTouchId || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - habitTouchStartX;
+        const dy = e.changedTouches[0].clientY - habitTouchStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          swipedHabitId = dx < 0 ? habitTouchId : null;
+          renderDashboard();
+        }
+        habitTouchId = null;
+      }, { passive: true });
+
       document.getElementById('habitsList').addEventListener('click', (e) => {
         const swipeBtn = e.target.closest('[data-habit-swipe-btn]');
         const toggleBtn = e.target.closest('[data-habit-toggle]');
