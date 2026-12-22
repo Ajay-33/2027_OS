@@ -410,25 +410,71 @@ async function start() {
       const distanceKm = Math.round((distMeters / 1000) * 100) / 100;
       const floors = Math.round(Number(raw.floors.json?.rollupDataPoints?.[0]?.floors?.countSum || 0));
 
-      // Sleep + Stages
+      // Helper: format UTC ISO + offset string ("19800s") into local 12-hour clock ("12:46 AM")
+      function formatLocalClock(isoStr, offsetStr) {
+        if (!isoStr) return '';
+        const ms = Date.parse(isoStr);
+        if (Number.isNaN(ms)) return '';
+        const offsetSec = typeof offsetStr === 'string' && offsetStr.endsWith('s') ? parseInt(offsetStr, 10) : 0;
+        const local = new Date(ms + offsetSec * 1000);
+        let h = local.getUTCHours();
+        const m = String(local.getUTCMinutes()).padStart(2, '0');
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+      }
+
+      // Sleep + Full Stages (Deep, REM, Light, Awake, Bedtime, Wake Time, Awakenings)
       const sleepPoints = raw.sleep.json?.dataPoints || [];
       let totalSleepMin = 0;
       let sleepScore = 0;
       let deepMin = 0;
       let remMin = 0;
+      let lightMin = 0;
+      let awakeMin = 0;
+      let awakenings = 0;
+      let bedtime = '';
+      let wakeTime = '';
       for (const pt of sleepPoints) {
         const s = pt?.sleep || {};
         const mins = Number(s?.summary?.minutesAsleep || 0);
         totalSleepMin += mins;
+        awakeMin += Number(s?.summary?.minutesAwake || 0);
+        if (Array.isArray(s.shortAwakenings)) awakenings += s.shortAwakenings.length;
+
+        const isMain = s?.metadata?.mainSleep !== false;
+        if ((!bedtime || isMain) && s?.interval?.startTime) {
+          bedtime = formatLocalClock(s.interval.startTime, s.interval.startUtcOffset);
+          wakeTime = formatLocalClock(s.interval.endTime, s.interval.endUtcOffset);
+        }
+
         const sleepPeriod = Number(s?.summary?.minutesInSleepPeriod || s?.summary?.minutesInBed || 0);
         if (!sleepScore && sleepPeriod > 0) {
           sleepScore = Math.min(100, Math.round((mins / sleepPeriod) * 100));
         }
-        if (Array.isArray(s.stages)) {
+
+        // Prefer summary.stagesSummary if populated, else sum stage intervals
+        let parsedSummary = false;
+        if (Array.isArray(s?.summary?.stagesSummary) && s.summary.stagesSummary.length) {
+          for (const item of s.summary.stagesSummary) {
+            const stType = String(item.stage || item.type || item.sleepStageType || '').toUpperCase();
+            const stMin = Number(item.minutes || item.totalMinutes || item.durationMinutes || 0);
+            if (stMin > 0) {
+              parsedSummary = true;
+              if (stType === 'DEEP') deepMin += stMin;
+              else if (stType === 'REM') remMin += stMin;
+              else if (stType === 'LIGHT') lightMin += stMin;
+              else if (stType === 'AWAKE' && awakeMin === 0) awakeMin += stMin;
+            }
+          }
+        }
+        if (!parsedSummary && Array.isArray(s.stages)) {
           for (const st of s.stages) {
-            const durMs = (new Date(st.endTime) - new Date(st.startTime)) || 0;
-            if (st.type === 'DEEP') deepMin += Math.round(durMs / 60000);
-            if (st.type === 'REM') remMin += Math.round(durMs / 60000);
+            const stType = String(st.type || st.stage || st.sleepStageType || '').toUpperCase();
+            const durMin = Math.round(((new Date(st.endTime) - new Date(st.startTime)) || 0) / 60000);
+            if (stType === 'DEEP') deepMin += durMin;
+            else if (stType === 'REM') remMin += durMin;
+            else if (stType === 'LIGHT') lightMin += durMin;
           }
         }
       }
@@ -489,11 +535,13 @@ async function start() {
       if (spo2 > 0) { scoreSum += (spo2 >= 96 ? 96 : spo2 >= 94 ? 80 : 60) * 0.1; scoreWeight += 0.1; }
       const readiness = scoreWeight > 0 ? Math.round(scoreSum / scoreWeight) : 0;
 
+      const workoutMinutes = exercises.reduce((acc, ex) => acc + (ex.durationMin || 0), 0);
+
       res.json({
         date, steps, calories, azm, distanceKm, floors,
-        sleepHours, sleepScore, deepMin, remMin,
+        sleepHours, sleepScore, deepMin, remMin, lightMin, awakeMin, awakenings, bedtime, wakeTime,
         rhr, hrv, spo2, respRate, vo2Max, tempDelta,
-        readiness, exercises,
+        readiness, exercises, workoutMinutes,
         source: 'Fitbit Air · Google Health'
       });
     } catch (err) {

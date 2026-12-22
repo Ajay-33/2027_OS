@@ -580,7 +580,7 @@
               <span class="text-amber-400 font-semibold">AZM</span>
             </div>
             <div id="fbAzmValue" class="text-2xl font-bold text-main mt-1 odometer">0 min</div>
-            <div class="text-[10px] text-mute mt-2">Syncs with Move</div>
+            <div class="text-[10px] text-mute mt-2">Fat Burn + Cardio + Peak</div>
           </div>
 
           <div class="rounded-2xl surface-pill p-3.5">
@@ -746,6 +746,7 @@
                 <div class="mt-3 h-2 w-full rounded-full bg-slate-500/15 overflow-hidden">
                   <div id="sleepBar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-blue-400 to-cyan-400 transition-all duration-400" style="width: 0%"></div>
                 </div>
+                <div id="sleepStagesBox" class="hidden mt-3 pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5"></div>
               </div>
               <div class="grid grid-cols-4 gap-1.5">
                 <button data-sleep="-1" class="sleep-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-1h</button>
@@ -759,7 +760,7 @@
             <div class="glass-card rounded-3xl p-5 flex flex-col justify-between gap-3.5 relative overflow-hidden">
               <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-emerald-400 via-teal-400 to-lime-400 opacity-75"></div>
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-400">Move</span>
+                <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-400">Workouts</span>
                 <span id="moveGoalLabel" class="text-xs text-sub tabular-nums">goal 30 min</span>
               </div>
               <div>
@@ -770,7 +771,8 @@
                 <div class="mt-3 h-2 w-full rounded-full bg-slate-500/15 overflow-hidden">
                   <div id="moveBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-400" style="width: 0%"></div>
                 </div>
-                <div id="moveTypeTags" class="flex flex-wrap items-center gap-1 mt-2.5"></div>
+                <div id="fitbitWorkoutsStrip" class="hidden flex-wrap items-center gap-1.5 mt-2.5"></div>
+                <div id="moveTypeTags" class="flex flex-wrap items-center gap-1 mt-2"></div>
               </div>
               <div class="grid grid-cols-4 gap-1.5">
                 <button data-move="-10" class="move-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-10</button>
@@ -2045,6 +2047,52 @@
         const distEl = document.getElementById('fbDistFloorsVal');
         if (distEl) distEl.textContent = (fb.distanceKm > 0 || fb.floors > 0) ? `${fb.distanceKm || 0}km · ${fb.floors || 0}f` : '—';
 
+        // Render Sleep Stages Stacked Bar inside SLEEP card
+        const stagesBox = document.getElementById('sleepStagesBox');
+        if (stagesBox) {
+          const totalSt = (fb.deepMin || 0) + (fb.remMin || 0) + (fb.lightMin || 0) + (fb.awakeMin || 0);
+          if (totalSt > 0) {
+            const fmtM = (m) => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+            const pct = (m) => Math.round((m / totalSt) * 100);
+            stagesBox.classList.remove('hidden');
+            stagesBox.innerHTML = `
+              <div class="flex items-center justify-between text-[10px] text-sub">
+                <span>${fb.bedtime && fb.wakeTime ? `${fb.bedtime} → ${fb.wakeTime}` : 'Sleep Stages'}</span>
+                <span class="text-indigo-300 font-semibold">${pct((fb.deepMin || 0) + (fb.remMin || 0))}% restorative</span>
+              </div>
+              <div class="h-2 w-full rounded-full overflow-hidden flex gap-0.5 bg-slate-500/15">
+                <div style="width:${pct(fb.deepMin || 0)}%" class="bg-indigo-500" title="Deep"></div>
+                <div style="width:${pct(fb.remMin || 0)}%" class="bg-violet-400" title="REM"></div>
+                <div style="width:${pct(fb.lightMin || 0)}%" class="bg-sky-400/80" title="Light"></div>
+                <div style="width:${pct(fb.awakeMin || 0)}%" class="bg-rose-400/80" title="Awake"></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-mute tabular-nums">
+                <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-indigo-500 mr-1"></span>Deep ${fmtM(fb.deepMin || 0)} (${pct(fb.deepMin || 0)}%)</span>
+                <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-violet-400 mr-1"></span>REM ${fmtM(fb.remMin || 0)} (${pct(fb.remMin || 0)}%)</span>
+                <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-400 mr-1"></span>Light ${fmtM(fb.lightMin || 0)}</span>
+              </div>`;
+          } else {
+            stagesBox.classList.add('hidden');
+          }
+        }
+
+        // Render Logged Fitbit Workouts Pills inside WORKOUTS card
+        const wkStrip = document.getElementById('fitbitWorkoutsStrip');
+        if (wkStrip) {
+          const exs = Array.isArray(fb.exercises) ? fb.exercises : [];
+          if (exs.length) {
+            wkStrip.classList.remove('hidden');
+            wkStrip.classList.add('flex');
+            wkStrip.innerHTML = exs.map(ex => `
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-semibold tabular-nums">
+                ${ex.type} · ${ex.durationMin}m${ex.calories ? ` · ${ex.calories} kcal` : ''}
+              </span>`).join('');
+          } else {
+            wkStrip.classList.add('hidden');
+            wkStrip.classList.remove('flex');
+          }
+        }
+
         const insightEl = document.getElementById('fbAutoInsight');
         if (insightEl) {
           const azmNow = fb.azm || dayData.move || 0;
@@ -2755,12 +2803,21 @@
           isCloudSignedIn = true;
           isFitbitConnected = true;
           const d = getDayData(dateKey);
+          const exList = Array.isArray(data.exercises) ? data.exercises : [];
+          const exTotalMin = Number(data.workoutMinutes || exList.reduce((acc, e) => acc + (e.durationMin || 0), 0));
           d.fitbit = {
             steps: data.steps || 0,
             rhr: data.rhr || 0,
             azm: data.azm || 0,
             calories: data.calories || 0,
             sleepScore: data.sleepScore || 0,
+            deepMin: data.deepMin || 0,
+            remMin: data.remMin || 0,
+            lightMin: data.lightMin || 0,
+            awakeMin: data.awakeMin || 0,
+            awakenings: data.awakenings || 0,
+            bedtime: data.bedtime || '',
+            wakeTime: data.wakeTime || '',
             hrv: data.hrv || 0,
             spo2: data.spo2 || 0,
             respRate: data.respRate || 0,
@@ -2769,11 +2826,13 @@
             distanceKm: data.distanceKm || 0,
             floors: data.floors || 0,
             readiness: data.readiness || 0,
-            exercises: Array.isArray(data.exercises) ? data.exercises : [],
+            exercises: exList,
+            workoutMinutes: exTotalMin,
             source: data.source || 'Fitbit Air · Google Health'
           };
           if (data.sleepHours > 0) d.sleep = data.sleepHours;
-          if (data.azm > 0) d.move = data.azm;
+          // Workouts card now tracks ONLY logged Fitbit workouts (separate from all-day Active Zone Minutes)
+          if (exTotalMin > 0) d.move = exTotalMin;
           saveState();
           renderDashboard();
           if (!silent) showToast('Fitbit Air Synced', `${(data.steps || 0).toLocaleString()} steps · ${data.sleepHours || 0}h sleep`);
@@ -2889,7 +2948,7 @@
         renderDashboard();
         if (isCloudSignedIn && isFitbitConnected) {
           const d = getDayData(selectedDate);
-          if (!d.fitbit || !d.fitbit.source || d.fitbit.readiness === undefined) pullFitbitFromServer(selectedDate, true);
+          if (!d.fitbit || !d.fitbit.source || d.fitbit.deepMin === undefined) pullFitbitFromServer(selectedDate, true);
         }
       }
       document.getElementById('btnPrevDay').addEventListener('click', () => { selectedDate = addDays(selectedDate, -1); onDateChanged(); });
@@ -3344,12 +3403,26 @@
           recSummary = `Your body is asking for rest (${recovery}/100). Keep exercise light, hydrate well, and target 8+ hours of sleep tonight.`;
         }
 
-        // 5. 7-Day Sleep Debt & Restorative Sleep
+        // 5. 7-Day Sleep Debt + Full Sleep Architecture (Deep / REM / Light / Timing)
         const recentSleeps = [...sleepVals, ...(d.sleep > 0 ? [d.sleep] : [])];
         const sleepDebtHrs = recentSleeps.length
           ? Math.round(recentSleeps.reduce((acc, h) => acc + (sleepGoal - h), 0) * 10) / 10
           : 0;
         const sleepAvg = recentSleeps.length ? Math.round(avg(recentSleeps) * 10) / 10 : 0;
+
+        const totalStageMin = (fb.deepMin || 0) + (fb.remMin || 0) + (fb.lightMin || 0);
+        const deepPct = totalStageMin > 0 ? Math.round(((fb.deepMin || 0) / totalStageMin) * 100) : 0;
+        const remPct = totalStageMin > 0 ? Math.round(((fb.remMin || 0) / totalStageMin) * 100) : 0;
+        const restorativePct = deepPct + remPct;
+        let sleepStageVerdict = '';
+        if (totalStageMin > 0) {
+          const notes = [];
+          if (deepPct >= 15) notes.push(`Strong physical repair (Deep ${deepPct}%)`);
+          else notes.push(`Low Deep sleep (${deepPct}% — avoid heavy meals/caffeine late)`);
+          if (remPct >= 20) notes.push(`Great memory & mental recharge (REM ${remPct}%)`);
+          else notes.push(`Low REM (${remPct}% — protect your final 90m of morning sleep)`);
+          sleepStageVerdict = notes.join(' · ');
+        }
 
         // 6. Early-Warning Body Signals (Temp, Resp, SpO2, RHR vs baseline)
         const signals = [];
@@ -3448,7 +3521,7 @@
         return {
           d, fb, recovery, strain, strainZone, strainColor, strainAdvice,
           recTitle, recColor, recBadgeBg, recSummary,
-          sleepDebtHrs, sleepAvg, sleepGoal, signals, actions, correlation,
+          sleepDebtHrs, sleepAvg, sleepGoal, deepPct, remPct, restorativePct, totalStageMin, sleepStageVerdict, signals, actions, correlation,
           exercises: Array.isArray(fb.exercises) ? fb.exercises : []
         };
       }
@@ -3531,17 +3604,36 @@
             ${intel.correlation ? `<div class="text-[11px] text-teal-300 pt-1">${intel.correlation}</div>` : ''}
           </div>
 
-          <!-- 4. Sleep Bank & Debt -->
-          <div class="p-3.5 rounded-2xl surface-pill flex items-center justify-between">
-            <div>
-              <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">7-Day Sleep Bank</div>
-              <div class="text-[11px] text-sub mt-0.5">${intel.sleepAvg > 0 ? `Avg ${intel.sleepAvg}h vs ${intel.sleepGoal}h goal` : 'Log or sync sleep to track debt'}</div>
-            </div>
-            <div class="text-right">
-              <div class="text-sm font-bold tabular-nums ${intel.sleepDebtHrs <= 0.5 ? 'text-emerald-400' : intel.sleepDebtHrs <= 3 ? 'text-amber-400' : 'text-rose-400'}">
-                ${intel.sleepAvg > 0 ? (intel.sleepDebtHrs <= 0 ? `+${Math.abs(intel.sleepDebtHrs)}h surplus` : `-${intel.sleepDebtHrs}h debt`) : '—'}
+          <!-- 4. Sleep Architecture & 7-Day Sleep Bank -->
+          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Sleep Architecture &amp; Bank</div>
+                <div class="text-[11px] text-sub mt-0.5">${intel.fb.bedtime && intel.fb.wakeTime ? `${intel.fb.bedtime} → ${intel.fb.wakeTime}` : (intel.sleepAvg > 0 ? `7-day avg ${intel.sleepAvg}h` : 'Sync sleep to analyze stages')}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm font-bold tabular-nums ${intel.sleepDebtHrs <= 0.5 ? 'text-emerald-400' : intel.sleepDebtHrs <= 3 ? 'text-amber-400' : 'text-rose-400'}">
+                  ${intel.sleepAvg > 0 ? (intel.sleepDebtHrs <= 0 ? `+${Math.abs(intel.sleepDebtHrs)}h surplus` : `-${intel.sleepDebtHrs}h debt`) : '—'}
+                </div>
               </div>
             </div>
+            ${intel.totalStageMin > 0 ? `
+              <div class="grid grid-cols-3 gap-2 pt-1">
+                <div class="p-2 rounded-xl bg-[var(--bg-base)]/60 text-center">
+                  <div class="text-[10px] text-mute">Deep (Body)</div>
+                  <div class="text-xs font-bold ${intel.deepPct >= 15 ? 'text-indigo-400' : 'text-amber-400'}">${intel.fb.deepMin}m (${intel.deepPct}%)</div>
+                </div>
+                <div class="p-2 rounded-xl bg-[var(--bg-base)]/60 text-center">
+                  <div class="text-[10px] text-mute">REM (Mind)</div>
+                  <div class="text-xs font-bold ${intel.remPct >= 20 ? 'text-violet-400' : 'text-amber-400'}">${intel.fb.remMin}m (${intel.remPct}%)</div>
+                </div>
+                <div class="p-2 rounded-xl bg-[var(--bg-base)]/60 text-center">
+                  <div class="text-[10px] text-mute">Restorative</div>
+                  <div class="text-xs font-bold ${intel.restorativePct >= 35 ? 'text-emerald-400' : 'text-amber-400'}">${intel.restorativePct}%</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-sub leading-relaxed">${intel.sleepStageVerdict}${intel.fb.awakenings ? ` · ${intel.fb.awakenings} brief awakenings.` : ''}</p>
+            ` : ''}
           </div>
 
           ${workoutsHtml}
