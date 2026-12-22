@@ -281,16 +281,40 @@ async function start() {
     }
   });
 
-  // ---- Live Fitbit Air / Google Health API v4 Full Biometrics Sync ----
-  app.get('/api/fitbit/sync', async (req, res) => {
-    const email = req.session.user?.email;
-    if (!email) return res.status(401).json({ error: 'Sign in with Google first.' });
+  // ---- Helper: match Google Health v4 date object {year,month,day} or ISO string ----
+  function extractDateStr(dObj) {
+    if (!dObj) return '';
+    if (typeof dObj === 'string') return dObj.slice(0, 10);
+    if (dObj.year && dObj.month && dObj.day) {
+      return `${dObj.year}-${String(dObj.month).padStart(2, '0')}-${String(dObj.day).padStart(2, '0')}`;
+    }
+    return '';
+  }
 
-    const accessToken = await getValidGoogleToken(email);
-    if (!accessToken) return res.status(401).json({ error: 'Session expired. Sign in with Google again.' });
+  function findDayPoint(dataPoints, fieldKey, targetDate) {
+    if (!Array.isArray(dataPoints) || !dataPoints.length) return null;
+    // Prefer exact date match so we never accidentally grab an older day's record
+    const exact = dataPoints.find(pt => extractDateStr(pt?.[fieldKey]?.date) === targetDate);
+    if (exact) return exact[fieldKey];
+    // Fallback to the latest record in the returned slice
+    return dataPoints[dataPoints.length - 1]?.[fieldKey] || null;
+  }
 
-    const date = req.query.date || new Date().toISOString().slice(0, 10);
+  function sumNumericFields(obj, keys) {
+    if (!obj || typeof obj !== 'object') return 0;
+    for (const k of keys) {
+      if (obj[k] !== undefined && obj[k] !== null && Number(obj[k]) > 0) return Number(obj[k]);
+    }
+    return 0;
+  }
+
+  async function fetchGoogleHealthSnapshot(accessToken, date) {
     const { startDate, endDate, nextStr } = parseCivilDate(date);
+    // 30-day lookback for periodic metrics like VO2 Max
+    const dt30 = new Date(Date.UTC(startDate.year, startDate.month - 1, startDate.day) - 30 * 86400000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const thirtyDaysAgo = `${dt30.getUTCFullYear()}-${pad(dt30.getUTCMonth() + 1)}-${pad(dt30.getUTCDate())}`;
+
     const headers = {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
@@ -309,56 +333,80 @@ async function start() {
     const hrvFilter = encodeURIComponent(`daily_heart_rate_variability.date >= "${date}" AND daily_heart_rate_variability.date < "${nextStr}"`);
     const spo2Filter = encodeURIComponent(`daily_oxygen_saturation.date >= "${date}" AND daily_oxygen_saturation.date < "${nextStr}"`);
     const respFilter = encodeURIComponent(`daily_respiratory_rate.date >= "${date}" AND daily_respiratory_rate.date < "${nextStr}"`);
-    const vo2Filter = encodeURIComponent(`daily_vo2_max.date >= "${date}" AND daily_vo2_max.date < "${nextStr}"`);
+    const vo2Filter = encodeURIComponent(`daily_vo2_max.date >= "${thirtyDaysAgo}" AND daily_vo2_max.date < "${nextStr}"`);
     const tempFilter = encodeURIComponent(`daily_sleep_temperature_derivations.date >= "${date}" AND daily_sleep_temperature_derivations.date < "${nextStr}"`);
     const exFilter = encodeURIComponent(`exercise.interval.civil_start_time >= "${date}" AND exercise.interval.civil_start_time < "${nextStr}"`);
 
+    const calls = [
+      ['steps', fetch('https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody })],
+      ['calories', fetch('https://health.googleapis.com/v4/users/me/dataTypes/total-calories/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody })],
+      ['azm', fetch('https://health.googleapis.com/v4/users/me/dataTypes/active-zone-minutes/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody })],
+      ['activeMinutes', fetch('https://health.googleapis.com/v4/users/me/dataTypes/active-minutes/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody })],
+      ['distance', fetch('https://health.googleapis.com/v4/users/me/dataTypes/distance/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody })],
+      ['floors', fetch('https://health.googleapis.com/v4/users/me/dataTypes/floors/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody })],
+      ['sleep', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints:reconcile?pageSize=25&filter=${sleepFilter}`, { headers })],
+      ['rhr', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints:reconcile?filter=${rhrFilter}`, { headers })],
+      ['hrv', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints:reconcile?filter=${hrvFilter}`, { headers })],
+      ['spo2', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-oxygen-saturation/dataPoints:reconcile?filter=${spo2Filter}`, { headers })],
+      ['resp', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-respiratory-rate/dataPoints:reconcile?filter=${respFilter}`, { headers })],
+      ['vo2', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-vo2-max/dataPoints:reconcile?filter=${vo2Filter}`, { headers })],
+      ['temp', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-sleep-temperature-derivations/dataPoints:reconcile?filter=${tempFilter}`, { headers })],
+      ['exercise', fetch(`https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints:reconcile?pageSize=25&filter=${exFilter}`, { headers })]
+    ];
+
+    const settled = await Promise.all(calls.map(async ([key, p]) => {
+      try {
+        const res = await p;
+        const json = await res.json().catch(() => ({}));
+        return [key, { ok: res.ok, status: res.status, json }];
+      } catch (e) {
+        return [key, { ok: false, status: 0, json: { error: { message: e.message } } }];
+      }
+    }));
+    return Object.fromEntries(settled);
+  }
+
+  // ---- Live Fitbit Air / Google Health API v4 Full Biometrics Sync ----
+  app.get('/api/fitbit/sync', async (req, res) => {
+    const email = req.session.user?.email;
+    if (!email) return res.status(401).json({ error: 'Sign in with Google first.' });
+
+    const accessToken = await getValidGoogleToken(email);
+    if (!accessToken) return res.status(401).json({ error: 'Session expired. Sign in with Google again.' });
+
+    const date = req.query.date || new Date().toISOString().slice(0, 10);
     try {
-      const requests = [
-        fetch('https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
-        fetch('https://health.googleapis.com/v4/users/me/dataTypes/total-calories/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
-        fetch('https://health.googleapis.com/v4/users/me/dataTypes/active-minutes/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
-        fetch('https://health.googleapis.com/v4/users/me/dataTypes/distance/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
-        fetch('https://health.googleapis.com/v4/users/me/dataTypes/floors/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints?pageSize=25&filter=${sleepFilter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints?filter=${rhrFilter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints?filter=${hrvFilter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-oxygen-saturation/dataPoints?filter=${spo2Filter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-respiratory-rate/dataPoints?filter=${respFilter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-vo2-max/dataPoints?filter=${vo2Filter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-sleep-temperature-derivations/dataPoints?filter=${tempFilter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints?pageSize=25&filter=${exFilter}`, { headers })
-      ];
+      const raw = await fetchGoogleHealthSnapshot(accessToken, date);
 
-      const responses = await Promise.all(requests);
-      const jsons = await Promise.all(responses.map(r => r.json().catch(() => ({}))));
-      const [
-        stepsJson, calJson, azmJson, distJson, floorsJson,
-        sleepJson, rhrJson, hrvJson, spo2Json, respJson,
-        vo2Json, tempJson, exJson
-      ] = jsons;
-
-      // Surface clear Google Health API errors if core request fails
-      const stepsRes = responses[0];
-      if (!stepsRes.ok && stepsJson?.error) {
-        const msg = stepsJson.error.message || 'Google Health API request failed';
-        const code = stepsJson.error.code || stepsRes.status;
+      if (!raw.steps.ok && raw.steps.json?.error) {
+        const msg = raw.steps.json.error.message || 'Google Health API request failed';
+        const code = raw.steps.json.error.code || raw.steps.status;
         if (code === 401) return res.status(401).json({ error: 'Google Health permission expired. Click Reconnect Health to sign in again.' });
         if (String(msg).includes('ACCOUNT_NOT_LINKED')) return res.status(400).json({ error: 'Link your Fitbit Air to the Google Health mobile app with this Gmail first.' });
         if (code === 403) return res.status(403).json({ error: 'Google Health API permission denied. Enable Google Health API in Cloud Console & grant health scopes on sign-in.' });
         return res.status(502).json({ error: msg });
       }
 
-      const steps = Number(stepsJson?.rollupDataPoints?.[0]?.steps?.countSum || 0);
-      const calories = Math.round(Number(calJson?.rollupDataPoints?.[0]?.totalCalories?.kcalSum || 0));
-      const am = azmJson?.rollupDataPoints?.[0]?.activeMinutes || {};
-      const azm = Math.round(Number(am.activeMinutesSum || am.moderateMinutesSum || 0) + Number(am.vigorousMinutesSum || 0));
-      const distMeters = Number(distJson?.rollupDataPoints?.[0]?.distance?.millimetersSum || 0) / 1000 || Number(distJson?.rollupDataPoints?.[0]?.distance?.metersSum || 0);
+      const steps = Number(raw.steps.json?.rollupDataPoints?.[0]?.steps?.countSum || 0);
+      const calories = Math.round(Number(raw.calories.json?.rollupDataPoints?.[0]?.totalCalories?.kcalSum || 0));
+
+      // Active Zone Minutes (primary on Fitbit Air) with Active Minutes fallback
+      const azmObj = raw.azm.json?.rollupDataPoints?.[0]?.activeZoneMinutes || {};
+      const azmPrimary = sumNumericFields(azmObj, ['activeZoneMinutesSum', 'totalMinutesSum', 'minutesSum', 'fatBurnMinutesSum', 'cardioMinutesSum', 'peakMinutesSum']);
+      const amObj = raw.activeMinutes.json?.rollupDataPoints?.[0]?.activeMinutes || {};
+      const amFallback = Math.round(
+        Number(amObj.activeMinutesSum || amObj.moderateMinutesSum || 0) +
+        Number(amObj.vigorousMinutesSum || 0)
+      );
+      const azm = Math.round(azmPrimary || amFallback);
+
+      const distObj = raw.distance.json?.rollupDataPoints?.[0]?.distance || {};
+      const distMeters = Number(distObj.millimetersSum || 0) / 1000 || Number(distObj.metersSum || 0);
       const distanceKm = Math.round((distMeters / 1000) * 100) / 100;
-      const floors = Math.round(Number(floorsJson?.rollupDataPoints?.[0]?.floors?.countSum || 0));
+      const floors = Math.round(Number(raw.floors.json?.rollupDataPoints?.[0]?.floors?.countSum || 0));
 
       // Sleep + Stages
-      const sleepPoints = sleepJson?.dataPoints || [];
+      const sleepPoints = raw.sleep.json?.dataPoints || [];
       let totalSleepMin = 0;
       let sleepScore = 0;
       let deepMin = 0;
@@ -380,32 +428,40 @@ async function start() {
       }
       const sleepHours = Math.round((totalSleepMin / 60) * 2) / 2;
 
-      // Vitals & Recovery
-      const rhr = Math.round(Number(rhrJson?.dataPoints?.[0]?.dailyRestingHeartRate?.beatsPerMinute || 0));
-      const hrvObj = hrvJson?.dataPoints?.[0]?.dailyHeartRateVariability || {};
-      const hrv = Math.round(Number(hrvObj.averageHeartRateVariabilityMilliseconds || hrvObj.rmssd || 0));
-      const spo2Obj = spo2Json?.dataPoints?.[0]?.dailyOxygenSaturation || {};
-      const spo2 = Math.round(Number(spo2Obj.averagePercentage || spo2Obj.percentage || 0) * 10) / 10;
-      const respObj = respJson?.dataPoints?.[0]?.dailyRespiratoryRate || {};
-      const respRate = Math.round(Number(respObj.breathsPerMinute || respObj.averageBreathsPerMinute || 0) * 10) / 10;
-      const vo2Obj = vo2Json?.dataPoints?.[0]?.dailyVo2Max || {};
-      const vo2Max = Math.round(Number(vo2Obj.vo2Max || vo2Obj.cardioFitnessScore || 0));
-      const tempObj = tempJson?.dataPoints?.[0]?.dailySleepTemperatureDerivations || {};
-      const tempDelta = tempObj.relativeBaselineCelsius !== undefined ? Math.round(Number(tempObj.relativeBaselineCelsius) * 10) / 10 : null;
+      // Daily Vitals — match exact requested date!
+      const rhrPt = findDayPoint(raw.rhr.json?.dataPoints, 'dailyRestingHeartRate', date);
+      const rhr = Math.round(sumNumericFields(rhrPt, ['beatsPerMinute', 'restingHeartRateBeatsPerMinute']));
 
-      // Logged Exercises
-      const exercises = (exJson?.dataPoints || []).map(pt => {
+      const hrvPt = findDayPoint(raw.hrv.json?.dataPoints, 'dailyHeartRateVariability', date);
+      const hrv = Math.round(sumNumericFields(hrvPt, ['averageHeartRateVariabilityMilliseconds', 'rmssdMilliseconds', 'rmssd']));
+
+      const spo2Pt = findDayPoint(raw.spo2.json?.dataPoints, 'dailyOxygenSaturation', date);
+      const spo2Raw = sumNumericFields(spo2Pt, ['averagePercentage', 'percentage', 'meanPercentage']);
+      const spo2 = spo2Raw > 0 ? Math.round(spo2Raw * 10) / 10 : 0;
+
+      const respPt = findDayPoint(raw.resp.json?.dataPoints, 'dailyRespiratoryRate', date);
+      const respRaw = sumNumericFields(respPt, ['breathsPerMinute', 'averageBreathsPerMinute', 'meanBreathsPerMinute']);
+      const respRate = respRaw > 0 ? Math.round(respRaw * 10) / 10 : 0;
+
+      // VO2 Max: take most recent reading from last 30 days
+      const vo2Points = raw.vo2.json?.dataPoints || [];
+      const latestVo2 = vo2Points.length ? vo2Points[vo2Points.length - 1]?.dailyVo2Max : null;
+      const vo2Max = Math.round(sumNumericFields(latestVo2, ['vo2Max', 'cardioFitnessScore', 'millilitersPerKilogramPerMinute']));
+
+      const tempPt = findDayPoint(raw.temp.json?.dataPoints, 'dailySleepTemperatureDerivations', date);
+      const tempDelta = tempPt && tempPt.relativeBaselineCelsius !== undefined
+        ? Math.round(Number(tempPt.relativeBaselineCelsius) * 10) / 10
+        : null;
+
+      const exercises = (raw.exercise.json?.dataPoints || []).map(pt => {
         const ex = pt?.exercise || {};
         const durMin = ex.interval?.startTime && ex.interval?.endTime
           ? Math.max(1, Math.round((new Date(ex.interval.endTime) - new Date(ex.interval.startTime)) / 60000))
           : 0;
-        return {
-          type: ex.exerciseType || ex.displayName || 'Workout',
-          durationMin: durMin
-        };
+        return { type: ex.exerciseType || ex.displayName || 'Workout', durationMin: durMin };
       });
 
-      // Compute transparent Recovery Readiness Score (0-100) from available vitals
+      // Compute Readiness Score (0-100) from available vitals
       let scoreSum = 0, scoreWeight = 0;
       if (sleepScore > 0) { scoreSum += Math.min(100, sleepScore) * 0.4; scoreWeight += 0.4; }
       else if (sleepHours > 0) { scoreSum += Math.min(100, (sleepHours / 8) * 100) * 0.4; scoreWeight += 0.4; }
@@ -415,30 +471,27 @@ async function start() {
       const readiness = scoreWeight > 0 ? Math.round(scoreSum / scoreWeight) : 0;
 
       res.json({
-        date,
-        steps,
-        calories,
-        azm,
-        distanceKm,
-        floors,
-        sleepHours,
-        sleepScore,
-        deepMin,
-        remMin,
-        rhr,
-        hrv,
-        spo2,
-        respRate,
-        vo2Max,
-        tempDelta,
-        readiness,
-        exercises,
+        date, steps, calories, azm, distanceKm, floors,
+        sleepHours, sleepScore, deepMin, remMin,
+        rhr, hrv, spo2, respRate, vo2Max, tempDelta,
+        readiness, exercises,
         source: 'Fitbit Air · Google Health'
       });
     } catch (err) {
       console.error('[Google Health Sync Error]', err);
       res.status(500).json({ error: 'Google Health API sync failed. Ensure Google Health API is enabled in Cloud Console.' });
     }
+  });
+
+  // ---- Diagnostic Endpoint: Visit /api/fitbit/debug to inspect raw Google Health responses ----
+  app.get('/api/fitbit/debug', async (req, res) => {
+    const email = req.session.user?.email;
+    if (!email) return res.status(401).json({ error: 'Sign in with Google first.' });
+    const accessToken = await getValidGoogleToken(email);
+    if (!accessToken) return res.status(401).json({ error: 'No Google token.' });
+    const date = req.query.date || new Date().toISOString().slice(0, 10);
+    const raw = await fetchGoogleHealthSnapshot(accessToken, date);
+    res.json({ date, raw });
   });
 
   // ---- AI Coach & Personalized Insights Endpoint (Gemini 2.5 Flash + Smart Local Fallback) ----

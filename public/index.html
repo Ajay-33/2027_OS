@@ -2033,7 +2033,15 @@
         srcBadge.textContent = fb.source || 'Ready to sync';
 
         // Extended Fitbit Air Recovery Vitals
-        const rVal = fb.readiness || 0;
+        let rVal = fb.readiness || 0;
+        if (!rVal && (fb.sleepScore > 0 || d.sleep > 0 || fb.rhr > 0 || fb.hrv > 0)) {
+          let sSum = 0, sW = 0;
+          if (fb.sleepScore > 0) { sSum += Math.min(100, fb.sleepScore) * 0.45; sW += 0.45; }
+          else if (d.sleep > 0) { sSum += Math.min(100, (d.sleep / 8) * 100) * 0.45; sW += 0.45; }
+          if (fb.hrv > 0) { sSum += Math.min(100, Math.max(30, (fb.hrv / 70) * 90)) * 0.3; sW += 0.3; }
+          if (fb.rhr > 0) { sSum += Math.min(100, Math.max(40, 130 - fb.rhr)) * 0.25; sW += 0.25; }
+          if (sW > 0) rVal = Math.round(sSum / sW);
+        }
         const rEl = document.getElementById('fbReadinessVal');
         if (rEl) {
           rEl.textContent = rVal > 0 ? `${rVal}/100` : '—';
@@ -2754,21 +2762,20 @@
           }
           const d = getDayData(dateKey);
           d.fitbit = {
-            ...(d.fitbit || {}),
-            steps: data.steps || d.fitbit?.steps || 0,
-            rhr: data.rhr || d.fitbit?.rhr || 0,
-            azm: data.azm || d.fitbit?.azm || 0,
-            calories: data.calories || d.fitbit?.calories || 0,
-            sleepScore: data.sleepScore || d.fitbit?.sleepScore || 0,
-            hrv: data.hrv || d.fitbit?.hrv || 0,
-            spo2: data.spo2 || d.fitbit?.spo2 || 0,
-            respRate: data.respRate || d.fitbit?.respRate || 0,
-            vo2Max: data.vo2Max || d.fitbit?.vo2Max || 0,
-            tempDelta: data.tempDelta !== undefined && data.tempDelta !== null ? data.tempDelta : (d.fitbit?.tempDelta ?? null),
-            distanceKm: data.distanceKm || d.fitbit?.distanceKm || 0,
-            floors: data.floors || d.fitbit?.floors || 0,
-            readiness: data.readiness || d.fitbit?.readiness || 0,
-            exercises: Array.isArray(data.exercises) ? data.exercises : (d.fitbit?.exercises || []),
+            steps: data.steps || 0,
+            rhr: data.rhr || 0,
+            azm: data.azm || 0,
+            calories: data.calories || 0,
+            sleepScore: data.sleepScore || 0,
+            hrv: data.hrv || 0,
+            spo2: data.spo2 || 0,
+            respRate: data.respRate || 0,
+            vo2Max: data.vo2Max || 0,
+            tempDelta: data.tempDelta !== undefined ? data.tempDelta : null,
+            distanceKm: data.distanceKm || 0,
+            floors: data.floors || 0,
+            readiness: data.readiness || 0,
+            exercises: Array.isArray(data.exercises) ? data.exercises : [],
             source: data.source || 'Fitbit Air · Google Health'
           };
           if (data.sleepHours > 0) d.sleep = data.sleepHours;
@@ -2893,7 +2900,7 @@
         renderDashboard();
         if (isCloudSignedIn && isFitbitConnected) {
           const d = getDayData(selectedDate);
-          if (!d.fitbit || !d.fitbit.source) pullFitbitFromServer(selectedDate, true);
+          if (!d.fitbit || !d.fitbit.source || d.fitbit.readiness === undefined) pullFitbitFromServer(selectedDate, true);
         }
       }
       document.getElementById('btnPrevDay').addEventListener('click', () => { selectedDate = addDays(selectedDate, -1); onDateChanged(); });
@@ -3293,22 +3300,26 @@
         if (!q) return;
         appendAiBubble('user', q);
         const thinkingEl = appendAiBubble('model', 'Analyzing your Fitbit Air vitals & 2027 habits...');
-        const d = getDayData(selectedDate);
-        const context = {
-          date: selectedDate,
-          momentum: computeMomentum(selectedDate),
-          fitbit: d.fitbit || {},
-          today: { sleep: d.sleep, move: d.move, reading: d.reading, water: d.water, mood: d.mood, energy: d.energy, focusSessions: d.focusSessions },
-          habits: state.habits.map(h => ({ name: h.name, status: d.habits[h.id] || 'pending', streak: computeStreak(h.id, selectedDate) })),
-          goals: state.pillars.map(p => ({ title: p.title, progress: `${p.goals.filter(g => g.done).length}/${p.goals.length}` }))
-        };
         try {
+          const d = getDayData(selectedDate);
+          const context = {
+            date: selectedDate,
+            momentum: typeof computeDayMomentum === 'function' ? computeDayMomentum(selectedDate) : 0,
+            fitbit: d.fitbit || {},
+            today: { sleep: d.sleep, move: d.move, reading: d.reading, water: d.water, mood: d.mood, energy: d.energy, focusSessions: d.focusSessions },
+            habits: (state.habits || []).map(h => ({
+              name: h.name,
+              status: (d.habits && d.habits[h.id]) || 'pending',
+              streak: typeof computeHabitStreak === 'function' ? computeHabitStreak(h.id, selectedDate) : 0
+            })),
+            goals: (state.pillars || []).map(p => ({ title: p.title, progress: `${(p.goals || []).filter(g => g.done).length}/${(p.goals || []).length}` }))
+          };
           const res = await fetch('/api/ai/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: q, history: aiChatHistory, context })
           });
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
           const reply = data.reply || data.error || 'Could not generate insight right now.';
           thinkingEl.remove();
           appendAiBubble('model', reply);
@@ -3318,7 +3329,7 @@
           }
           aiChatHistory.push({ role: 'user', text: q }, { role: 'model', text: reply });
         } catch (err) {
-          thinkingEl.textContent = 'Could not reach AI Coach right now. Try again in a moment.';
+          thinkingEl.textContent = 'Could not reach AI Coach right now (' + (err?.message || 'network error') + ').';
         }
       }
 
