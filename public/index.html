@@ -1425,20 +1425,26 @@
   <!-- ==================== DAILY BODY & LIFE INTELLIGENCE DRAWER ==================== -->
   <div id="modalInsights" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
     <div class="w-full max-w-md h-full glass-card border-l border-[var(--border-strong)] flex flex-col shadow-2xl">
-      <div class="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-sm shadow-md">⚡</div>
-          <div>
-            <h2 class="text-sm font-bold text-main">Daily Body &amp; Life Intelligence</h2>
-            <p id="insightsDateSubtitle" class="text-[11px] text-sub">Instant calculations from your Fitbit Air &amp; 7-day baseline</p>
+      <div class="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-sm shadow-md shrink-0">⚡</div>
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-main truncate">Personal Brief &amp; Patterns</h2>
+            <p id="insightsDateSubtitle" class="text-[11px] text-sub truncate">Time-aware analysis from your Fitbit history</p>
           </div>
         </div>
-        <button id="btnCloseInsights" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnSyncHistory45" title="Sync last 45 days of Fitbit Air history for personal baselines & patterns" class="px-2.5 py-1.5 rounded-xl bg-teal-500/15 border border-teal-400/35 text-teal-300 hover:bg-teal-500/25 text-[11px] font-semibold transition-all tap-spring inline-flex items-center gap-1">
+            <svg id="iconHistSpin" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span id="labelHist45">45d Sync</span>
+          </button>
+          <button id="btnCloseInsights" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main tap-spring">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
       </div>
 
-      <div id="insightsContent" class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+      <div id="insightsContent" class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs elastic-scroll">
         <!-- Populated dynamically by renderInsightsDrawer() -->
       </div>
     </div>
@@ -2258,14 +2264,9 @@
         }
 
         const insightEl = document.getElementById('fbAutoInsight');
-        if (insightEl) {
-          const azmNow = fb.azm || dayData.move || 0;
-          const strainQuick = Math.min(21, Math.round(Math.log1p((azmNow * 0.085) + ((fb.steps || 0) / 2200) + ((fb.calories || 0) > 2000 ? (fb.calories - 2000) / 450 : 0)) * 6.8 * 10) / 10);
-          if (rVal >= 80) insightEl.textContent = `Green Light (${rVal}/100) · Strain ${strainQuick}/21 — Primed for high-intensity training or deep work.`;
-          else if (rVal >= 60) insightEl.textContent = `Steady (${rVal}/100) · Strain ${strainQuick}/21 — Ideal for Zone 2 cardio & habit streaks.`;
-          else if (rVal > 0) insightEl.textContent = `Recover (${rVal}/100) · Strain ${strainQuick}/21 — Keep effort light, hydrate, and sleep early.`;
-          else if (fb.steps > 0) insightEl.textContent = `${fb.steps.toLocaleString()} steps · Strain ${strainQuick}/21 — Tap Full Breakdown for your daily report.`;
-          else insightEl.textContent = 'Tap Sync Live to compute your Recovery, Strain, Sleep Debt & Body Signals.';
+        if (insightEl && typeof computePersonalIntelligence === 'function') {
+          const quickIntel = computePersonalIntelligence(selectedDate);
+          insightEl.textContent = quickIntel.stripSummary;
         }
 
         // Focus sessions
@@ -3508,332 +3509,711 @@
         renderAll(); showToast('Planner Reset');
       });
 
-            // ==================== DYNAMIC BODY & LIFE INTELLIGENCE ENGINE ====================
+            // ==================== TIME-AWARE PERSONAL INTELLIGENCE & 45-DAY PATTERN ENGINE ====================
+      function computeStrainScore(fb, moveMin = 0) {
+        const azm = (fb && fb.azm) || moveMin || 0;
+        const steps = (fb && fb.steps) || 0;
+        const cal = (fb && fb.calories) || 0;
+        if (!azm && !steps && !cal) return 0;
+        const rawLoad = (azm * 0.085) + (steps / 2200) + (cal > 2000 ? (cal - 2000) / 450 : 0);
+        return Math.min(21, Math.round(Math.log1p(rawLoad) * 6.8 * 10) / 10);
+      }
+
+      function formatClockFromHourFloat(hf) {
+        if (hf === null || hf === undefined || Number.isNaN(hf)) return '';
+        let h = Math.floor(hf) % 24;
+        const m = Math.round((hf - Math.floor(hf)) * 60) % 60;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 || 12;
+        return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+      }
+
+      function parseClockToHourFloat(clockStr) {
+        if (!clockStr || typeof clockStr !== 'string') return null;
+        const m = clockStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+        if (!m) return null;
+        let h = parseInt(m[1], 10) % 12;
+        if (m[3].toUpperCase() === 'PM') h += 12;
+        const mins = parseInt(m[2], 10);
+        return h < 12 ? h + 24 + mins / 60 : h + mins / 60;
+      }
+
+      function countFitbitHistoryDays() {
+        return Object.values(state.days || {}).filter(day => {
+          const f = day && day.fitbit;
+          return f && (f.steps > 0 || f.rhr > 0 || f.hrv > 0 || day.sleep > 0);
+        }).length;
+      }
+
+      async function pullFitbitHistory(days = 45, silent = false) {
+        const spin = document.getElementById('iconHistSpin');
+        const lbl = document.getElementById('labelHist45');
+        if (spin) spin.classList.add('spin-sync');
+        if (lbl && !silent) lbl.textContent = 'Syncing...';
+        try {
+          const endDate = getTodayKey();
+          const res = await fetch(`/api/fitbit/history?days=${days}&endDate=${encodeURIComponent(endDate)}`);
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 401) {
+            if (!silent) { openAccountModal(); showToast('Sign In Needed', data.error || 'Sign in with Google first.'); }
+            return 0;
+          }
+          if (!res.ok || !data.days) {
+            if (!silent) showToast('History Sync Notice', data.error || 'Could not load Fitbit history.');
+            return 0;
+          }
+          let merged = 0;
+          for (const [dk, rec] of Object.entries(data.days)) {
+            const hasAny = rec.steps > 0 || rec.rhr > 0 || rec.hrv > 0 || rec.sleepHours > 0 || (rec.exercises && rec.exercises.length);
+            if (!hasAny) continue;
+            const d = getDayData(dk);
+            d.fitbit = Object.assign({}, d.fitbit || {}, {
+              steps: rec.steps || 0,
+              rhr: rec.rhr || 0,
+              azm: rec.azm || 0,
+              calories: rec.calories || 0,
+              sleepScore: rec.sleepScore || 0,
+              deepMin: rec.deepMin || 0,
+              remMin: rec.remMin || 0,
+              lightMin: rec.lightMin || 0,
+              awakeMin: rec.awakeMin || 0,
+              awakenings: rec.awakenings || 0,
+              bedtime: rec.bedtime || '',
+              wakeTime: rec.wakeTime || '',
+              bedtimeHour: rec.bedtimeHour !== undefined ? rec.bedtimeHour : parseClockToHourFloat(rec.bedtime),
+              hrv: rec.hrv || 0,
+              spo2: rec.spo2 || 0,
+              respRate: rec.respRate || 0,
+              vo2Max: rec.vo2Max || 0,
+              tempDelta: rec.tempDelta !== undefined ? rec.tempDelta : null,
+              distanceKm: rec.distanceKm || 0,
+              floors: rec.floors || 0,
+              readiness: rec.readiness || 0,
+              exercises: Array.isArray(rec.exercises) ? rec.exercises : [],
+              workoutMinutes: rec.workoutMinutes || 0,
+              source: rec.source || 'Fitbit Air · Google Health'
+            });
+            if (rec.sleepHours > 0) d.sleep = rec.sleepHours;
+            if (rec.workoutMinutes > 0) d.move = rec.workoutMinutes;
+            merged++;
+          }
+          saveState();
+          renderAll();
+          const modal = document.getElementById('modalInsights');
+          if (modal && !modal.classList.contains('hidden')) renderInsightsDrawer();
+          if (!silent) {
+            const btn = document.getElementById('btnSyncHistory45');
+            if (btn) triggerPulseConfirm(btn);
+            showToast('45-Day History Synced', `${merged} days of Fitbit Air baselines loaded`);
+          }
+          return merged;
+        } catch (err) {
+          if (!silent) showToast('History Sync Error', err?.message || 'Could not reach server.');
+          return 0;
+        } finally {
+          if (spin) spin.classList.remove('spin-sync');
+          if (lbl) lbl.textContent = '45d Sync';
+        }
+      }
+
       function computePersonalIntelligence(dateKey) {
         const d = getDayData(dateKey);
         const fb = d.fitbit || {};
+        const todayKey = getTodayKey();
+        const now = new Date();
+        const nowHour = now.getHours();
         const sleepGoal = Number(state.settings.sleepGoal || 8);
         const moveGoal = Number(state.settings.moveGoal || 30);
         const stepsGoal = Number(state.settings.stepsGoal || 10000);
+        const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+        const median = (arr) => {
+          if (!arr.length) return 0;
+          const s = [...arr].sort((a, b) => a - b);
+          const mid = Math.floor(s.length / 2);
+          return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+        };
 
-        // 1. Gather 7-day rolling baseline (excluding today where possible)
-        let rhrVals = [], hrvVals = [], sleepVals = [], stepsVals = [], momGoodSleep = [], momLowSleep = [];
-        for (let i = 1; i <= 7; i++) {
+        // 1. Determine Temporal Phase (Past Debrief vs Late-Night Pre-Sleep vs Morning vs Live vs Evening vs Future)
+        const hasTodaySleep = (d.sleep > 0 || (fb.sleepScore || 0) > 0 || (fb.deepMin || 0) > 0);
+        let phase = 'LIVE_DAY';
+        let phaseBadge = 'Live Day Pacing';
+        let phaseTone = 'text-teal-300 bg-teal-500/15 border-teal-400/35';
+        if (dateKey < todayKey) {
+          phase = 'PAST_DEBRIEF';
+          phaseBadge = 'Completed Day Debrief';
+          phaseTone = 'text-indigo-300 bg-indigo-500/15 border-indigo-400/35';
+        } else if (dateKey > todayKey) {
+          phase = 'FUTURE_PREVIEW';
+          phaseBadge = 'Upcoming Day Outlook';
+          phaseTone = 'text-violet-300 bg-violet-500/15 border-violet-400/35';
+        } else if (nowHour < 6 && !hasTodaySleep) {
+          phase = 'LATE_NIGHT_PRE_SLEEP';
+          phaseBadge = 'Late Night · Pre-Sleep';
+          phaseTone = 'text-indigo-300 bg-indigo-500/15 border-indigo-400/35';
+        } else if (nowHour < 12) {
+          phase = 'MORNING_BRIEF';
+          phaseBadge = 'Morning Readiness Brief';
+          phaseTone = 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35';
+        } else if (nowHour >= 21) {
+          phase = 'EVENING_WINDDOWN';
+          phaseBadge = 'Evening Wind-Down';
+          phaseTone = 'text-amber-300 bg-amber-500/15 border-amber-400/35';
+        }
+
+        // 2. Scan up to 45 prior days for Personal Baselines & Real Correlations
+        const hist = [];
+        for (let i = 1; i <= 45; i++) {
           const k = addDays(dateKey, -i);
           const past = state.days[k];
           if (!past) continue;
           const pfb = past.fitbit || {};
-          if (pfb.rhr > 0) rhrVals.push(pfb.rhr);
-          if (pfb.hrv > 0) hrvVals.push(pfb.hrv);
-          if (past.sleep > 0) {
-            sleepVals.push(past.sleep);
-            const m = computeDayMomentum(k);
-            if (past.sleep >= 7.5) momGoodSleep.push(m);
-            else momLowSleep.push(m);
-          }
-          if (pfb.steps > 0) stepsVals.push(pfb.steps);
-        }
-        const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-        const baseRhr = avg(rhrVals) || 68;
-        const baseHrv = avg(hrvVals) || 50;
-
-        // 2. Recovery / Body Battery Score (0-100)
-        let recovery = fb.readiness || 0;
-        if (!recovery && (fb.sleepScore > 0 || d.sleep > 0 || fb.rhr > 0 || fb.hrv > 0)) {
-          let sum = 0, w = 0;
-          if (fb.sleepScore > 0) { sum += Math.min(100, fb.sleepScore) * 0.4; w += 0.4; }
-          else if (d.sleep > 0) { sum += Math.min(100, (d.sleep / sleepGoal) * 100) * 0.4; w += 0.4; }
-          if (fb.hrv > 0) {
-            const hrvRatio = fb.hrv / baseHrv;
-            sum += Math.min(100, Math.max(35, hrvRatio * 82)) * 0.3; w += 0.3;
-          }
-          if (fb.rhr > 0) {
-            const rhrDiff = fb.rhr - baseRhr;
-            sum += Math.min(100, Math.max(40, 86 - rhrDiff * 4)) * 0.2; w += 0.2;
-          }
-          if (fb.spo2 > 0) { sum += (fb.spo2 >= 96 ? 96 : fb.spo2 >= 94 ? 80 : 60) * 0.1; w += 0.1; }
-          if (w > 0) recovery = Math.round(sum / w);
+          const hasData = (pfb.steps > 0 || pfb.rhr > 0 || pfb.hrv > 0 || past.sleep > 0 || pfb.azm > 0);
+          if (!hasData) continue;
+          const totalSt = (pfb.deepMin || 0) + (pfb.remMin || 0) + (pfb.lightMin || 0);
+          const bedH = pfb.bedtimeHour !== undefined && pfb.bedtimeHour !== null ? pfb.bedtimeHour : parseClockToHourFloat(pfb.bedtime);
+          hist.push({
+            dateKey: k,
+            daysAgo: i,
+            weekday: new Date(k + 'T12:00:00').getDay(),
+            sleep: past.sleep || 0,
+            sleepScore: pfb.sleepScore || 0,
+            deepMin: pfb.deepMin || 0,
+            remMin: pfb.remMin || 0,
+            deepPct: totalSt > 0 ? Math.round(((pfb.deepMin || 0) / totalSt) * 100) : 0,
+            remPct: totalSt > 0 ? Math.round(((pfb.remMin || 0) / totalSt) * 100) : 0,
+            restorativePct: totalSt > 0 ? Math.round((((pfb.deepMin || 0) + (pfb.remMin || 0)) / totalSt) * 100) : 0,
+            bedH,
+            rhr: pfb.rhr || 0,
+            hrv: pfb.hrv || 0,
+            spo2: pfb.spo2 || 0,
+            respRate: pfb.respRate || 0,
+            steps: pfb.steps || 0,
+            azm: pfb.azm || 0,
+            workoutMin: pfb.workoutMinutes || past.move || 0,
+            exercises: Array.isArray(pfb.exercises) ? pfb.exercises : [],
+            strain: computeStrainScore(pfb, past.move || 0),
+            momentum: computeDayMomentum(k)
+          });
         }
 
-        // 3. Daily Physical Strain (0.0 - 21.0 scale, Whoop-inspired)
-        const azm = fb.azm || d.move || 0;
+        const histCount = hist.length;
+        const rhr30 = hist.filter(x => x.rhr > 0).map(x => x.rhr);
+        const hrv30 = hist.filter(x => x.hrv > 0).map(x => x.hrv);
+        const sleep30 = hist.filter(x => x.sleep > 0).map(x => x.sleep);
+        const steps30 = hist.filter(x => x.steps > 0).map(x => x.steps);
+        const deepPct30 = hist.filter(x => x.deepPct > 0).map(x => x.deepPct);
+        const remPct30 = hist.filter(x => x.remPct > 0).map(x => x.remPct);
+        const bed30 = hist.filter(x => x.bedH !== null).map(x => x.bedH);
+
+        const baseRhr = rhr30.length ? Math.round(avg(rhr30) * 10) / 10 : 0;
+        const baseHrv = hrv30.length ? Math.round(avg(hrv30) * 10) / 10 : 0;
+        const baseSleep = sleep30.length ? Math.round(avg(sleep30) * 10) / 10 : 0;
+        const baseSteps = steps30.length ? Math.round(avg(steps30)) : 0;
+        const baseDeepPct = deepPct30.length ? Math.round(avg(deepPct30)) : 0;
+        const baseRemPct = remPct30.length ? Math.round(avg(remPct30)) : 0;
+        const medianBedH = bed30.length ? median(bed30) : null;
+
+        // 7-day rolling sleep bank & recent averages
+        const recent7 = hist.filter(x => x.daysAgo <= 7);
+        const sleep7Vals = [...recent7.filter(x => x.sleep > 0).map(x => x.sleep), ...(d.sleep > 0 ? [d.sleep] : [])];
+        const sleepAvg7 = sleep7Vals.length ? Math.round(avg(sleep7Vals) * 10) / 10 : 0;
+        const sleepDebt7 = sleep7Vals.length ? Math.round(sleep7Vals.reduce((acc, h) => acc + (sleepGoal - h), 0) * 10) / 10 : 0;
+
+        // Yesterday context (crucial for Late-Night Pre-Sleep at 3 AM!)
+        const yestKey = addDays(dateKey, -1);
+        const yestDay = state.days[yestKey];
+        const yestFb = (yestDay && yestDay.fitbit) || {};
+        const yestStrain = computeStrainScore(yestFb, (yestDay && yestDay.move) || 0);
+        const yestEx = Array.isArray(yestFb.exercises) ? yestFb.exercises : [];
+
+        // Today / selected day metrics
+        const exercises = Array.isArray(fb.exercises) ? fb.exercises : [];
+        const workoutMin = fb.workoutMinutes || d.move || 0;
+        const strain = computeStrainScore(fb, d.move || 0);
         const steps = fb.steps || 0;
-        const cal = fb.calories || 0;
-        const rawLoad = (azm * 0.085) + (steps / 2200) + (cal > 2000 ? (cal - 2000) / 450 : 0);
-        const strain = Math.min(21, Math.round(Math.log1p(rawLoad) * 6.8 * 10) / 10);
-
-        let strainZone = 'Light Day';
-        let strainColor = 'text-sky-400';
-        let strainAdvice = 'Plenty of energy left — a 25–30 min walk or workout fits great today.';
-        if (strain >= 15) {
-          strainZone = 'Peak Strain'; strainColor = 'text-rose-400';
-          strainAdvice = 'Heavy physical output today — prioritize protein, 8+ glasses of water, and an early bedtime.';
-        } else if (strain >= 10) {
-          strainZone = 'Optimal Build'; strainColor = 'text-emerald-400';
-          strainAdvice = 'Sweet spot for fitness gains without burning out tomorrow’s recovery.';
-        } else if (strain >= 6) {
-          strainZone = 'Moderate Load'; strainColor = 'text-amber-400';
-          strainAdvice = 'Solid baseline movement. Add a short workout if your recovery is green.';
-        }
-
-        // 4. Recovery Verdict (Human-friendly)
-        let recTitle = 'Sync to Unlock';
-        let recColor = 'text-slate-400';
-        let recBadgeBg = 'bg-slate-500/15 border-slate-500/30';
-        let recSummary = 'Hit Sync Live on the dashboard to compute your Recovery, Strain, and Stress Radar.';
-        if (recovery >= 80) {
-          recTitle = 'Green Light · Peak'; recColor = 'text-emerald-400'; recBadgeBg = 'bg-emerald-500/15 border-emerald-400/35';
-          recSummary = `Your body is primed (${recovery}/100). Great day for intense sports, heavy lifting, or a 2-hour deep-work block.`;
-        } else if (recovery >= 60) {
-          recTitle = 'Yellow · Steady'; recColor = 'text-amber-400'; recBadgeBg = 'bg-amber-500/15 border-amber-400/35';
-          recSummary = `Solid baseline (${recovery}/100). Stick to steady Zone 2 cardio, skill practice, and consistent daily habits.`;
-        } else if (recovery > 0) {
-          recTitle = 'Red · Recover'; recColor = 'text-rose-400'; recBadgeBg = 'bg-rose-500/15 border-rose-400/35';
-          recSummary = `Your body is asking for rest (${recovery}/100). Keep exercise light, hydrate well, and target 8+ hours of sleep tonight.`;
-        }
-
-        // 5. 7-Day Sleep Debt + Full Sleep Architecture (Deep / REM / Light / Timing)
-        const recentSleeps = [...sleepVals, ...(d.sleep > 0 ? [d.sleep] : [])];
-        const sleepDebtHrs = recentSleeps.length
-          ? Math.round(recentSleeps.reduce((acc, h) => acc + (sleepGoal - h), 0) * 10) / 10
-          : 0;
-        const sleepAvg = recentSleeps.length ? Math.round(avg(recentSleeps) * 10) / 10 : 0;
-
         const totalStageMin = (fb.deepMin || 0) + (fb.remMin || 0) + (fb.lightMin || 0);
         const deepPct = totalStageMin > 0 ? Math.round(((fb.deepMin || 0) / totalStageMin) * 100) : 0;
         const remPct = totalStageMin > 0 ? Math.round(((fb.remMin || 0) / totalStageMin) * 100) : 0;
         const restorativePct = deepPct + remPct;
-        let sleepStageVerdict = '';
-        if (totalStageMin > 0) {
-          const notes = [];
-          if (deepPct >= 15) notes.push(`Strong physical repair (Deep ${deepPct}%)`);
-          else notes.push(`Low Deep sleep (${deepPct}% — avoid heavy meals/caffeine late)`);
-          if (remPct >= 20) notes.push(`Great memory & mental recharge (REM ${remPct}%)`);
-          else notes.push(`Low REM (${remPct}% — protect your final 90m of morning sleep)`);
-          sleepStageVerdict = notes.join(' · ');
+
+        // Personal Recovery Score calibrated against YOUR baseline (not generic!)
+        let recovery = fb.readiness || 0;
+        if (d.sleep > 0 || fb.sleepScore > 0 || fb.hrv > 0 || fb.rhr > 0) {
+          let sum = 0, w = 0;
+          if (fb.sleepScore > 0) { sum += Math.min(100, fb.sleepScore) * 0.35; w += 0.35; }
+          else if (d.sleep > 0) { sum += Math.min(100, (d.sleep / sleepGoal) * 100) * 0.35; w += 0.35; }
+          if (fb.hrv > 0) {
+            const refHrv = baseHrv || 52;
+            const ratio = fb.hrv / refHrv;
+            sum += Math.min(100, Math.max(35, 80 + (ratio - 1) * 90)) * 0.35; w += 0.35;
+          }
+          if (fb.rhr > 0) {
+            const refRhr = baseRhr || 70;
+            const diff = fb.rhr - refRhr;
+            sum += Math.min(100, Math.max(40, 84 - diff * 5)) * 0.2; w += 0.2;
+          }
+          if (fb.spo2 > 0) { sum += (fb.spo2 >= 96 ? 95 : fb.spo2 >= 94 ? 78 : 60) * 0.1; w += 0.1; }
+          if (w > 0) recovery = Math.round(sum / w);
         }
 
-        // 6. Early-Warning Body Signals (Temp, Resp, SpO2, RHR vs baseline)
-        const signals = [];
-        if (fb.tempDelta !== null && fb.tempDelta !== undefined) {
-          const ok = Math.abs(fb.tempDelta) <= 0.5;
-          signals.push({
-            label: 'Skin Temp',
-            value: `${fb.tempDelta >= 0 ? '+' : ''}${fb.tempDelta}°C`,
-            ok,
-            note: ok ? 'Within normal baseline' : 'Elevated vs baseline — watch for fatigue'
-          });
-        }
-        if (fb.respRate > 0) {
-          const ok = fb.respRate >= 12 && fb.respRate <= 19.5;
-          signals.push({
-            label: 'Breathing',
-            value: `${fb.respRate} /min`,
-            ok,
-            note: ok ? 'Calm overnight breathing' : 'Slightly elevated overnight rate'
-          });
-        }
-        if (fb.spo2 > 0) {
-          const ok = fb.spo2 >= 95;
-          signals.push({
-            label: 'Blood Oxygen',
-            value: `${fb.spo2}%`,
-            ok,
-            note: ok ? 'Healthy overnight oxygenation' : 'Below typical 95%+ range'
-          });
-        }
-        if (fb.rhr > 0) {
-          const diff = Math.round(fb.rhr - baseRhr);
-          const ok = diff <= 4;
-          signals.push({
-            label: 'Resting HR',
-            value: `${fb.rhr} bpm`,
-            ok,
-            note: rhrVals.length ? (diff === 0 ? 'Right on 7-day avg' : `${diff > 0 ? '+' : ''}${diff} bpm vs 7-day avg`) : 'Baseline recorded'
-          });
-        }
-        if (fb.hrv > 0) {
+        // 3. Build Body vs Your Normal Delta Chips (only meaningful comparisons, no static slop)
+        const deltas = [];
+        let fatigueFlags = 0;
+        let boostFlags = 0;
+        if (fb.hrv > 0 && baseHrv > 0) {
           const diff = Math.round(fb.hrv - baseHrv);
-          const ok = diff >= -8;
-          signals.push({
-            label: 'HRV (Stress)',
-            value: `${fb.hrv} ms`,
-            ok,
-            note: hrvVals.length ? (diff >= 0 ? `+${diff} ms above avg (low stress)` : `${diff} ms below avg (higher stress)`) : (fb.hrv >= 45 ? 'Balanced nervous system' : 'Mild stress load')
+          const pct = Math.round(((fb.hrv - baseHrv) / baseHrv) * 100);
+          const good = diff >= -4;
+          if (pct <= -10) fatigueFlags++;
+          if (pct >= 8) boostFlags++;
+          deltas.push({ label: 'HRV', val: `${fb.hrv} ms`, delta: `${diff >= 0 ? '+' : ''}${diff} vs ${Math.round(baseHrv)} norm`, tone: pct >= 5 ? 'good' : pct <= -10 ? 'warn' : 'neutral' });
+        }
+        if (fb.rhr > 0 && baseRhr > 0) {
+          const diff = Math.round((fb.rhr - baseRhr) * 10) / 10;
+          if (diff >= 3) fatigueFlags++;
+          if (diff <= -2) boostFlags++;
+          deltas.push({ label: 'Resting HR', val: `${fb.rhr} bpm`, delta: `${diff > 0 ? '+' : ''}${diff} vs ${baseRhr} norm`, tone: diff <= -1.5 ? 'good' : diff >= 3 ? 'warn' : 'neutral' });
+        }
+        if (d.sleep > 0 && baseSleep > 0) {
+          const diff = Math.round((d.sleep - baseSleep) * 10) / 10;
+          if (diff <= -1) fatigueFlags++;
+          if (diff >= 0.5) boostFlags++;
+          deltas.push({ label: 'Sleep', val: `${d.sleep}h`, delta: `${diff >= 0 ? '+' : ''}${diff}h vs ${baseSleep}h avg`, tone: diff >= 0.3 ? 'good' : diff <= -1 ? 'warn' : 'neutral' });
+        }
+        if (totalStageMin > 0) {
+          const goodRest = restorativePct >= 35;
+          deltas.push({ label: 'Deep + REM', val: `${restorativePct}%`, delta: `Deep ${deepPct}% · REM ${remPct}%`, tone: goodRest ? 'good' : 'warn' });
+        }
+        if (fb.tempDelta !== null && fb.tempDelta !== undefined && Math.abs(fb.tempDelta) >= 0.5) {
+          fatigueFlags++;
+          deltas.push({ label: 'Skin Temp', val: `${fb.tempDelta >= 0 ? '+' : ''}${fb.tempDelta}°C`, delta: 'Outside usual band', tone: 'warn' });
+        }
+        if (fb.spo2 > 0 && fb.spo2 < 95) {
+          fatigueFlags++;
+          deltas.push({ label: 'SpO2', val: `${fb.spo2}%`, delta: 'Lower than usual', tone: 'warn' });
+        }
+
+        let bodyStateLine = '';
+        if (!deltas.length) {
+          bodyStateLine = phase === 'LATE_NIGHT_PRE_SLEEP'
+            ? 'Overnight vitals will calculate automatically once you sleep and wake up.'
+            : (histCount < 5
+              ? 'Tap 45d Sync above so I can compare today against your real 1.5-month personal baseline.'
+              : 'Sync this day to see how your HRV, Resting HR, and Sleep stack up against your normal.');
+        } else if (fatigueFlags >= 2) {
+          bodyStateLine = `Multiple recovery markers are running below your ${histCount}-day normal — your nervous system is carrying accumulated fatigue.`;
+        } else if (fatigueFlags === 1) {
+          bodyStateLine = `Mostly steady, with one early fatigue marker drifting off your ${histCount}-day norm.`;
+        } else if (boostFlags >= 1) {
+          bodyStateLine = `Your body is bouncing back stronger than your ${histCount}-day average — great sign of adaptation.`;
+        } else {
+          bodyStateLine = `Every overnight vital sits comfortably inside your ${histCount}-day personal normal.`;
+        }
+
+        // 4. Write Human-Readable, Time-Aware Narrative Story & Timely Highlights/Actions
+        const dayLabel = new Date(dateKey + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const topEx = exercises.length ? exercises.reduce((a, b) => (b.durationMin > a.durationMin ? b : a), exercises[0]) : null;
+        const yestTopEx = yestEx.length ? yestEx.reduce((a, b) => (b.durationMin > a.durationMin ? b : a), yestEx[0]) : null;
+
+        let headline = '';
+        let story = '';
+        let cardAccent = 'border-teal-400/35 bg-teal-500/10';
+        let stripSummary = '';
+        let focusTitle = 'What Matters Right Now';
+        const items = []; // { title, body, habitId? }
+
+        if (phase === 'LATE_NIGHT_PRE_SLEEP') {
+          cardAccent = 'border-indigo-400/35 bg-indigo-500/10';
+          const needHrs = Math.min(9.5, Math.max(7.5, Math.round((sleepGoal + Math.max(0, sleepDebt7) * 0.25) * 2) / 2));
+          headline = yestStrain >= 12 ? 'Heavy Day Behind You — Protect Tonight’s Sleep' : 'You’re Up Late — Shift Into Recovery Mode';
+          const parts = [];
+          if (yestTopEx) {
+            parts.push(`You put in a solid ${yestTopEx.durationMin}m ${yestTopEx.type} session${yestFb.steps ? ` and ${yestFb.steps.toLocaleString()} steps` : ''} yesterday.`);
+          } else if (yestFb.steps > 0) {
+            parts.push(`Yesterday wrapped at ${yestFb.steps.toLocaleString()} steps${yestStrain >= 10 ? ' with real physical load' : ''}.`);
+          } else {
+            parts.push(`It’s past midnight and your overnight sleep hasn’t started yet.`);
+          }
+          if (sleepDebt7 >= 2) {
+            parts.push(`You’re carrying about ${sleepDebt7}h of sleep debt from this past week, so aiming for ~${needHrs}h once your head hits the pillow will noticeably lift tomorrow’s Readiness.`);
+          } else {
+            parts.push(`Since your sleep bank is in decent shape, getting a clean ${needHrs}h tonight keeps your morning HRV and focus sharp.`);
+          }
+          story = parts.join(' ');
+          stripSummary = `Late Night · Pre-Sleep — Target ~${needHrs}h sleep tonight${yestTopEx ? ` to recover from ${yestTopEx.durationMin}m ${yestTopEx.type}` : ''}.`;
+          focusTitle = 'Tonight’s Wind-Down';
+          items.push({
+            title: `Aim for ~${needHrs}h of uninterrupted sleep`,
+            body: medianBedH ? `Your usual bedtime over the last ${Math.min(histCount, 30)} days is around ${formatClockFromHourFloat(medianBedH)}. Getting off bright screens now protects your Deep Sleep window.` : 'Wrapping up screens now helps your heart rate drop faster in the first 90 minutes of sleep.'
+          });
+          if (yestStrain >= 11 && (yestDay?.water || 0) < 6) {
+            items.push({
+              title: 'Quick glass of water before bed',
+              body: `Yesterday’s physical load (${yestStrain}/21) was high — light hydration now helps keep overnight Resting HR steady.`
+            });
+          }
+        } else if (phase === 'PAST_DEBRIEF') {
+          focusTitle = `${dayLabel} Debrief`;
+          const hasAnyPast = (steps > 0 || d.sleep > 0 || workoutMin > 0 || fb.rhr > 0 || fb.hrv > 0);
+          if (!hasAnyPast) {
+            cardAccent = 'border-slate-500/30 bg-slate-500/10';
+            headline = `No Fitbit Data Saved for ${dayLabel}`;
+            story = `This day hasn’t been pulled from Google Health yet. Hit 45d Sync above (or Sync Live on this date) to backfill your sleep, vitals, and workouts.`;
+            stripSummary = `${dayLabel} not synced yet — tap Sync Live or 45d Sync in Insights.`;
+          } else {
+            if (strain >= 13 && (d.sleep >= 7 || recovery >= 75)) {
+              headline = 'High-Output, Well-Fueled Day';
+              cardAccent = 'border-emerald-400/35 bg-emerald-500/10';
+            } else if (strain >= 12 && d.sleep > 0 && d.sleep < 6.5) {
+              headline = 'Gritty Output on Short Sleep';
+              cardAccent = 'border-amber-400/35 bg-amber-500/10';
+            } else if (topEx) {
+              headline = `Active Day Anchored by ${topEx.type}`;
+              cardAccent = 'border-teal-400/35 bg-teal-500/10';
+            } else if (d.sleep >= 7.5 && strain < 8) {
+              headline = 'True Recovery & Recharge Day';
+              cardAccent = 'border-indigo-400/35 bg-indigo-500/10';
+            } else {
+              headline = 'Steady, Balanced Day';
+              cardAccent = 'border-teal-400/35 bg-teal-500/10';
+            }
+
+            const p = [];
+            if (d.sleep > 0) {
+              const sleepQual = totalStageMin > 0
+                ? (restorativePct >= 38 ? 'with strong restorative Deep + REM sleep' : deepPct < 14 ? 'though Deep Sleep ran a bit light' : 'with balanced sleep stages')
+                : '';
+              p.push(`You started ${dayLabel} on ${d.sleep}h of sleep ${sleepQual}.`.replace(/\s+\./g, '.'));
+            }
+            if (topEx) {
+              p.push(`Output was led by ${topEx.durationMin}m of ${topEx.type}${topEx.avgHr ? ` (avg ${topEx.avgHr} bpm)` : ''}${steps > 0 ? `, finishing at ${steps.toLocaleString()} steps` : ''}.`);
+            } else if (steps > 0) {
+              const vsBase = baseSteps > 0 ? (steps >= baseSteps * 1.15 ? '— well above your usual pace' : steps <= baseSteps * 0.75 ? '— lighter than your usual pace' : '— right around your normal pace') : '';
+              p.push(`You logged ${steps.toLocaleString()} steps ${vsBase}.`.replace(/\s+\./g, '.'));
+            }
+            if (fatigueFlags >= 1) {
+              p.push(`Your overnight vitals hinted at mild recovery load compared to your usual baseline.`);
+            } else if (boostFlags >= 1) {
+              p.push(`Recovery metrics looked stronger than your 30-day average.`);
+            }
+            story = p.join(' ');
+            stripSummary = `${dayLabel} Debrief · ${headline}${topEx ? ` (${topEx.type} ${topEx.durationMin}m)` : steps ? ` (${steps.toLocaleString()} steps)` : ''}.`;
+
+            if (topEx) {
+              items.push({
+                title: `Standout session: ${topEx.type} (${topEx.durationMin}m)`,
+                body: `${topEx.calories ? `Burned ~${topEx.calories} kcal` : 'Logged workout'}${topEx.avgHr ? ` at ${topEx.avgHr} bpm avg HR` : ''}${exercises.length > 1 ? ` · plus ${exercises.length - 1} other session(s)` : ''}.`
+              });
+            }
+            if (d.sleep > 0) {
+              items.push({
+                title: `Sleep review: ${d.sleep}h${fb.bedtime && fb.wakeTime ? ` (${fb.bedtime} → ${fb.wakeTime})` : ''}`,
+                body: totalStageMin > 0
+                  ? `Deep ${fb.deepMin}m (${deepPct}%) · REM ${fb.remMin}m (${remPct}%)${fb.awakenings ? ` · ${fb.awakenings} brief awakenings` : ''}.`
+                  : (baseSleep > 0 ? `${d.sleep >= baseSleep ? 'Above' : 'Below'} your ${baseSleep}h personal average.` : 'Logged on Fitbit Air.')
+              });
+            }
+            const doneHabits = (state.habits || []).filter(h => d.habits[h.id] === 'done').length;
+            if ((state.habits || []).length > 0) {
+              items.push({
+                title: `Habits & Momentum: ${doneHabits}/${state.habits.length} habits (${computeDayMomentum(dateKey)}%)`,
+                body: doneHabits === state.habits.length ? 'Clean sweep across all daily habits.' : 'Logged in your 2027 streak history.'
+              });
+            }
+          }
+        } else if (phase === 'MORNING_BRIEF') {
+          focusTitle = 'Today’s Game Plan';
+          if (!hasTodaySleep && !fb.rhr && !fb.hrv) {
+            headline = 'Morning Sync Waiting on Overnight Data';
+            story = 'Hit Sync Live once your Fitbit Air finishes syncing to Google Health this morning to unlock your Readiness verdict and training plan.';
+            stripSummary = 'Morning Brief — tap Sync Live after waking to get your Readiness game plan.';
+          } else if (recovery >= 80 && fatigueFlags === 0) {
+            cardAccent = 'border-emerald-400/35 bg-emerald-500/10';
+            headline = 'Green Light — Primed to Push Today';
+            story = `You woke up well-recovered (${recovery}/100)${d.sleep > 0 ? ` after ${d.sleep}h of sleep` : ''}${totalStageMin > 0 && restorativePct >= 35 ? ` with ${restorativePct}% restorative Deep + REM` : ''}. Your body is ready for an intense workout, competitive sports, or your toughest deep-work block first.`;
+            stripSummary = `Morning Green Light (${recovery}/100) — great day for a hard workout or deep-work sprint.`;
+            items.push({ title: 'Tackle your hardest work or training window', body: 'High recovery mornings are your highest-leverage days for strength, sports, or 50-minute focus sprints.' });
+          } else if (recovery >= 62 && fatigueFlags <= 1) {
+            cardAccent = 'border-amber-400/35 bg-amber-500/10';
+            headline = 'Steady Readiness — Train Smart, Not Reckless';
+            story = `Recovery is solid (${recovery}/100)${d.sleep > 0 ? ` on ${d.sleep}h of sleep` : ''}, sitting close to your usual baseline. Great day for steady cardio, skill work, and keeping your habit streaks alive without redlining.`;
+            stripSummary = `Morning Steady (${recovery}/100) — solid day for normal training and consistent habits.`;
+            items.push({ title: 'Aim for steady movement (30–45m)', body: 'Keep intensity controlled so tomorrow’s recovery climbs back toward 80+.' });
+          } else {
+            cardAccent = 'border-rose-400/35 bg-rose-500/10';
+            headline = 'Recovery Dip — Keep Effort Light Today';
+            story = `Your overnight markers (${recovery}/100${d.sleep > 0 ? `, ${d.sleep}h sleep` : ''}) are signaling real fatigue compared to your normal. Favor walking, stretching, hydration, and an earlier bedtime tonight over a max-effort workout.`;
+            stripSummary = `Recovery Dip (${recovery}/100) — go lighter today, hydrate, and protect tonight’s sleep.`;
+            items.push({ title: 'Swap heavy training for active recovery', body: 'A relaxed walk + mobility keeps blood flowing without digging a deeper recovery hole.' });
+          }
+          if (sleepDebt7 >= 2.5) {
+            items.push({ title: `Plan an earlier night (${sleepDebt7}h weekly debt)`, body: `You’ve averaged ${sleepAvg7}h over the last week. Even 30 min earlier tonight helps reset your HRV.` });
+          }
+        } else if (phase === 'EVENING_WINDDOWN') {
+          focusTitle = 'Wrap Up & Prep Tonight';
+          const needHrs = Math.min(9.5, Math.max(7.5, Math.round((sleepGoal + Math.max(0, sleepDebt7) * 0.25 + (strain >= 14 ? 0.5 : 0)) * 2) / 2));
+          if (strain >= 13 || topEx) {
+            cardAccent = 'border-emerald-400/35 bg-emerald-500/10';
+            headline = topEx ? `Strong Finish — ${topEx.type} Done, Now Recover` : 'High-Output Day in the Books';
+            story = `You put in real work today${topEx ? ` (${topEx.durationMin}m ${topEx.type})` : ''}${steps > 0 ? ` and ${steps.toLocaleString()} steps` : ''}. Shift gears into recovery now — aiming for ~${needHrs}h tonight lets your muscles and nervous system bank today’s gains.`;
+            stripSummary = `Evening Wind-Down · ${topEx ? `${topEx.type} ${topEx.durationMin}m done` : `${steps.toLocaleString()} steps`} — target ~${needHrs}h sleep tonight.`;
+          } else {
+            cardAccent = 'border-indigo-400/35 bg-indigo-500/10';
+            headline = 'Easy-Pace Day — Lock In a Clean Night’s Sleep';
+            story = `Today stayed lighter physically${steps > 0 ? ` (${steps.toLocaleString()} steps)` : ''}, which gives your body a great chance to top up its recovery battery overnight. Aim for ~${needHrs}h of sleep to wake up primed tomorrow.`;
+            stripSummary = `Evening Wind-Down · Lighter load today — aim for ~${needHrs}h sleep to wake up green.`;
+          }
+          if ((d.water || 0) < 6 && strain >= 8) {
+            items.push({ title: `Top up hydration (${d.water || 0}/8 glasses)`, body: 'Rehydrating before bed prevents overnight heart-rate drift after an active day.' });
+          }
+          items.push({ title: `Target ~${needHrs}h sleep tonight`, body: medianBedH ? `Your 30-day median bedtime is ${formatClockFromHourFloat(medianBedH)}. Winding down 30 min earlier improves Deep Sleep.` : 'Dim screens 30 min before bed to protect your Deep + REM cycles.' });
+        } else if (phase === 'FUTURE_PREVIEW') {
+          cardAccent = 'border-violet-400/35 bg-violet-500/10';
+          headline = `Looking Ahead to ${dayLabel}`;
+          story = histCount > 0
+            ? `Heading into ${dayLabel}, your recent 7-day sleep average is ${sleepAvg7 || baseSleep}h${sleepDebt7 > 1.5 ? ` with ${sleepDebt7}h of sleep debt to pay down` : ' with a healthy sleep bank'}.`
+            : `Plan your key priorities and habits for ${dayLabel} — Fitbit biometrics will fill in automatically once the day arrives.`;
+          stripSummary = `${dayLabel} Outlook · Plan priorities ahead — biometrics sync live on that day.`;
+          focusTitle = 'Heading Into This Day';
+          items.push({ title: `${(state.habits || []).length} daily habits lined up`, body: 'Keep your streaks rolling and lock in a realistic sleep window the night before.' });
+        } else {
+          // LIVE_DAY (12:00 - 20:59)
+          focusTitle = 'Best Moves for the Rest of Today';
+          if (topEx) {
+            cardAccent = 'border-emerald-400/35 bg-emerald-500/10';
+            headline = `Already Active — ${topEx.type} Logged (${topEx.durationMin}m)`;
+            story = `You’ve already banked ${topEx.durationMin}m of ${topEx.type}${steps > 0 ? ` and ${steps.toLocaleString()} steps` : ''} today${recovery > 0 ? ` on ${recovery}/100 morning readiness` : ''}. Focus the rest of the day on hydration, finishing your key priorities, and protecting tonight’s sleep.`;
+            stripSummary = `Live Pacing · ${topEx.type} (${topEx.durationMin}m) banked${steps ? ` · ${steps.toLocaleString()} steps` : ''} — stay hydrated & close out habits.`;
+          } else if (recovery >= 75 && workoutMin < moveGoal) {
+            cardAccent = 'border-teal-400/35 bg-teal-500/10';
+            headline = 'Green Recovery Waiting — Great Window to Move';
+            story = `Your body started strong today (${recovery}/100)${steps > 0 ? ` and you’re at ${steps.toLocaleString()} steps so far` : ''}, with no workout logged yet. A 30–45 minute session this afternoon or evening fits your physiology well.`;
+            stripSummary = `Live Pacing · Recovery ${recovery}/100 is green — great afternoon/evening window for a workout.`;
+          } else if (recovery > 0 && recovery < 60) {
+            cardAccent = 'border-amber-400/35 bg-amber-500/10';
+            headline = 'Low Battery Day — Pace Yourself';
+            story = `Readiness started low (${recovery}/100) today. Don’t force a punishing workout — light movement, steady water, and knocking out 1–2 essential tasks is a win today.`;
+            stripSummary = `Live Pacing · Recovery ${recovery}/100 is low — keep output light and recover tonight.`;
+          } else {
+            cardAccent = 'border-teal-400/35 bg-teal-500/10';
+            headline = steps > 0 ? `Mid-Day Check: ${steps.toLocaleString()} Steps So Far` : 'Mid-Day Check-In';
+            story = steps > 0
+              ? `You’re at ${steps.toLocaleString()} steps${baseSteps > 0 ? ` (your usual daily average is ${baseSteps.toLocaleString()})` : ''}. Keep steady movement going and protect your core daily habits.`
+              : 'Tap Sync Live to pull your latest steps, workouts, and recovery from Fitbit Air.';
+            stripSummary = steps > 0 ? `Live Pacing · ${steps.toLocaleString()} steps so far${baseSteps ? ` vs ${baseSteps.toLocaleString()} usual avg` : ''}.` : 'Tap Sync Live to get your live pacing and personal analysis.';
+          }
+
+          const workoutHabit = (state.habits || []).find(h => /workout|move|gym|run|exercise/i.test(h.name));
+          if (workoutHabit && (workoutMin >= moveGoal || (fb.azm || 0) >= moveGoal) && d.habits[workoutHabit.id] !== 'done') {
+            items.push({
+              habitId: workoutHabit.id,
+              title: `Check off "${workoutHabit.name}"`,
+              body: `Fitbit already logged ${workoutMin > 0 ? `${workoutMin}m workout` : `${fb.azm} active zone mins`} today.`
+            });
+          }
+          if ((d.water || 0) < 6 && (strain >= 7 || workoutMin >= 20)) {
+            items.push({ title: `Hydrate (+${8 - (d.water || 0)} glasses left)`, body: `You’ve burned ${fb.calories ? fb.calories.toLocaleString() + ' kcal' : 'solid energy'} so far — water now protects tonight’s HRV.` });
+          }
+          if (steps > 0 && steps < stepsGoal && (stepsGoal - steps) <= 2800 && items.length < 2) {
+            items.push({ title: `${(stepsGoal - steps).toLocaleString()} steps left to ${Math.round(stepsGoal / 1000)}k`, body: 'A relaxed 15–20 minute evening walk closes your step goal effortlessly.' });
+          }
+          const pendingHabits = (state.habits || []).filter(h => d.habits[h.id] !== 'done' && (!workoutHabit || h.id !== workoutHabit.id));
+          if (pendingHabits.length && items.length < 2) {
+            items.push({ title: `Protect streak: ${pendingHabits[0].name}`, body: `Knocking this out lifts today’s Momentum above ${computeDayMomentum(dateKey)}%.` });
+          }
+        }
+
+        // 5. Discover Real Multi-Week Personal Patterns from 45-Day History (No fake claims!)
+        const patterns = [];
+
+        // Pattern A: 7-day vs 30-day Cardio Trend (RHR & HRV)
+        const rhr7 = recent7.filter(x => x.rhr > 0).map(x => x.rhr);
+        const hrv7 = recent7.filter(x => x.hrv > 0).map(x => x.hrv);
+        if (rhr7.length >= 4 && rhr30.length >= 12) {
+          const rDiff = Math.round((avg(rhr7) - avg(rhr30)) * 10) / 10;
+          if (rDiff <= -1.2) {
+            patterns.push({ tag: 'Fitness Trend', text: `Your 7-day Resting HR (${Math.round(avg(rhr7) * 10) / 10} bpm) is ${Math.abs(rDiff)} bpm lower than your ${histCount}-day average — a classic sign of improving cardio fitness.` });
+          } else if (rDiff >= 1.8) {
+            patterns.push({ tag: 'Fatigue Trend', text: `Your 7-day Resting HR (${Math.round(avg(rhr7) * 10) / 10} bpm) has crept +${rDiff} bpm above your ${histCount}-day norm — a signal to schedule a lighter recovery day soon.` });
+          }
+        }
+        if (hrv7.length >= 4 && hrv30.length >= 12 && patterns.length < 2) {
+          const hDiff = Math.round(avg(hrv7) - avg(hrv30));
+          if (hDiff >= 4) {
+            patterns.push({ tag: 'Recovery Trend', text: `Your 7-day HRV is averaging +${hDiff} ms higher than your ${histCount}-day baseline — your nervous system is handling your workload well.` });
+          } else if (hDiff <= -5) {
+            patterns.push({ tag: 'Stress Load', text: `Your 7-day HRV is running ${Math.abs(hDiff)} ms below your ${histCount}-day norm — prioritize sleep consistency for the next 2–3 nights.` });
+          }
+        }
+
+        // Pattern B: Workout Day → Next-Night Deep Sleep Effect
+        const deepAfterWorkout = [];
+        const deepAfterRest = [];
+        const byDate = Object.fromEntries(hist.map(x => [x.dateKey, x]));
+        for (const day of hist) {
+          const next = byDate[addDays(day.dateKey, 1)];
+          if (!next || !next.deepMin) continue;
+          if (day.workoutMin >= 25 || day.azm >= 45) deepAfterWorkout.push(next.deepMin);
+          else deepAfterRest.push(next.deepMin);
+        }
+        if (deepAfterWorkout.length >= 3 && deepAfterRest.length >= 3) {
+          const diffMin = Math.round(avg(deepAfterWorkout) - avg(deepAfterRest));
+          if (Math.abs(diffMin) >= 7) {
+            patterns.push({
+              tag: 'Workout → Sleep',
+              text: diffMin > 0
+                ? `On nights after an active workout day, you average +${diffMin} min more Deep Sleep than after rest days.`
+                : `Your Deep Sleep dips by ${Math.abs(diffMin)} min after intense workout days — finishing workouts earlier or cooling down longer may help.`
+            });
+          }
+        }
+
+        // Pattern C: Earlier vs Later Bedtime → Restorative Sleep %
+        if (medianBedH && hist.filter(x => x.bedH !== null && x.restorativePct > 0).length >= 8) {
+          const earlyRest = hist.filter(x => x.bedH !== null && x.restorativePct > 0 && x.bedH <= medianBedH).map(x => x.restorativePct);
+          const lateRest = hist.filter(x => x.bedH !== null && x.restorativePct > 0 && x.bedH > medianBedH).map(x => x.restorativePct);
+          if (earlyRest.length >= 3 && lateRest.length >= 3) {
+            const diffPct = Math.round(avg(earlyRest) - avg(lateRest));
+            if (diffPct >= 3) {
+              patterns.push({
+                tag: 'Bedtime Lever',
+                text: `Falling asleep before ${formatClockFromHourFloat(medianBedH)} gives you +${diffPct}% more restorative sleep (Deep + REM) than later nights.`
+              });
+            }
+          }
+        }
+
+        // Pattern D: Top Workout Signature across last 45 days
+        const exCounts = {};
+        for (const day of hist) {
+          for (const ex of day.exercises) {
+            const name = ex.type || 'Workout';
+            if (!exCounts[name]) exCounts[name] = { count: 0, totalMin: 0, hrSum: 0, hrN: 0 };
+            exCounts[name].count++;
+            exCounts[name].totalMin += ex.durationMin || 0;
+            if (ex.avgHr > 0) { exCounts[name].hrSum += ex.avgHr; exCounts[name].hrN++; }
+          }
+        }
+        const topHabitSport = Object.entries(exCounts).sort((a, b) => b[1].totalMin - a[1].totalMin)[0];
+        if (topHabitSport && topHabitSport[1].count >= 2 && patterns.length < 3) {
+          const [sportName, info] = topHabitSport;
+          const avgMin = Math.round(info.totalMin / info.count);
+          const avgHr = info.hrN ? Math.round(info.hrSum / info.hrN) : 0;
+          patterns.push({
+            tag: 'Top Activity',
+            text: `${sportName} is your #1 workout over the last ${histCount} days (${info.count} sessions, avg ${avgMin}m${avgHr ? ` at ${avgHr} bpm` : ''}).`
           });
         }
 
-        // 7. Actionable Next-Best-Move Recommendations
-        const actions = [];
-        const workoutHabit = (state.habits || []).find(h => /workout|move|gym|run|exercise/i.test(h.name));
-        if (workoutHabit && azm >= moveGoal && d.habits[workoutHabit.id] !== 'done') {
-          actions.push({
-            type: 'auto-habit',
-            habitId: workoutHabit.id,
-            title: `Auto-complete "${workoutHabit.name}"`,
-            desc: `Your Fitbit Air already logged ${azm} active mins (goal: ${moveGoal}m).`
-          });
-        }
-        if ((d.water || 0) < 6 && strain >= 8) {
-          actions.push({
-            title: `Hydrate (+${8 - (d.water || 0)} glasses left)`,
-            desc: `You burned ${cal ? cal.toLocaleString() + ' kcal' : 'high energy'} today — top up water to protect tomorrow's HRV.`
-          });
-        }
-        if (sleepDebtHrs >= 2) {
-          actions.push({
-            title: `Pay down ${sleepDebtHrs}h sleep debt`,
-            desc: `Averaging ${sleepAvg}h recently. Turning in 30–45 min earlier tonight will noticeably lift your Readiness.`
-          });
-        }
-        if (steps > 0 && steps < stepsGoal && (stepsGoal - steps) <= 2500) {
-          actions.push({
-            title: `Only ${(stepsGoal - steps).toLocaleString()} steps to ${Math.round(stepsGoal / 1000)}k`,
-            desc: `A quick 15–20 minute walk finishes your daily step target.`
-          });
-        }
-        const pendingHabits = (state.habits || []).filter(h => d.habits[h.id] !== 'done' && (!workoutHabit || h.id !== workoutHabit.id));
-        if (pendingHabits.length && actions.length < 3) {
-          actions.push({
-            title: `Protect streak: ${pendingHabits[0].name}`,
-            desc: `Checking this off boosts today's Momentum from ${computeDayMomentum(dateKey)}% upward.`
-          });
-        }
-
-        // 8. Personal Correlation Insight (if enough days logged)
-        let correlation = '';
-        if (momGoodSleep.length >= 2 && momLowSleep.length >= 2) {
-          const diff = Math.round(avg(momGoodSleep) - avg(momLowSleep));
-          if (diff > 5) correlation = `Pattern spotted: On days you sleep 7.5h+, your Momentum averages +${diff}% higher.`;
+        // Pattern E: Weekly Rhythm (Most Active Weekday)
+        if (histCount >= 14 && patterns.length < 3) {
+          const wdNames = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+          const wdBuckets = Array.from({ length: 7 }, () => []);
+          for (const day of hist) if (day.steps > 0) wdBuckets[day.weekday].push(day.steps);
+          const wdAvgs = wdBuckets.map((arr, i) => ({ day: wdNames[i], avg: arr.length >= 2 ? Math.round(avg(arr)) : 0 })).filter(x => x.avg > 0);
+          if (wdAvgs.length >= 4) {
+            wdAvgs.sort((a, b) => b.avg - a.avg);
+            const best = wdAvgs[0], low = wdAvgs[wdAvgs.length - 1];
+            if (best.avg - low.avg >= 1800) {
+              patterns.push({
+                tag: 'Weekly Rhythm',
+                text: `${best.day} are your most active days (avg ${best.avg.toLocaleString()} steps), while ${low.day} tend to be your lightest (${low.avg.toLocaleString()}).`
+              });
+            }
+          }
         }
 
         return {
-          d, fb, recovery, strain, strainZone, strainColor, strainAdvice,
-          recTitle, recColor, recBadgeBg, recSummary,
-          sleepDebtHrs, sleepAvg, sleepGoal, deepPct, remPct, restorativePct, totalStageMin, sleepStageVerdict, signals, actions, correlation,
-          exercises: Array.isArray(fb.exercises) ? fb.exercises : []
+          dateKey, dayLabel, phase, phaseBadge, phaseTone, cardAccent,
+          headline, story, stripSummary, focusTitle, items,
+          bodyStateLine, deltas, patterns, histCount,
+          recovery, strain, baseRhr, baseHrv, baseSleep, baseSteps, sleepDebt7, sleepAvg7
         };
       }
 
       function renderInsightsDrawer() {
         const intel = computePersonalIntelligence(selectedDate);
         const sub = document.getElementById('insightsDateSubtitle');
-        if (sub) sub.textContent = `Computed live for ${selectedDate} · zero latency`;
+        if (sub) {
+          sub.textContent = intel.histCount > 0
+            ? `${intel.dayLabel} · Calibrated on ${intel.histCount} days of your Fitbit data`
+            : `${intel.dayLabel} · Tap 45d Sync to unlock your personal baselines`;
+        }
         const box = document.getElementById('insightsContent');
         if (!box) return;
 
-        const allSignalsOk = intel.signals.length > 0 && intel.signals.every(s => s.ok);
-        const radarBadge = !intel.signals.length
-          ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-500/20 text-sub">Awaiting sync</span>'
-          : allSignalsOk
-            ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold">All Clear</span>'
-            : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-semibold">Watch Recovery</span>';
-
-        const signalsHtml = intel.signals.length
-          ? intel.signals.map(s => `
-              <div class="flex items-center justify-between py-1.5 border-b border-[var(--border-subtle)] last:border-0">
-                <div>
-                  <div class="font-semibold text-main">${s.label}</div>
-                  <div class="text-[10px] text-mute">${s.note}</div>
+        const itemsHtml = intel.items.length
+          ? intel.items.map(it => `
+              <div class="p-3 rounded-xl bg-[var(--bg-base)]/60 border border-[var(--border-subtle)] flex items-start justify-between gap-2.5">
+                <div class="space-y-0.5">
+                  <div class="font-semibold text-main text-xs">${it.title}</div>
+                  <div class="text-[11px] text-sub leading-relaxed">${it.body}</div>
                 </div>
-                <div class="text-right">
-                  <span class="font-bold tabular-nums ${s.ok ? 'text-emerald-400' : 'text-amber-400'}">${s.value}</span>
-                </div>
+                ${it.habitId ? `<button data-auto-check-habit="${it.habitId}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/30 tap-spring">Check ✓</button>` : ''}
               </div>`).join('')
-          : '<div class="text-mute py-2">Sync your Fitbit Air to analyze Skin Temp, Breathing Rate, SpO2, HRV &amp; Resting HR.</div>';
+          : '<div class="text-[11px] text-sub">Everything looks balanced for this moment — no urgent course-corrections needed.</div>';
 
-        const workoutsHtml = intel.exercises.length
-          ? `<div class="p-3.5 rounded-2xl surface-pill space-y-2">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-teal-400">Logged Workouts Today</div>
-              ${intel.exercises.map(ex => `
-                <div class="flex items-center justify-between text-xs py-1 border-b border-[var(--border-subtle)] last:border-0">
-                  <span class="font-semibold text-main">${ex.type}</span>
-                  <span class="text-sub tabular-nums">${ex.durationMin}m${ex.calories ? ` · ${ex.calories} kcal` : ''}${ex.avgHr ? ` · ${ex.avgHr} bpm` : ''}</span>
-                </div>`).join('')}
+        const deltasHtml = intel.deltas.length
+          ? `<div class="grid grid-cols-2 gap-2 pt-1">
+              ${intel.deltas.map(dl => {
+                const col = dl.tone === 'good' ? 'text-emerald-400' : dl.tone === 'warn' ? 'text-amber-400' : 'text-main';
+                return `
+                  <div class="p-2.5 rounded-xl bg-[var(--bg-base)]/60 border border-[var(--border-subtle)]">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] uppercase tracking-wider text-mute font-semibold">${dl.label}</span>
+                      <span class="text-xs font-bold tabular-nums ${col}">${dl.val}</span>
+                    </div>
+                    <div class="text-[10px] text-sub mt-0.5">${dl.delta}</div>
+                  </div>`;
+              }).join('')}
             </div>`
           : '';
 
-        const actionsHtml = intel.actions.length
-          ? intel.actions.map(a => `
-              <div class="p-3 rounded-xl bg-[var(--bg-base)]/60 border border-[var(--border-subtle)] flex items-start justify-between gap-2">
-                <div>
-                  <div class="font-semibold text-main">${a.title}</div>
-                  <div class="text-[11px] text-sub mt-0.5">${a.desc}</div>
-                </div>
-                ${a.type === 'auto-habit' ? `<button data-auto-check-habit="${a.habitId}" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/30">Check ✓</button>` : ''}
+        const patternsHtml = intel.patterns.length
+          ? intel.patterns.slice(0, 3).map(p => `
+              <div class="p-3 rounded-xl bg-[var(--bg-base)]/60 border border-[var(--border-subtle)] space-y-1">
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-teal-300">${p.tag}</span>
+                <p class="text-[11px] text-main leading-relaxed">${p.text}</p>
               </div>`).join('')
-          : '<div class="text-sub">You are right on track across habits, hydration, and movement today!</div>';
+          : `<div class="p-3 rounded-xl bg-[var(--bg-base)]/60 border border-[var(--border-subtle)] flex items-center justify-between gap-3">
+              <p class="text-[11px] text-sub leading-relaxed">Pull your last 45 days of Fitbit Air data to uncover your real Workout→Sleep boost, Bedtime lever, and cardio trends.</p>
+              <button id="btnInlineHistorySync" class="shrink-0 px-3 py-2 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-300 text-[11px] font-semibold hover:bg-teal-500/30 tap-spring">Sync 45d</button>
+            </div>`;
 
         box.innerHTML = `
-          <!-- 1. Recovery Readiness Verdict -->
-          <div class="p-4 rounded-2xl border ${intel.recBadgeBg} space-y-2">
+          <!-- 1. Timely Human Narrative Takeaway -->
+          <div class="p-4 rounded-2xl border ${intel.cardAccent} space-y-2.5 mask-reveal-card">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${intel.phaseTone}">${intel.phaseBadge}</span>
+              ${intel.recovery > 0 && intel.phase !== 'LATE_NIGHT_PRE_SLEEP' ? `<span class="text-xs font-bold tabular-nums text-main">Readiness ${intel.recovery}/100</span>` : ''}
+            </div>
+            <h3 class="text-sm font-bold text-main leading-snug">${intel.headline}</h3>
+            <p class="text-xs text-sub leading-relaxed">${intel.story}</p>
+          </div>
+
+          <!-- 2. Timely Moves OR Completed Day Highlights -->
+          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5 mask-reveal-card" style="animation-delay:0.05s">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-orange-400">${intel.focusTitle}</div>
+            <div class="space-y-2">${itemsHtml}</div>
+          </div>
+
+          <!-- 3. Your Body vs. Your Personal Normal -->
+          <div class="p-3.5 rounded-2xl surface-pill space-y-2 mask-reveal-card" style="animation-delay:0.1s">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider ${intel.recColor}">${intel.recTitle}</span>
-              <span class="text-lg font-extrabold tabular-nums ${intel.recColor}">${intel.recovery > 0 ? intel.recovery + '/100' : '—'}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Vs. Your Personal Normal</span>
+              ${intel.histCount > 0 ? `<span class="text-[10px] text-mute tabular-nums">${intel.histCount}-day baseline</span>` : ''}
             </div>
-            <p class="text-xs text-main leading-relaxed">${intel.recSummary}</p>
+            <p class="text-[11px] text-sub leading-relaxed">${intel.bodyStateLine}</p>
+            ${deltasHtml}
           </div>
 
-          <!-- 2. Physical Strain vs Recovery -->
-          <div class="p-3.5 rounded-2xl surface-pill space-y-2">
+          <!-- 4. Personal Patterns Discovered From Your History -->
+          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5 mask-reveal-card" style="animation-delay:0.15s">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-sub">Daily Strain Load</span>
-              <span class="font-bold tabular-nums ${intel.strainColor}">${intel.strain.toFixed(1)} / 21 · ${intel.strainZone}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-teal-400">Patterns From Your History</span>
+              ${intel.histCount >= 7 ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 font-semibold">${intel.histCount}d analyzed</span>` : ''}
             </div>
-            <div class="h-2 w-full rounded-full bg-slate-500/20 overflow-hidden">
-              <div class="h-full rounded-full bg-gradient-to-r from-sky-400 via-emerald-400 to-rose-400 transition-all" style="width:${Math.min(100, (intel.strain / 21) * 100)}%"></div>
-            </div>
-            <p class="text-[11px] text-sub leading-relaxed">${intel.strainAdvice}</p>
-          </div>
-
-          <!-- 3. Next Best Moves -->
-          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-orange-400">Your Best Next Moves</div>
-            <div class="space-y-2">${actionsHtml}</div>
-            ${intel.correlation ? `<div class="text-[11px] text-teal-300 pt-1">${intel.correlation}</div>` : ''}
-          </div>
-
-          <!-- 4. Sleep Architecture & 7-Day Sleep Bank -->
-          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Sleep Architecture &amp; Bank</div>
-                <div class="text-[11px] text-sub mt-0.5">${intel.fb.bedtime && intel.fb.wakeTime ? `${intel.fb.bedtime} → ${intel.fb.wakeTime}` : (intel.sleepAvg > 0 ? `7-day avg ${intel.sleepAvg}h` : 'Sync sleep to analyze stages')}</div>
-              </div>
-              <div class="text-right">
-                <div class="text-sm font-bold tabular-nums ${intel.sleepDebtHrs <= 0.5 ? 'text-emerald-400' : intel.sleepDebtHrs <= 3 ? 'text-amber-400' : 'text-rose-400'}">
-                  ${intel.sleepAvg > 0 ? (intel.sleepDebtHrs <= 0 ? `+${Math.abs(intel.sleepDebtHrs)}h surplus` : `-${intel.sleepDebtHrs}h debt`) : '—'}
-                </div>
-              </div>
-            </div>
-            ${intel.totalStageMin > 0 ? `
-              <div class="grid grid-cols-3 gap-2 pt-1">
-                <div class="p-2 rounded-xl bg-[var(--bg-base)]/60 text-center">
-                  <div class="text-[10px] text-mute">Deep (Body)</div>
-                  <div class="text-xs font-bold ${intel.deepPct >= 15 ? 'text-indigo-400' : 'text-amber-400'}">${intel.fb.deepMin}m (${intel.deepPct}%)</div>
-                </div>
-                <div class="p-2 rounded-xl bg-[var(--bg-base)]/60 text-center">
-                  <div class="text-[10px] text-mute">REM (Mind)</div>
-                  <div class="text-xs font-bold ${intel.remPct >= 20 ? 'text-violet-400' : 'text-amber-400'}">${intel.fb.remMin}m (${intel.remPct}%)</div>
-                </div>
-                <div class="p-2 rounded-xl bg-[var(--bg-base)]/60 text-center">
-                  <div class="text-[10px] text-mute">Restorative</div>
-                  <div class="text-xs font-bold ${intel.restorativePct >= 35 ? 'text-emerald-400' : 'text-amber-400'}">${intel.restorativePct}%</div>
-                </div>
-              </div>
-              <p class="text-[11px] text-sub leading-relaxed">${intel.sleepStageVerdict}${intel.fb.awakenings ? ` · ${intel.fb.awakenings} brief awakenings.` : ''}</p>
-            ` : ''}
-          </div>
-
-          ${workoutsHtml}
-
-          <!-- 5. Body Signals Radar -->
-          <div class="p-3.5 rounded-2xl surface-pill space-y-1.5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-sub">Body Signals &amp; Stress Radar</span>
-              ${radarBadge}
-            </div>
-            ${signalsHtml}
+            <div class="space-y-2">${patternsHtml}</div>
           </div>
         `;
       }
@@ -3845,7 +4225,12 @@
       document.getElementById('btnOpenInsights').addEventListener('click', openInsightsDrawer);
       document.getElementById('btnOpenInsightsFromStrip').addEventListener('click', openInsightsDrawer);
       document.getElementById('btnCloseInsights').addEventListener('click', () => document.getElementById('modalInsights').classList.add('hidden'));
+      document.getElementById('btnSyncHistory45')?.addEventListener('click', () => pullFitbitHistory(45, false));
       document.getElementById('insightsContent').addEventListener('click', (e) => {
+        if (e.target.closest('#btnInlineHistorySync')) {
+          pullFitbitHistory(45, false);
+          return;
+        }
         const btn = e.target.closest('[data-auto-check-habit]');
         if (!btn) return;
         const hId = btn.dataset.autoCheckHabit;
@@ -3854,7 +4239,7 @@
         saveState();
         renderDashboard();
         renderInsightsDrawer();
-        showToast('Habit Completed', 'Synced from your Fitbit Air active minutes!');
+        showToast('Habit Completed', 'Checked off from your Fitbit Air activity!');
       });
 
       ['modalSettings', 'modalAddPillar', 'modalCmd', 'modalFitbit', 'modalAccount', 'modalInsights'].forEach(id => {
@@ -3925,6 +4310,7 @@
             }
             if (isFitbitConnected) {
               pullFitbitFromServer(selectedDate, true);
+            if (countFitbitHistoryDays() < 12) setTimeout(() => pullFitbitHistory(45, true), 1200);
               const mins = Math.max(5, parseInt(state.account.syncInterval || '30', 10));
               setInterval(() => pullFitbitFromServer(getTodayKey(), true), mins * 60 * 1000);
             }

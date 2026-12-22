@@ -550,6 +550,295 @@ async function start() {
     }
   });
 
+
+  // ---- Multi-Day History Sync (up to 60 days in 1 fast batched range fetch) ----
+  async function fetchReconcileAll(baseUrl, headers, maxPages = 4) {
+    const all = [];
+    let pageToken = '';
+    for (let page = 0; page < maxPages; page++) {
+      const url = pageToken ? `${baseUrl}&pageToken=${encodeURIComponent(pageToken)}` : baseUrl;
+      const res = await fetch(url, { headers });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, status: res.status, json, dataPoints: all };
+      if (Array.isArray(json.dataPoints)) all.push(...json.dataPoints);
+      if (!json.nextPageToken) return { ok: true, status: res.status, dataPoints: all };
+      pageToken = json.nextPageToken;
+    }
+    return { ok: true, status: 200, dataPoints: all };
+  }
+
+  function isoOffsetToLocalDateAndClock(isoStr, offsetStr) {
+    if (!isoStr) return { dateKey: '', clock: '', hourFloat: null };
+    const ms = Date.parse(isoStr);
+    if (Number.isNaN(ms)) return { dateKey: '', clock: '', hourFloat: null };
+    const offsetSec = typeof offsetStr === 'string' && offsetStr.endsWith('s') ? parseInt(offsetStr, 10) : 0;
+    const local = new Date(ms + offsetSec * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateKey = `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}`;
+    const rawH = local.getUTCHours();
+    const rawM = local.getUTCMinutes();
+    const ampm = rawH >= 12 ? 'PM' : 'AM';
+    const h12 = rawH % 12 || 12;
+    const clock = `${h12}:${pad(rawM)} ${ampm}`;
+    // Normalize evening/late-night bedtime around midnight: 6pm..11:59pm = 18..24, 12am..6am = 24..30
+    const hourFloat = rawH < 12 ? rawH + 24 + rawM / 60 : rawH + rawM / 60;
+    return { dateKey, clock, hourFloat };
+  }
+
+  app.get('/api/fitbit/history', async (req, res) => {
+    const email = req.session.user?.email;
+    if (!email) return res.status(401).json({ error: 'Sign in with Google first.' });
+    const accessToken = await getValidGoogleToken(email);
+    if (!accessToken) return res.status(401).json({ error: 'Session expired. Sign in with Google again.' });
+
+    const daysCount = Math.max(7, Math.min(60, parseInt(req.query.days || '45', 10) || 45));
+    const endStr = (req.query.endDate && /^\d{4}-\d{2}-\d{2}$/.test(req.query.endDate))
+      ? req.query.endDate
+      : new Date().toISOString().slice(0, 10);
+
+    const { startDate: endObj, endDate: nextObj, nextStr } = parseCivilDate(endStr);
+    const pad = (n) => String(n).padStart(2, '0');
+    const startDt = new Date(Date.UTC(endObj.year, endObj.month - 1, endObj.day) - (daysCount - 1) * 86400000);
+    const startObj = { year: startDt.getUTCFullYear(), month: startDt.getUTCMonth() + 1, day: startDt.getUTCDate() };
+    const startStr = `${startObj.year}-${pad(startObj.month)}-${pad(startObj.day)}`;
+
+    const headers = {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    };
+    const rollupBody = JSON.stringify({
+      range: {
+        start: { date: startObj, time: { hours: 0, minutes: 0, seconds: 0 } },
+        end: { date: nextObj, time: { hours: 0, minutes: 0, seconds: 0 } }
+      },
+      windowSizeDays: 1
+    });
+
+    const sleepFilter = encodeURIComponent(`sleep.interval.civil_end_time >= "${startStr}" AND sleep.interval.civil_end_time < "${nextStr}"`);
+    const rhrFilter = encodeURIComponent(`daily_resting_heart_rate.date >= "${startStr}" AND daily_resting_heart_rate.date < "${nextStr}"`);
+    const hrvFilter = encodeURIComponent(`daily_heart_rate_variability.date >= "${startStr}" AND daily_heart_rate_variability.date < "${nextStr}"`);
+    const spo2Filter = encodeURIComponent(`daily_oxygen_saturation.date >= "${startStr}" AND daily_oxygen_saturation.date < "${nextStr}"`);
+    const respFilter = encodeURIComponent(`daily_respiratory_rate.date >= "${startStr}" AND daily_respiratory_rate.date < "${nextStr}"`);
+    const vo2Filter = encodeURIComponent(`daily_vo2_max.date >= "${startStr}" AND daily_vo2_max.date < "${nextStr}"`);
+    const tempFilter = encodeURIComponent(`daily_sleep_temperature_derivations.date >= "${startStr}" AND daily_sleep_temperature_derivations.date < "${nextStr}"`);
+    const exFilter = encodeURIComponent(`exercise.interval.civil_start_time >= "${startStr}" AND exercise.interval.civil_start_time < "${nextStr}"`);
+
+    try {
+      const rollupFetch = async (path) => {
+        const r = await fetch(`https://health.googleapis.com/v4/users/me/dataTypes/${path}/dataPoints:dailyRollUp`, { method: 'POST', headers, body: rollupBody });
+        const json = await r.json().catch(() => ({}));
+        return { ok: r.ok, status: r.status, json };
+      };
+
+      const [
+        stepsR, calR, azmR, amR, distR, flrR,
+        sleepR, rhrR, hrvR, spo2R, respR, vo2R, tempR, exR
+      ] = await Promise.all([
+        rollupFetch('steps'),
+        rollupFetch('total-calories'),
+        rollupFetch('active-zone-minutes'),
+        rollupFetch('active-minutes'),
+        rollupFetch('distance'),
+        rollupFetch('floors'),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints:reconcile?pageSize=100&filter=${sleepFilter}`, headers, 4),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints:reconcile?pageSize=100&filter=${rhrFilter}`, headers, 2),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints:reconcile?pageSize=100&filter=${hrvFilter}`, headers, 2),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-oxygen-saturation/dataPoints:reconcile?pageSize=100&filter=${spo2Filter}`, headers, 2),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-respiratory-rate/dataPoints:reconcile?pageSize=100&filter=${respFilter}`, headers, 2),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-vo2-max/dataPoints:reconcile?pageSize=100&filter=${vo2Filter}`, headers, 2),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-sleep-temperature-derivations/dataPoints:reconcile?pageSize=100&filter=${tempFilter}`, headers, 2),
+        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints:reconcile?pageSize=100&filter=${exFilter}`, headers, 4)
+      ]);
+
+      if (!stepsR.ok && stepsR.json?.error) {
+        const code = stepsR.json.error.code || stepsR.status;
+        if (code === 401) return res.status(401).json({ error: 'Google Health permission expired. Sign in again.' });
+        return res.status(502).json({ error: stepsR.json.error.message || 'Google Health history sync failed.' });
+      }
+
+      const dayMap = {};
+      const ensureDay = (dk) => {
+        if (!dk || dk < startStr || dk > endStr) return null;
+        if (!dayMap[dk]) {
+          dayMap[dk] = {
+            date: dk, steps: 0, calories: 0, azm: 0, distanceKm: 0, floors: 0,
+            sleepMin: 0, sleepHours: 0, sleepScore: 0, deepMin: 0, remMin: 0, lightMin: 0, awakeMin: 0, awakenings: 0,
+            bedtime: '', wakeTime: '', bedtimeHour: null,
+            rhr: 0, hrv: 0, spo2: 0, respRate: 0, vo2Max: 0, tempDelta: null,
+            readiness: 0, exercises: [], workoutMinutes: 0,
+            source: 'Fitbit Air · Google Health'
+          };
+        }
+        return dayMap[dk];
+      };
+
+      for (const pt of (stepsR.json?.rollupDataPoints || [])) {
+        const dk = extractDateStr(pt?.civilStartTime?.date);
+        const rec = ensureDay(dk);
+        if (rec) rec.steps = Number(pt?.steps?.countSum || 0);
+      }
+      for (const pt of (calR.json?.rollupDataPoints || [])) {
+        const dk = extractDateStr(pt?.civilStartTime?.date);
+        const rec = ensureDay(dk);
+        if (rec) rec.calories = Math.round(Number(pt?.totalCalories?.kcalSum || 0));
+      }
+      for (const pt of (azmR.json?.rollupDataPoints || [])) {
+        const dk = extractDateStr(pt?.civilStartTime?.date);
+        const rec = ensureDay(dk);
+        const a = pt?.activeZoneMinutes || {};
+        if (rec) rec.azm = Math.round(Number(a.sumInFatBurnHeartZone || 0) + Number(a.sumInCardioHeartZone || 0) + Number(a.sumInPeakHeartZone || 0));
+      }
+      for (const pt of (amR.json?.rollupDataPoints || [])) {
+        const dk = extractDateStr(pt?.civilStartTime?.date);
+        const rec = ensureDay(dk);
+        if (rec && !rec.azm) {
+          const list = pt?.activeMinutes?.activeMinutesRollupByActivityLevel || [];
+          rec.azm = Math.round(list.filter(x => x.activityLevel === 'MODERATE' || x.activityLevel === 'VIGOROUS').reduce((acc, x) => acc + Number(x.activeMinutesSum || 0), 0));
+        }
+      }
+      for (const pt of (distR.json?.rollupDataPoints || [])) {
+        const dk = extractDateStr(pt?.civilStartTime?.date);
+        const rec = ensureDay(dk);
+        const distMeters = Number(pt?.distance?.millimetersSum || 0) / 1000 || Number(pt?.distance?.metersSum || 0);
+        if (rec) rec.distanceKm = Math.round((distMeters / 1000) * 100) / 100;
+      }
+      for (const pt of (flrR.json?.rollupDataPoints || [])) {
+        const dk = extractDateStr(pt?.civilStartTime?.date);
+        const rec = ensureDay(dk);
+        if (rec) rec.floors = Math.round(Number(pt?.floors?.countSum || 0));
+      }
+
+      // Sleep
+      for (const pt of (sleepR.dataPoints || [])) {
+        const s = pt?.sleep || {};
+        const endInfo = isoOffsetToLocalDateAndClock(s?.interval?.endTime, s?.interval?.endUtcOffset);
+        const startInfo = isoOffsetToLocalDateAndClock(s?.interval?.startTime, s?.interval?.startUtcOffset);
+        const rec = ensureDay(endInfo.dateKey);
+        if (!rec) continue;
+        const mins = Number(s?.summary?.minutesAsleep || 0);
+        rec.sleepMin += mins;
+        rec.awakeMin += Number(s?.summary?.minutesAwake || 0);
+        if (Array.isArray(s.shortAwakenings)) rec.awakenings += s.shortAwakenings.length;
+        const isMain = s?.metadata?.mainSleep !== false;
+        if ((!rec.bedtime || isMain) && startInfo.clock) {
+          rec.bedtime = startInfo.clock;
+          rec.wakeTime = endInfo.clock;
+          rec.bedtimeHour = Math.round(startInfo.hourFloat * 100) / 100;
+        }
+        const sleepPeriod = Number(s?.summary?.minutesInSleepPeriod || s?.summary?.minutesInBed || 0);
+        if (!rec.sleepScore && sleepPeriod > 0) {
+          rec.sleepScore = Math.min(100, Math.round((mins / sleepPeriod) * 100));
+        }
+        let parsedSummary = false;
+        if (Array.isArray(s?.summary?.stagesSummary) && s.summary.stagesSummary.length) {
+          for (const item of s.summary.stagesSummary) {
+            const stType = String(item.stage || item.type || item.sleepStageType || '').toUpperCase();
+            const stMin = Number(item.minutes || item.totalMinutes || item.durationMinutes || 0);
+            if (stMin > 0) {
+              parsedSummary = true;
+              if (stType === 'DEEP') rec.deepMin += stMin;
+              else if (stType === 'REM') rec.remMin += stMin;
+              else if (stType === 'LIGHT') rec.lightMin += stMin;
+            }
+          }
+        }
+        if (!parsedSummary && Array.isArray(s.stages)) {
+          for (const st of s.stages) {
+            const stType = String(st.type || st.stage || st.sleepStageType || '').toUpperCase();
+            const durMin = Math.round(((new Date(st.endTime) - new Date(st.startTime)) || 0) / 60000);
+            if (stType === 'DEEP') rec.deepMin += durMin;
+            else if (stType === 'REM') rec.remMin += durMin;
+            else if (stType === 'LIGHT') rec.lightMin += durMin;
+          }
+        }
+      }
+
+      // Daily Vitals
+      for (const pt of (rhrR.dataPoints || [])) {
+        const obj = pt?.dailyRestingHeartRate;
+        const rec = ensureDay(extractDateStr(obj?.date));
+        if (rec) rec.rhr = Math.round(sumNumericFields(obj, ['beatsPerMinute', 'restingHeartRateBeatsPerMinute']));
+      }
+      for (const pt of (hrvR.dataPoints || [])) {
+        const obj = pt?.dailyHeartRateVariability;
+        const rec = ensureDay(extractDateStr(obj?.date));
+        if (rec) rec.hrv = Math.round(sumNumericFields(obj, ['averageHeartRateVariabilityMilliseconds', 'rmssdMilliseconds', 'rmssd']));
+      }
+      for (const pt of (spo2R.dataPoints || [])) {
+        const obj = pt?.dailyOxygenSaturation;
+        const rec = ensureDay(extractDateStr(obj?.date));
+        const val = sumNumericFields(obj, ['averagePercentage', 'percentage', 'meanPercentage']);
+        if (rec && val > 0) rec.spo2 = Math.round(val * 10) / 10;
+      }
+      for (const pt of (respR.dataPoints || [])) {
+        const obj = pt?.dailyRespiratoryRate;
+        const rec = ensureDay(extractDateStr(obj?.date));
+        const val = sumNumericFields(obj, ['breathsPerMinute', 'averageBreathsPerMinute', 'meanBreathsPerMinute']);
+        if (rec && val > 0) rec.respRate = Math.round(val * 10) / 10;
+      }
+      for (const pt of (vo2R.dataPoints || [])) {
+        const obj = pt?.dailyVo2Max;
+        const rec = ensureDay(extractDateStr(obj?.date));
+        if (rec) rec.vo2Max = Math.round(sumNumericFields(obj, ['vo2Max', 'cardioFitnessScore', 'millilitersPerKilogramPerMinute']));
+      }
+      for (const pt of (tempR.dataPoints || [])) {
+        const obj = pt?.dailySleepTemperatureDerivations;
+        const rec = ensureDay(extractDateStr(obj?.date));
+        if (rec && obj) {
+          if (obj.nightlyTemperatureCelsius !== undefined && obj.baselineTemperatureCelsius !== undefined) {
+            rec.tempDelta = Math.round((Number(obj.nightlyTemperatureCelsius) - Number(obj.baselineTemperatureCelsius)) * 10) / 10;
+          } else if (obj.relativeBaselineCelsius !== undefined) {
+            rec.tempDelta = Math.round(Number(obj.relativeBaselineCelsius) * 10) / 10;
+          }
+        }
+      }
+      for (const pt of (exR.dataPoints || [])) {
+        const ex = pt?.exercise || {};
+        const startInfo = isoOffsetToLocalDateAndClock(ex?.interval?.startTime, ex?.interval?.startUtcOffset);
+        const rec = ensureDay(startInfo.dateKey);
+        if (!rec) continue;
+        let durMin = 0;
+        if (typeof ex.activeDuration === 'string' && ex.activeDuration.endsWith('s')) {
+          durMin = Math.max(1, Math.round(parseFloat(ex.activeDuration) / 60));
+        } else if (ex.interval?.startTime && ex.interval?.endTime) {
+          durMin = Math.max(1, Math.round((new Date(ex.interval.endTime) - new Date(ex.interval.startTime)) / 60000));
+        }
+        rec.exercises.push({
+          type: ex.displayName || ex.exerciseType || 'Workout',
+          durationMin: durMin,
+          calories: Math.round(Number(ex.metricsSummary?.caloriesKcal || 0)),
+          avgHr: Math.round(Number(ex.metricsSummary?.averageHeartRateBeatsPerMinute || 0))
+        });
+      }
+
+      // Finalize sleepHours, workoutMinutes, readiness per day
+      for (const dk of Object.keys(dayMap)) {
+        const rec = dayMap[dk];
+        rec.sleepHours = rec.sleepMin > 0 ? Math.round((rec.sleepMin / 60) * 2) / 2 : 0;
+        rec.workoutMinutes = rec.exercises.reduce((acc, e) => acc + (e.durationMin || 0), 0);
+        let scoreSum = 0, scoreWeight = 0;
+        if (rec.sleepScore > 0) { scoreSum += Math.min(100, rec.sleepScore) * 0.4; scoreWeight += 0.4; }
+        else if (rec.sleepHours > 0) { scoreSum += Math.min(100, (rec.sleepHours / 8) * 100) * 0.4; scoreWeight += 0.4; }
+        if (rec.hrv > 0) { scoreSum += Math.min(100, Math.max(30, (rec.hrv / 70) * 90)) * 0.3; scoreWeight += 0.3; }
+        if (rec.rhr > 0) { scoreSum += Math.min(100, Math.max(40, 130 - rec.rhr)) * 0.2; scoreWeight += 0.2; }
+        if (rec.spo2 > 0) { scoreSum += (rec.spo2 >= 96 ? 96 : rec.spo2 >= 94 ? 80 : 60) * 0.1; scoreWeight += 0.1; }
+        rec.readiness = scoreWeight > 0 ? Math.round(scoreSum / scoreWeight) : 0;
+        delete rec.sleepMin;
+      }
+
+      res.json({
+        startDate: startStr,
+        endDate: endStr,
+        syncedDaysCount: Object.keys(dayMap).length,
+        days: dayMap
+      });
+    } catch (err) {
+      console.error('[Google Health History Sync Error]', err);
+      res.status(500).json({ error: 'Could not sync 45-day Google Health history.' });
+    }
+  });
+
   // ---- Diagnostic Endpoint: Visit /api/fitbit/debug to inspect raw Google Health responses ----
   app.get('/api/fitbit/debug', async (req, res) => {
     const email = req.session.user?.email;
