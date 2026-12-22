@@ -13,6 +13,16 @@ const DATA_DIR = path.join(__dirname, 'data');
 if (IS_PROD) app.set('trust proxy', 1);
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
+// Google Sign-In + Google Health API v4 read-only scopes (covers Fitbit Air + Pixel Watch + Google Health)
+const GOOGLE_SCOPES = [
+  'openid',
+  'email',
+  'profile',
+  'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',
+  'https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly',
+  'https://www.googleapis.com/auth/googlehealth.sleep.readonly'
+].join(' ');
+
 // ---- Storage Engine: PostgreSQL (Cloud) with Local JSON Fallback ----
 let pool = null;
 let pgReady = false;
@@ -34,9 +44,9 @@ async function initDatabase() {
       name TEXT,
       picture TEXT,
       state_json JSONB,
-      fitbit_access_token TEXT,
-      fitbit_refresh_token TEXT,
-      fitbit_expires_at BIGINT,
+      google_access_token TEXT,
+      google_refresh_token TEXT,
+      google_expires_at BIGINT,
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
@@ -74,18 +84,35 @@ async function dbGetUser(email) {
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
 }
 
-async function dbUpsertProfile({ email, name, picture }) {
+async function dbUpsertUserTokens({ email, name, picture, accessToken, refreshToken, expiresAt }) {
   if (pgReady && pool) {
     await pool.query(
-      `INSERT INTO planner_users (email, name, picture, updated_at)
-       VALUES ($1, $2, $3, NOW())
-       ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, picture = EXCLUDED.picture, updated_at = NOW()`,
-      [email, name || '', picture || '']
+      `INSERT INTO planner_users (email, name, picture, google_access_token, google_refresh_token, google_expires_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, NOW())
+       ON CONFLICT (email) DO UPDATE SET
+         name = COALESCE(NULLIF(EXCLUDED.name, ''), planner_users.name),
+         picture = COALESCE(NULLIF(EXCLUDED.picture, ''), planner_users.picture),
+         google_access_token = EXCLUDED.google_access_token,
+         google_refresh_token = COALESCE(NULLIF(EXCLUDED.google_refresh_token, ''), planner_users.google_refresh_token),
+         google_expires_at = EXCLUDED.google_expires_at,
+         updated_at = NOW()`,
+      [email, name || '', picture || '', accessToken || '', refreshToken || '', expiresAt || 0]
     );
     return;
   }
   const existing = (await dbGetUser(email)) || { email };
-  fs.writeFileSync(localFile(email, '.meta'), JSON.stringify({ ...existing, email, name, picture }, null, 2));
+  fs.writeFileSync(
+    localFile(email, '.meta'),
+    JSON.stringify({
+      ...existing,
+      email,
+      name: name || existing.name || '',
+      picture: picture || existing.picture || '',
+      google_access_token: accessToken || existing.google_access_token || '',
+      google_refresh_token: refreshToken || existing.google_refresh_token || '',
+      google_expires_at: expiresAt || existing.google_expires_at || 0
+    }, null, 2)
+  );
 }
 
 async function dbSaveState(email, stateObj) {
@@ -115,67 +142,52 @@ async function dbGetState(email) {
   return parsed.state ? parsed : { state: parsed, updatedAt: null };
 }
 
-async function dbSaveFitbitTokens(email, { accessToken, refreshToken, expiresAt }) {
-  if (pgReady && pool) {
-    await pool.query(
-      `INSERT INTO planner_users (email, fitbit_access_token, fitbit_refresh_token, fitbit_expires_at, updated_at)
-       VALUES ($1, $2, $3, $4, NOW())
-       ON CONFLICT (email) DO UPDATE SET
-         fitbit_access_token = EXCLUDED.fitbit_access_token,
-         fitbit_refresh_token = EXCLUDED.fitbit_refresh_token,
-         fitbit_expires_at = EXCLUDED.fitbit_expires_at,
-         updated_at = NOW()`,
-      [email, accessToken, refreshToken, expiresAt]
-    );
-    return;
-  }
-  const existing = (await dbGetUser(email)) || { email };
-  fs.writeFileSync(
-    localFile(email, '.meta'),
-    JSON.stringify({
-      ...existing,
-      fitbit_access_token: accessToken,
-      fitbit_refresh_token: refreshToken,
-      fitbit_expires_at: expiresAt
-    }, null, 2)
-  );
-}
-
-async function getValidFitbitToken(email) {
+async function getValidGoogleToken(email) {
   const user = await dbGetUser(email);
-  if (!user || !user.fitbit_access_token) return null;
+  if (!user || !user.google_access_token) return null;
 
-  const expiresAt = Number(user.fitbit_expires_at || 0);
-  // Refresh automatically if token expires within 5 minutes
-  if (Date.now() < expiresAt - 5 * 60 * 1000) {
-    return user.fitbit_access_token;
+  const expiresAt = Number(user.google_expires_at || 0);
+  if (Date.now() < expiresAt - 3 * 60 * 1000) {
+    return user.google_access_token;
   }
-  if (!user.fitbit_refresh_token) return user.fitbit_access_token;
+  if (!user.google_refresh_token) return user.google_access_token;
 
-  const basic = Buffer.from(`${process.env.FITBIT_CLIENT_ID}:${process.env.FITBIT_CLIENT_SECRET}`).toString('base64');
-  const res = await fetch('https://api.fitbit.com/oauth2/token', {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
-    headers: {
-      Authorization: `Basic ${basic}`,
-      'Content-Type': 'application/x-www-form-urlencoded'
-    },
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID || '',
+      client_secret: process.env.GOOGLE_CLIENT_SECRET || '',
       grant_type: 'refresh_token',
-      refresh_token: user.fitbit_refresh_token
+      refresh_token: user.google_refresh_token
     })
   });
   const tokens = await res.json();
   if (!res.ok || !tokens.access_token) {
-    console.error('[Fitbit Refresh Failed]', tokens);
+    console.error('[Google Token Refresh Failed]', tokens);
     return null;
   }
-  const next = {
+  const nextExpiry = Date.now() + (tokens.expires_in || 3600) * 1000;
+  await dbUpsertUserTokens({
+    email,
     accessToken: tokens.access_token,
-    refreshToken: tokens.refresh_token || user.fitbit_refresh_token,
-    expiresAt: Date.now() + (tokens.expires_in || 28800) * 1000
+    refreshToken: tokens.refresh_token || user.google_refresh_token,
+    expiresAt: nextExpiry
+  });
+  return tokens.access_token;
+}
+
+function parseCivilDate(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const next = new Date(dt.getTime() + 86400000);
+  const pad = (n) => String(n).padStart(2, '0');
+  const nextStr = `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
+  return {
+    startDate: { year: y, month: m, day: d },
+    endDate: { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() },
+    nextStr
   };
-  await dbSaveFitbitTokens(email, next);
-  return next.accessToken;
 }
 
 // ---- Boot Server after DB Init ----
@@ -202,7 +214,7 @@ async function start() {
       httpOnly: true,
       sameSite: 'lax',
       secure: IS_PROD && BASE_URL.startsWith('https://'),
-      maxAge: 1000 * 60 * 60 * 24 * 30 // 30 days seamless login across mobile & laptop
+      maxAge: 1000 * 60 * 60 * 24 * 30 // 30-day seamless session across mobile & laptop
     }
   }));
 
@@ -212,7 +224,7 @@ async function start() {
     res.json({ ok: true, storage: pgReady ? 'postgres' : 'local', baseUrl: BASE_URL });
   });
 
-  // ---- Google OAuth 2.0 Sign-In ----
+  // ---- Unified Google Sign-In + Google Health API v4 OAuth ----
   app.get('/auth/google', (req, res) => {
     if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
       return res.status(500).send('Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in environment variables.');
@@ -221,12 +233,16 @@ async function start() {
       client_id: process.env.GOOGLE_CLIENT_ID,
       redirect_uri: `${BASE_URL}/auth/google/callback`,
       response_type: 'code',
-      scope: 'openid email profile',
+      scope: GOOGLE_SCOPES,
       access_type: 'offline',
-      prompt: 'select_account'
+      include_granted_scopes: 'true',
+      prompt: 'consent'
     });
     res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
   });
+
+  // Convenience alias if frontend calls /auth/fitbit -> routes into unified Google Health OAuth
+  app.get('/auth/fitbit', (req, res) => res.redirect('/auth/google'));
 
   app.get('/auth/google/callback', async (req, res) => {
     try {
@@ -243,95 +259,110 @@ async function start() {
       });
       const tokens = await tokenRes.json();
       if (!tokens.access_token) throw new Error(tokens.error_description || 'No Google access token returned');
+
       const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
         headers: { Authorization: `Bearer ${tokens.access_token}` }
       });
       const profile = await userRes.json();
       const user = { email: profile.email, name: profile.name, picture: profile.picture };
-      await dbUpsertProfile(user);
+
+      await dbUpsertUserTokens({
+        ...user,
+        accessToken: tokens.access_token,
+        refreshToken: tokens.refresh_token || '',
+        expiresAt: Date.now() + (tokens.expires_in || 3600) * 1000
+      });
+
       req.session.user = user;
       req.session.save(() => res.redirect('/?auth=google_ok'));
     } catch (err) {
       console.error('[Google OAuth Error]', err);
-      res.status(500).send('Google sign-in failed. Check GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and Authorized Redirect URI.');
+      res.status(500).send('Google sign-in failed. Verify GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and Authorized Redirect URI.');
     }
   });
 
-  // ---- Fitbit Web API OAuth 2.0 ----
-  app.get('/auth/fitbit', (req, res) => {
-    if (!req.session.user?.email) {
-      return res.redirect('/auth/google');
-    }
-    if (!process.env.FITBIT_CLIENT_ID || !process.env.FITBIT_CLIENT_SECRET) {
-      return res.status(500).send('Missing FITBIT_CLIENT_ID / FITBIT_CLIENT_SECRET in environment variables.');
-    }
-    const params = new URLSearchParams({
-      client_id: process.env.FITBIT_CLIENT_ID,
-      redirect_uri: `${BASE_URL}/auth/fitbit/callback`,
-      response_type: 'code',
-      scope: 'activity heartrate sleep profile'
-    });
-    res.redirect(`https://www.fitbit.com/oauth2/authorize?${params.toString()}`);
-  });
-
-  app.get('/auth/fitbit/callback', async (req, res) => {
-    try {
-      const email = req.session.user?.email;
-      if (!email) return res.redirect('/?auth=sign_in_first');
-      const basic = Buffer.from(`${process.env.FITBIT_CLIENT_ID}:${process.env.FITBIT_CLIENT_SECRET}`).toString('base64');
-      const tokenRes = await fetch('https://api.fitbit.com/oauth2/token', {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${basic}`,
-          'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body: new URLSearchParams({
-          code: req.query.code || '',
-          redirect_uri: `${BASE_URL}/auth/fitbit/callback`,
-          grant_type: 'authorization_code'
-        })
-      });
-      const tokens = await tokenRes.json();
-      if (!tokens.access_token) throw new Error('Fitbit did not return an access_token');
-      await dbSaveFitbitTokens(email, {
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
-        expiresAt: Date.now() + (tokens.expires_in || 28800) * 1000
-      });
-      res.redirect('/?auth=fitbit_ok');
-    } catch (err) {
-      console.error('[Fitbit OAuth Error]', err);
-      res.status(500).send('Fitbit OAuth failed. Verify FITBIT_CLIENT_ID, FITBIT_CLIENT_SECRET, and Redirect URL.');
-    }
-  });
-
-  // ---- Live Fitbit Sync Endpoint (Auto-Refreshes Expired Tokens) ----
+  // ---- Live Fitbit Air / Google Health API v4 Sync Endpoint ----
   app.get('/api/fitbit/sync', async (req, res) => {
     const email = req.session.user?.email;
     if (!email) return res.status(401).json({ error: 'Sign in with Google first.' });
-    const accessToken = await getValidFitbitToken(email);
-    if (!accessToken) return res.status(401).json({ error: 'Fitbit not connected. Click Connect Fitbit first.' });
+
+    const accessToken = await getValidGoogleToken(email);
+    if (!accessToken) return res.status(401).json({ error: 'Session expired. Sign in with Google again.' });
 
     const date = req.query.date || new Date().toISOString().slice(0, 10);
-    const headers = { Authorization: `Bearer ${accessToken}` };
+    const { startDate, endDate, nextStr } = parseCivilDate(date);
+    const headers = {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    };
+    const rollupBody = JSON.stringify({
+      range: {
+        start: { date: startDate, time: { hours: 0, minutes: 0, seconds: 0 } },
+        end: { date: endDate, time: { hours: 0, minutes: 0, seconds: 0 } }
+      },
+      windowSizeDays: 1
+    });
+
+    const sleepFilter = encodeURIComponent(`sleep.interval.civil_end_time >= "${date}" AND sleep.interval.civil_end_time < "${nextStr}"`);
+    const rhrFilter = encodeURIComponent(`daily_resting_heart_rate.date >= "${date}" AND daily_resting_heart_rate.date < "${nextStr}"`);
+
     try {
-      const [actRes, sleepRes, hrRes] = await Promise.all([
-        fetch(`https://api.fitbit.com/1/user/-/activities/date/${date}.json`, { headers }),
-        fetch(`https://api.fitbit.com/1.2/user/-/sleep/date/${date}.json`, { headers }),
-        fetch(`https://api.fitbit.com/1/user/-/activities/heart/date/${date}/1d.json`, { headers })
+      const [stepsRes, calRes, azmRes, sleepRes, rhrRes] = await Promise.all([
+        fetch('https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
+        fetch('https://health.googleapis.com/v4/users/me/dataTypes/total-calories/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
+        fetch('https://health.googleapis.com/v4/users/me/dataTypes/active-minutes/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints?pageSize=25&filter=${sleepFilter}`, { headers }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints?filter=${rhrFilter}`, { headers })
       ]);
-      const [act, sleep, hr] = await Promise.all([actRes.json(), sleepRes.json(), hrRes.json()]);
-      const steps = act?.summary?.steps || 0;
-      const calories = act?.summary?.caloriesOut || 0;
-      const azm = (act?.summary?.veryActiveMinutes || 0) + (act?.summary?.fairlyActiveMinutes || 0);
-      const totalSleepMin = sleep?.summary?.totalMinutesAsleep || 0;
+
+      const [stepsJson, calJson, azmJson, sleepJson, rhrJson] = await Promise.all([
+        stepsRes.json().catch(() => ({})),
+        calRes.json().catch(() => ({})),
+        azmRes.json().catch(() => ({})),
+        sleepRes.json().catch(() => ({})),
+        rhrRes.json().catch(() => ({}))
+      ]);
+
+      const steps = Number(stepsJson?.rollupDataPoints?.[0]?.steps?.countSum || 0);
+      const calories = Math.round(Number(calJson?.rollupDataPoints?.[0]?.totalCalories?.kcalSum || 0));
+
+      const am = azmJson?.rollupDataPoints?.[0]?.activeMinutes || {};
+      const azm = Math.round(
+        Number(am.activeMinutesSum || am.moderateMinutesSum || 0) +
+        Number(am.vigorousMinutesSum || 0)
+      );
+
+      // Sleep points (Google Health v4)
+      const sleepPoints = sleepJson?.dataPoints || [];
+      let totalSleepMin = 0;
+      let sleepScore = 0;
+      for (const pt of sleepPoints) {
+        const s = pt?.sleep || {};
+        const mins = Number(s?.summary?.minutesAsleep || 0);
+        totalSleepMin += mins;
+        if (!sleepScore && s?.summary?.minutesInBed > 0) {
+          sleepScore = Math.round((mins / Number(s.summary.minutesInBed)) * 100);
+        }
+      }
       const sleepHours = Math.round((totalSleepMin / 60) * 2) / 2;
-      const sleepScore = sleep?.sleep?.[0]?.efficiency || 0;
-      const rhr = hr?.['activities-heart']?.[0]?.value?.restingHeartRate || 0;
-      res.json({ date, steps, calories, azm, sleepHours, sleepScore, rhr, source: 'Fitbit Air Live' });
+
+      const rhrPoint = rhrJson?.dataPoints?.[0]?.dailyRestingHeartRate || {};
+      const rhr = Math.round(Number(rhrPoint.beatsPerMinute || 0));
+
+      res.json({
+        date,
+        steps,
+        calories,
+        azm,
+        sleepHours,
+        sleepScore,
+        rhr,
+        source: 'Google Health API (Fitbit Air)'
+      });
     } catch (err) {
-      console.error('[Fitbit Sync Error]', err);
-      res.status(500).json({ error: 'Fitbit API request failed' });
+      console.error('[Google Health Sync Error]', err);
+      res.status(500).json({ error: 'Google Health API sync failed. Ensure Google Health API is enabled in Cloud Console.' });
     }
   });
 
@@ -341,7 +372,7 @@ async function start() {
     let fitbitConnected = false;
     if (user?.email) {
       const record = await dbGetUser(user.email);
-      fitbitConnected = Boolean(record?.fitbit_access_token);
+      fitbitConnected = Boolean(record?.google_access_token);
     }
     res.json({
       user,
