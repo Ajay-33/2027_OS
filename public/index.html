@@ -2034,10 +2034,10 @@
 
         // Extended Fitbit Air Recovery Vitals
         let rVal = fb.readiness || 0;
-        if (!rVal && (fb.sleepScore > 0 || d.sleep > 0 || fb.rhr > 0 || fb.hrv > 0)) {
+        if (!rVal && (fb.sleepScore > 0 || dayData.sleep > 0 || fb.rhr > 0 || fb.hrv > 0)) {
           let sSum = 0, sW = 0;
           if (fb.sleepScore > 0) { sSum += Math.min(100, fb.sleepScore) * 0.45; sW += 0.45; }
-          else if (d.sleep > 0) { sSum += Math.min(100, (d.sleep / 8) * 100) * 0.45; sW += 0.45; }
+          else if (dayData.sleep > 0) { sSum += Math.min(100, (dayData.sleep / 8) * 100) * 0.45; sW += 0.45; }
           if (fb.hrv > 0) { sSum += Math.min(100, Math.max(30, (fb.hrv / 70) * 90)) * 0.3; sW += 0.3; }
           if (fb.rhr > 0) { sSum += Math.min(100, Math.max(40, 130 - fb.rhr)) * 0.25; sW += 0.25; }
           if (sW > 0) rVal = Math.round(sSum / sW);
@@ -2793,7 +2793,7 @@
           renderDashboard();
           if (!silent) showToast('Fitbit Air Synced', `${(data.steps || 0).toLocaleString()} steps · ${data.sleepHours || 0}h sleep`);
         } catch (err) {
-          if (!silent) showToast('Sync Failed', 'Could not reach server. Check your connection.');
+          if (!silent) showToast('Sync Error', err?.message || 'Could not reach server.');
         } finally {
           if (spinIcon) spinIcon.classList.remove('spin-sync');
         }
@@ -3318,11 +3318,15 @@
             })),
             goals: (state.pillars || []).map(p => ({ title: p.title, progress: `${(p.goals || []).filter(g => g.done).length}/${(p.goals || []).length}` }))
           };
+          const ctrl = new AbortController();
+          const timeoutId = setTimeout(() => ctrl.abort(), 20000);
           const res = await fetch('/api/ai/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: q, history: aiChatHistory, context })
+            body: JSON.stringify({ message: q, history: aiChatHistory, context }),
+            signal: ctrl.signal
           });
+          clearTimeout(timeoutId);
           const data = await res.json().catch(() => ({}));
           const reply = data.reply || data.error || 'Could not generate insight right now.';
           thinkingEl.remove();
@@ -3361,6 +3365,14 @@
           if (me.user && me.user.email) {
             isCloudSignedIn = true;
             isFitbitConnected = Boolean(me.fitbitConnected);
+            state.account = {
+              signedIn: true,
+              email: me.user.email,
+              name: me.user.name || state.settings.ownerName || me.user.email.split('@')[0],
+              picture: me.user.picture || '',
+              syncInterval: state.account?.syncInterval || '30'
+            };
+            renderHeader();
 
             const stRes = await fetch('/api/state');
             if (stRes.ok) {

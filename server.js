@@ -539,6 +539,8 @@ ${JSON.stringify(context, null, 2)}`;
       const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
       for (const model of modelsToTry) {
         try {
+          const ctrl = new AbortController();
+          const tId = setTimeout(() => ctrl.abort(), 10000);
           const gRes = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
             {
@@ -548,9 +550,11 @@ ${JSON.stringify(context, null, 2)}`;
                 systemInstruction: { parts: [{ text: systemPrompt }] },
                 contents,
                 generationConfig: { temperature: 0.65, maxOutputTokens: 450 }
-              })
+              }),
+              signal: ctrl.signal
             }
           );
+          clearTimeout(tId);
           const gJson = await gRes.json().catch(() => ({}));
           const reply = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (gRes.ok && reply) {
