@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#090812" />
@@ -500,6 +500,51 @@
     .tap-spring:active {
       transform: scale(0.95);
     }
+
+    /* === MOBILE RESPONSIVENESS & SAFE-AREA POLISH === */
+    @media (max-width: 767px) {
+      #toastStack {
+        bottom: calc(78px + env(safe-area-inset-bottom));
+        left: 14px;
+        right: 14px;
+        width: auto;
+        max-width: none;
+      }
+      .depth-carousel-stage {
+        height: 205px;
+      }
+      .depth-card {
+        width: 205px;
+        height: 165px;
+        padding: 14px;
+        border-radius: 18px;
+      }
+      .mobile-bottom-nav {
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+      }
+    }
+    .mobile-safe-main {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      .mobile-safe-main {
+        padding-bottom: 2rem;
+      }
+    }
+    .mobile-nav-btn.active {
+      color: var(--accent-1);
+      position: relative;
+    }
+    .mobile-nav-btn.active::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 28%;
+      right: 28%;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+    }
   </style>
 </head>
 <body data-theme="ember" data-mode="dark" class="selection:bg-orange-500/30">
@@ -574,7 +619,7 @@
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 mobile-safe-main">
 
     <!-- ==================== VIEW 1: 2027 DAILY DASHBOARD ==================== -->
     <section id="viewDashboard" class="view-enter space-y-4">
@@ -603,9 +648,9 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4">
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-4 w-full md:w-auto">
             <!-- Hydration 8-glass micro widget -->
-            <div class="flex items-center gap-2 surface-pill rounded-2xl px-3.5 py-2">
+            <div class="flex items-center justify-between sm:justify-start gap-2 surface-pill rounded-2xl px-3.5 py-2 flex-1 sm:flex-initial">
               <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Water</span>
               <div id="waterDrops" class="flex items-center gap-1"></div>
               <span id="waterCountLabel" class="text-[11px] text-sub tabular-nums ml-0.5">0/8</span>
@@ -790,8 +835,8 @@
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-4">
-              <div class="flex items-center gap-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
                 <div class="relative w-14 h-14 shrink-0">
                   <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
                     <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="4.5" />
@@ -1016,7 +1061,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <!-- Left Interactive Stage (Depth Carousel OR Radial Map) -->
-        <div class="lg:col-span-7 glass-card dot-grid rounded-3xl relative overflow-hidden min-h-[440px] sm:min-h-[510px] flex flex-col items-center justify-center p-4">
+        <div class="lg:col-span-7 glass-card dot-grid rounded-3xl relative overflow-hidden min-h-[290px] sm:min-h-[480px] flex flex-col items-center justify-center p-3.5 sm:p-4">
           <!-- 9. DEPTH CAROUSEL CONTAINER -->
           <div id="depthCarouselWrap" class="w-full space-y-5">
             <div id="depthCarouselStage" class="depth-carousel-stage"></div>
@@ -1162,7 +1207,7 @@
 
   <!-- ==================== GOOGLE ACCOUNT & AUTO-SYNC MODAL ==================== -->
   <div id="modalAccount" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="glass-card rounded-3xl w-full max-w-md p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl">
+    <div class="glass-card rounded-3xl w-full max-w-md p-5 sm:p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-main">Account &amp; Auto-Sync</h2>
         <button id="btnCloseAccount" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main">
@@ -1230,7 +1275,7 @@
 
   <!-- ==================== FITBIT AIR SYNC MODAL ==================== -->
   <div id="modalFitbit" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="glass-card rounded-3xl w-full max-w-lg p-6 space-y-4 border border-teal-500/35 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="glass-card rounded-3xl w-full max-w-lg p-5 sm:p-6 space-y-4 border border-teal-500/35 shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
@@ -1332,7 +1377,7 @@
 
   <!-- ==================== SETTINGS & THEME MODAL ==================== -->
   <div id="modalSettings" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="glass-card rounded-3xl w-full max-w-md p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="glass-card rounded-3xl w-full max-w-md p-5 sm:p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-main">Planner Settings &amp; Palette</h2>
         <button id="btnCloseSettings" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main">
@@ -1392,7 +1437,7 @@
 
   <!-- ==================== ADD PILLAR MODAL ==================== -->
   <div id="modalAddPillar" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-    <div class="glass-card rounded-3xl w-full max-w-sm p-6 space-y-4 border border-[var(--border-strong)] shadow-2xl">
+    <div class="glass-card rounded-3xl w-full max-w-sm p-5 sm:p-6 space-y-4 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-main">Add 2027 Focus Pillar</h2>
         <button id="btnCloseAddPillar" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main">
@@ -1424,7 +1469,7 @@
 
   <!-- ==================== DAILY BODY & LIFE INTELLIGENCE DRAWER ==================== -->
   <div id="modalInsights" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-    <div class="w-full max-w-md h-full glass-card border-l border-[var(--border-strong)] flex flex-col shadow-2xl">
+    <div class="w-full sm:max-w-md h-[100dvh] glass-card sm:border-l border-[var(--border-strong)] flex flex-col shadow-2xl">
       <div class="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-sm shadow-md shrink-0">⚡</div>
@@ -1444,7 +1489,7 @@
         </div>
       </div>
 
-      <div id="insightsContent" class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs elastic-scroll">
+      <div id="insightsContent" class="flex-1 overflow-y-auto p-4 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-3.5 text-xs elastic-scroll">
         <!-- Populated dynamically by renderInsightsDrawer() -->
       </div>
     </div>
@@ -2935,6 +2980,7 @@
           activeTab = btn.dataset.tab;
           if (activeTab === 'week') selectedWeekMonday = getMondayKey(selectedDate);
           renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           if (activeTab === 'dashboard') decodeText(document.getElementById('decodedHeadline'), `READY FOR 2027, ${(state.settings.ownerName || 'AJAY').toUpperCase()}.`);
           if (activeTab === 'maps') decodeText(document.getElementById('mapsHeadline'), '2027 FOCUS ARCHITECTURE');
         });
