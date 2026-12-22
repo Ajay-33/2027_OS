@@ -435,6 +435,12 @@
           <span id="headerTimerText">25:00</span>
         </button>
 
+        <!-- AI Coach Trigger -->
+        <button id="btnOpenAiCoach" title="AI Health & 2027 Coach" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-500/20 to-fuchsia-500/20 border border-violet-400/40 text-violet-300 hover:brightness-125 text-xs font-semibold transition-all">
+          <span>✨</span>
+          <span class="hidden sm:inline">AI Coach</span>
+        </button>
+
         <!-- 1. Dark/Light Ink Wipe Toggle -->
         <button id="btnToggleModeWipe" title="Dark / Light Ink Wipe" class="p-2 rounded-xl surface-pill text-sub hover:text-main">
           <svg id="modeIconSun" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
@@ -585,6 +591,43 @@
             <div id="fbSleepScoreValue" class="text-2xl font-bold text-main mt-1 odometer">—</div>
             <div id="fbSleepScoreLabel" class="text-[10px] text-mute mt-2">Out of 100</div>
           </div>
+        </div>
+
+        <!-- Recovery Vitals & Extended Fitbit Air Metrics -->
+        <div class="mt-3 pt-3 border-t border-[var(--border-subtle)] grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <div class="rounded-xl surface-pill px-2.5 py-2 text-center">
+            <div class="text-[10px] text-mute uppercase tracking-wider">Readiness</div>
+            <div id="fbReadinessVal" class="text-sm font-bold text-emerald-400 tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl surface-pill px-2.5 py-2 text-center">
+            <div class="text-[10px] text-mute uppercase tracking-wider">HRV</div>
+            <div id="fbHrvVal" class="text-sm font-bold text-main tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl surface-pill px-2.5 py-2 text-center">
+            <div class="text-[10px] text-mute uppercase tracking-wider">SpO2</div>
+            <div id="fbSpo2Val" class="text-sm font-bold text-sky-400 tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl surface-pill px-2.5 py-2 text-center">
+            <div class="text-[10px] text-mute uppercase tracking-wider">VO2 Max</div>
+            <div id="fbVo2Val" class="text-sm font-bold text-violet-400 tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl surface-pill px-2.5 py-2 text-center">
+            <div class="text-[10px] text-mute uppercase tracking-wider">Resp Rate</div>
+            <div id="fbRespVal" class="text-sm font-bold text-main tabular-nums mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl surface-pill px-2.5 py-2 text-center">
+            <div class="text-[10px] text-mute uppercase tracking-wider">Dist / Flr</div>
+            <div id="fbDistFloorsVal" class="text-sm font-bold text-amber-400 tabular-nums mt-0.5">—</div>
+          </div>
+        </div>
+
+        <!-- Auto-Insight & Ask AI Coach Bar -->
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-violet-500/10 border border-violet-400/25">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="text-xs">✨</span>
+            <span id="fbAutoInsight" class="text-[11px] text-sub truncate">Sync your Fitbit Air to see your Readiness, HRV, SpO2, and AI coaching tips.</span>
+          </div>
+          <button id="btnAskAiFromStrip" class="text-[11px] font-semibold text-violet-300 hover:text-white shrink-0">Ask Coach →</button>
         </div>
       </div>
 
@@ -1255,6 +1298,45 @@
 
   <!-- 6. TOAST STACK CONTAINER -->
   <div id="toastStack"></div>
+
+  <!-- ==================== AI COACH & INSIGHTS DRAWER ==================== -->
+  <div id="modalAiCoach" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-md h-full glass-card border-l border-[var(--border-strong)] flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-sm shadow-md">✨</div>
+          <div>
+            <h2 class="text-sm font-bold text-main">2027 AI Coach</h2>
+            <p id="aiCoachSubtitle" class="text-[11px] text-sub">Grounded in your Fitbit Air &amp; habit data</p>
+          </div>
+        </div>
+        <button id="btnCloseAiCoach" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Quick Prompt Chips -->
+      <div class="px-4 py-2.5 border-b border-[var(--border-subtle)] flex flex-wrap gap-1.5">
+        <button data-ai-prompt="Give me a recovery and readiness check based on my vitals today." class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Recovery check</button>
+        <button data-ai-prompt="Should I train hard today or take a recovery day?" class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Train hard today?</button>
+        <button data-ai-prompt="Spot my habit streak bottlenecks and tell me my best next move." class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Habit bottlenecks</button>
+        <button data-ai-prompt="Build me a quick evening reset plan based on my sleep and day so far." class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Evening reset</button>
+      </div>
+
+      <!-- Messages -->
+      <div id="aiChatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs leading-relaxed">
+        <div class="p-3 rounded-2xl surface-pill text-sub">
+          Hey! I can read your live Fitbit Air vitals (Steps, HRV, SpO2, RHR, VO2 Max, Sleep), habit streaks, and 2027 goals. Tap a quick prompt above or ask me anything.
+        </div>
+      </div>
+
+      <!-- Input -->
+      <form id="aiChatForm" class="p-3 border-t border-[var(--border-subtle)] flex items-center gap-2">
+        <input id="aiChatInput" type="text" placeholder="Ask about your readiness, sleep, habits..." class="flex-1 surface-pill rounded-xl px-3.5 py-2.5 text-sm text-main placeholder-slate-500 focus:outline-none focus:border-violet-400" autocomplete="off" />
+        <button id="btnAiSend" type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-xs font-semibold shadow-md hover:brightness-110 transition-all">Send</button>
+      </form>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -1949,6 +2031,33 @@
 
         const srcBadge = document.getElementById('fitbitSyncSourceBadge');
         srcBadge.textContent = fb.source || 'Ready to sync';
+
+        // Extended Fitbit Air Recovery Vitals
+        const rVal = fb.readiness || 0;
+        const rEl = document.getElementById('fbReadinessVal');
+        if (rEl) {
+          rEl.textContent = rVal > 0 ? `${rVal}/100` : '—';
+          rEl.className = `text-sm font-bold tabular-nums mt-0.5 ${rVal >= 80 ? 'text-emerald-400' : rVal >= 60 ? 'text-amber-400' : rVal > 0 ? 'text-rose-400' : 'text-mute'}`;
+        }
+        const hrvEl = document.getElementById('fbHrvVal');
+        if (hrvEl) hrvEl.textContent = fb.hrv > 0 ? `${fb.hrv} ms` : '—';
+        const spo2El = document.getElementById('fbSpo2Val');
+        if (spo2El) spo2El.textContent = fb.spo2 > 0 ? `${fb.spo2}%` : '—';
+        const vo2El = document.getElementById('fbVo2Val');
+        if (vo2El) vo2El.textContent = fb.vo2Max > 0 ? `${fb.vo2Max}` : '—';
+        const respEl = document.getElementById('fbRespVal');
+        if (respEl) respEl.textContent = fb.respRate > 0 ? `${fb.respRate}/m` : '—';
+        const distEl = document.getElementById('fbDistFloorsVal');
+        if (distEl) distEl.textContent = (fb.distanceKm > 0 || fb.floors > 0) ? `${fb.distanceKm || 0}km · ${fb.floors || 0}f` : '—';
+
+        const insightEl = document.getElementById('fbAutoInsight');
+        if (insightEl) {
+          if (rVal >= 80) insightEl.textContent = `Peak readiness (${rVal}/100) — great day for a heavy workout or deep-work sprint.`;
+          else if (rVal >= 60) insightEl.textContent = `Steady readiness (${rVal}/100) — ideal for Zone 2 cardio and consistent habit streaks.`;
+          else if (rVal > 0) insightEl.textContent = `Recovery day (${rVal}/100) — keep intensity light, hydrate, and aim for early sleep.`;
+          else if (fb.steps > 0) insightEl.textContent = `${fb.steps.toLocaleString()} steps logged today${fb.distanceKm ? ` (${fb.distanceKm} km)` : ''} — tap Ask Coach for personalized tips.`;
+          else insightEl.textContent = 'Tap Sync Live to pull your Fitbit Air Readiness, HRV, SpO2, VO2 Max, and Sleep.';
+        }
 
         // Focus sessions
         document.getElementById('focusSessionsBadge').textContent = `${dayData.focusSessions} ${dayData.focusSessions === 1 ? 'session' : 'sessions'}`;
@@ -2645,12 +2754,22 @@
           }
           const d = getDayData(dateKey);
           d.fitbit = {
-            steps: data.steps || d.fitbit.steps || 0,
-            rhr: data.rhr || d.fitbit.rhr || 0,
-            azm: data.azm || d.fitbit.azm || 0,
-            calories: data.calories || d.fitbit.calories || 0,
-            sleepScore: data.sleepScore || d.fitbit.sleepScore || 0,
-            source: data.source || 'Fitbit Air Live'
+            ...(d.fitbit || {}),
+            steps: data.steps || d.fitbit?.steps || 0,
+            rhr: data.rhr || d.fitbit?.rhr || 0,
+            azm: data.azm || d.fitbit?.azm || 0,
+            calories: data.calories || d.fitbit?.calories || 0,
+            sleepScore: data.sleepScore || d.fitbit?.sleepScore || 0,
+            hrv: data.hrv || d.fitbit?.hrv || 0,
+            spo2: data.spo2 || d.fitbit?.spo2 || 0,
+            respRate: data.respRate || d.fitbit?.respRate || 0,
+            vo2Max: data.vo2Max || d.fitbit?.vo2Max || 0,
+            tempDelta: data.tempDelta !== undefined && data.tempDelta !== null ? data.tempDelta : (d.fitbit?.tempDelta ?? null),
+            distanceKm: data.distanceKm || d.fitbit?.distanceKm || 0,
+            floors: data.floors || d.fitbit?.floors || 0,
+            readiness: data.readiness || d.fitbit?.readiness || 0,
+            exercises: Array.isArray(data.exercises) ? data.exercises : (d.fitbit?.exercises || []),
+            source: data.source || 'Fitbit Air · Google Health'
           };
           if (data.sleepHours > 0) d.sleep = data.sleepHours;
           if (data.azm > 0 && d.move === 0) d.move = data.azm;
@@ -3145,7 +3264,77 @@
         renderAll(); showToast('Planner Reset');
       });
 
-      ['modalSettings', 'modalAddPillar', 'modalCmd', 'modalFitbit', 'modalAccount'].forEach(id => {
+            // ==================== AI COACH DRAWER LOGIC ====================
+      const aiChatHistory = [];
+      function openAiCoach() {
+        document.getElementById('modalAiCoach').classList.remove('hidden');
+        setTimeout(() => document.getElementById('aiChatInput').focus(), 100);
+      }
+      document.getElementById('btnOpenAiCoach').addEventListener('click', openAiCoach);
+      document.getElementById('btnAskAiFromStrip').addEventListener('click', openAiCoach);
+      document.getElementById('btnCloseAiCoach').addEventListener('click', () => document.getElementById('modalAiCoach').classList.add('hidden'));
+
+      function appendAiBubble(role, text) {
+        const box = document.getElementById('aiChatMessages');
+        const div = document.createElement('div');
+        div.className = role === 'user'
+          ? 'ml-8 p-3 rounded-2xl accent-btn text-white font-medium'
+          : 'mr-4 p-3 rounded-2xl surface-pill text-main whitespace-pre-line';
+        // Minimal safe bold rendering (**text**)
+        const escaped = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        div.innerHTML = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        return div;
+      }
+
+      async function sendAiCoachMessage(promptText) {
+        const q = String(promptText || '').trim();
+        if (!q) return;
+        appendAiBubble('user', q);
+        const thinkingEl = appendAiBubble('model', 'Analyzing your Fitbit Air vitals & 2027 habits...');
+        const d = getDayData(selectedDate);
+        const context = {
+          date: selectedDate,
+          momentum: computeMomentum(selectedDate),
+          fitbit: d.fitbit || {},
+          today: { sleep: d.sleep, move: d.move, reading: d.reading, water: d.water, mood: d.mood, energy: d.energy, focusSessions: d.focusSessions },
+          habits: state.habits.map(h => ({ name: h.name, status: d.habits[h.id] || 'pending', streak: computeStreak(h.id, selectedDate) })),
+          goals: state.pillars.map(p => ({ title: p.title, progress: `${p.goals.filter(g => g.done).length}/${p.goals.length}` }))
+        };
+        try {
+          const res = await fetch('/api/ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: q, history: aiChatHistory, context })
+          });
+          const data = await res.json();
+          const reply = data.reply || data.error || 'Could not generate insight right now.';
+          thinkingEl.remove();
+          appendAiBubble('model', reply);
+          if (data.engine) {
+            const sub = document.getElementById('aiCoachSubtitle');
+            if (sub) sub.textContent = `Powered by ${data.engine}`;
+          }
+          aiChatHistory.push({ role: 'user', text: q }, { role: 'model', text: reply });
+        } catch (err) {
+          thinkingEl.textContent = 'Could not reach AI Coach right now. Try again in a moment.';
+        }
+      }
+
+      document.getElementById('aiChatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('aiChatInput');
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = '';
+        sendAiCoachMessage(val);
+      });
+      document.querySelectorAll('.ai-chip').forEach(chip => {
+        chip.addEventListener('click', () => sendAiCoachMessage(chip.dataset.aiPrompt));
+      });
+
+      ['modalSettings', 'modalAddPillar', 'modalCmd', 'modalFitbit', 'modalAccount', 'modalAiCoach'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) e.target.classList.add('hidden'); });
       });
 

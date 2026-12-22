@@ -281,7 +281,7 @@ async function start() {
     }
   });
 
-  // ---- Live Fitbit Air / Google Health API v4 Sync Endpoint ----
+  // ---- Live Fitbit Air / Google Health API v4 Full Biometrics Sync ----
   app.get('/api/fitbit/sync', async (req, res) => {
     const email = req.session.user?.email;
     if (!email) return res.status(401).json({ error: 'Sign in with Google first.' });
@@ -306,81 +306,224 @@ async function start() {
 
     const sleepFilter = encodeURIComponent(`sleep.interval.civil_end_time >= "${date}" AND sleep.interval.civil_end_time < "${nextStr}"`);
     const rhrFilter = encodeURIComponent(`daily_resting_heart_rate.date >= "${date}" AND daily_resting_heart_rate.date < "${nextStr}"`);
+    const hrvFilter = encodeURIComponent(`daily_heart_rate_variability.date >= "${date}" AND daily_heart_rate_variability.date < "${nextStr}"`);
+    const spo2Filter = encodeURIComponent(`daily_oxygen_saturation.date >= "${date}" AND daily_oxygen_saturation.date < "${nextStr}"`);
+    const respFilter = encodeURIComponent(`daily_respiratory_rate.date >= "${date}" AND daily_respiratory_rate.date < "${nextStr}"`);
+    const vo2Filter = encodeURIComponent(`daily_vo2_max.date >= "${date}" AND daily_vo2_max.date < "${nextStr}"`);
+    const tempFilter = encodeURIComponent(`daily_sleep_temperature_derivations.date >= "${date}" AND daily_sleep_temperature_derivations.date < "${nextStr}"`);
+    const exFilter = encodeURIComponent(`exercise.interval.civil_start_time >= "${date}" AND exercise.interval.civil_start_time < "${nextStr}"`);
 
     try {
-      const [stepsRes, calRes, azmRes, sleepRes, rhrRes] = await Promise.all([
+      const requests = [
         fetch('https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
         fetch('https://health.googleapis.com/v4/users/me/dataTypes/total-calories/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
         fetch('https://health.googleapis.com/v4/users/me/dataTypes/active-minutes/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
+        fetch('https://health.googleapis.com/v4/users/me/dataTypes/distance/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
+        fetch('https://health.googleapis.com/v4/users/me/dataTypes/floors/dataPoints:dailyRollUp', { method: 'POST', headers, body: rollupBody }),
         fetch(`https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints?pageSize=25&filter=${sleepFilter}`, { headers }),
-        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints?filter=${rhrFilter}`, { headers })
-      ]);
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints?filter=${rhrFilter}`, { headers }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints?filter=${hrvFilter}`, { headers }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-oxygen-saturation/dataPoints?filter=${spo2Filter}`, { headers }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-respiratory-rate/dataPoints?filter=${respFilter}`, { headers }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-vo2-max/dataPoints?filter=${vo2Filter}`, { headers }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/daily-sleep-temperature-derivations/dataPoints?filter=${tempFilter}`, { headers }),
+        fetch(`https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints?pageSize=25&filter=${exFilter}`, { headers })
+      ];
 
-      const [stepsJson, calJson, azmJson, sleepJson, rhrJson] = await Promise.all([
-        stepsRes.json().catch(() => ({})),
-        calRes.json().catch(() => ({})),
-        azmRes.json().catch(() => ({})),
-        sleepRes.json().catch(() => ({})),
-        rhrRes.json().catch(() => ({}))
-      ]);
+      const responses = await Promise.all(requests);
+      const jsons = await Promise.all(responses.map(r => r.json().catch(() => ({}))));
+      const [
+        stepsJson, calJson, azmJson, distJson, floorsJson,
+        sleepJson, rhrJson, hrvJson, spo2Json, respJson,
+        vo2Json, tempJson, exJson
+      ] = jsons;
 
-      // Surface clear Google Health API errors instead of silent zeros
-      const firstErr = [stepsJson, calJson, azmJson, sleepJson, rhrJson].find(j => j && j.error);
-      if (!stepsRes.ok && firstErr?.error) {
-        const msg = firstErr.error.message || 'Google Health API request failed';
-        const code = firstErr.error.code || stepsRes.status;
-        if (code === 401) {
-          return res.status(401).json({ error: 'Google Health permission expired. Click Reconnect Health to sign in again.' });
-        }
-        if (String(msg).includes('ACCOUNT_NOT_LINKED')) {
-          return res.status(400).json({ error: 'Link your Fitbit Air to the Google Health mobile app with this Gmail first.' });
-        }
-        if (code === 403) {
-          return res.status(403).json({ error: 'Google Health API permission denied. Enable Google Health API in Cloud Console & grant health scopes on sign-in.' });
-        }
+      // Surface clear Google Health API errors if core request fails
+      const stepsRes = responses[0];
+      if (!stepsRes.ok && stepsJson?.error) {
+        const msg = stepsJson.error.message || 'Google Health API request failed';
+        const code = stepsJson.error.code || stepsRes.status;
+        if (code === 401) return res.status(401).json({ error: 'Google Health permission expired. Click Reconnect Health to sign in again.' });
+        if (String(msg).includes('ACCOUNT_NOT_LINKED')) return res.status(400).json({ error: 'Link your Fitbit Air to the Google Health mobile app with this Gmail first.' });
+        if (code === 403) return res.status(403).json({ error: 'Google Health API permission denied. Enable Google Health API in Cloud Console & grant health scopes on sign-in.' });
         return res.status(502).json({ error: msg });
       }
 
       const steps = Number(stepsJson?.rollupDataPoints?.[0]?.steps?.countSum || 0);
       const calories = Math.round(Number(calJson?.rollupDataPoints?.[0]?.totalCalories?.kcalSum || 0));
-
       const am = azmJson?.rollupDataPoints?.[0]?.activeMinutes || {};
-      const azm = Math.round(
-        Number(am.activeMinutesSum || am.moderateMinutesSum || 0) +
-        Number(am.vigorousMinutesSum || 0)
-      );
+      const azm = Math.round(Number(am.activeMinutesSum || am.moderateMinutesSum || 0) + Number(am.vigorousMinutesSum || 0));
+      const distMeters = Number(distJson?.rollupDataPoints?.[0]?.distance?.millimetersSum || 0) / 1000 || Number(distJson?.rollupDataPoints?.[0]?.distance?.metersSum || 0);
+      const distanceKm = Math.round((distMeters / 1000) * 100) / 100;
+      const floors = Math.round(Number(floorsJson?.rollupDataPoints?.[0]?.floors?.countSum || 0));
 
-      // Sleep points (Google Health v4)
+      // Sleep + Stages
       const sleepPoints = sleepJson?.dataPoints || [];
       let totalSleepMin = 0;
       let sleepScore = 0;
+      let deepMin = 0;
+      let remMin = 0;
       for (const pt of sleepPoints) {
         const s = pt?.sleep || {};
         const mins = Number(s?.summary?.minutesAsleep || 0);
         totalSleepMin += mins;
-        if (!sleepScore && s?.summary?.minutesInBed > 0) {
+        if (!sleepScore && Number(s?.summary?.minutesInBed || 0) > 0) {
           sleepScore = Math.round((mins / Number(s.summary.minutesInBed)) * 100);
+        }
+        if (Array.isArray(s.stages)) {
+          for (const st of s.stages) {
+            const durMs = (new Date(st.endTime) - new Date(st.startTime)) || 0;
+            if (st.type === 'DEEP') deepMin += Math.round(durMs / 60000);
+            if (st.type === 'REM') remMin += Math.round(durMs / 60000);
+          }
         }
       }
       const sleepHours = Math.round((totalSleepMin / 60) * 2) / 2;
 
-      const rhrPoint = rhrJson?.dataPoints?.[0]?.dailyRestingHeartRate || {};
-      const rhr = Math.round(Number(rhrPoint.beatsPerMinute || 0));
+      // Vitals & Recovery
+      const rhr = Math.round(Number(rhrJson?.dataPoints?.[0]?.dailyRestingHeartRate?.beatsPerMinute || 0));
+      const hrvObj = hrvJson?.dataPoints?.[0]?.dailyHeartRateVariability || {};
+      const hrv = Math.round(Number(hrvObj.averageHeartRateVariabilityMilliseconds || hrvObj.rmssd || 0));
+      const spo2Obj = spo2Json?.dataPoints?.[0]?.dailyOxygenSaturation || {};
+      const spo2 = Math.round(Number(spo2Obj.averagePercentage || spo2Obj.percentage || 0) * 10) / 10;
+      const respObj = respJson?.dataPoints?.[0]?.dailyRespiratoryRate || {};
+      const respRate = Math.round(Number(respObj.breathsPerMinute || respObj.averageBreathsPerMinute || 0) * 10) / 10;
+      const vo2Obj = vo2Json?.dataPoints?.[0]?.dailyVo2Max || {};
+      const vo2Max = Math.round(Number(vo2Obj.vo2Max || vo2Obj.cardioFitnessScore || 0));
+      const tempObj = tempJson?.dataPoints?.[0]?.dailySleepTemperatureDerivations || {};
+      const tempDelta = tempObj.relativeBaselineCelsius !== undefined ? Math.round(Number(tempObj.relativeBaselineCelsius) * 10) / 10 : null;
+
+      // Logged Exercises
+      const exercises = (exJson?.dataPoints || []).map(pt => {
+        const ex = pt?.exercise || {};
+        const durMin = ex.interval?.startTime && ex.interval?.endTime
+          ? Math.max(1, Math.round((new Date(ex.interval.endTime) - new Date(ex.interval.startTime)) / 60000))
+          : 0;
+        return {
+          type: ex.exerciseType || ex.displayName || 'Workout',
+          durationMin: durMin
+        };
+      });
+
+      // Compute transparent Recovery Readiness Score (0-100) from available vitals
+      let scoreSum = 0, scoreWeight = 0;
+      if (sleepScore > 0) { scoreSum += Math.min(100, sleepScore) * 0.4; scoreWeight += 0.4; }
+      else if (sleepHours > 0) { scoreSum += Math.min(100, (sleepHours / 8) * 100) * 0.4; scoreWeight += 0.4; }
+      if (hrv > 0) { scoreSum += Math.min(100, Math.max(30, (hrv / 70) * 90)) * 0.3; scoreWeight += 0.3; }
+      if (rhr > 0) { scoreSum += Math.min(100, Math.max(40, 130 - rhr)) * 0.2; scoreWeight += 0.2; }
+      if (spo2 > 0) { scoreSum += (spo2 >= 96 ? 96 : spo2 >= 94 ? 80 : 60) * 0.1; scoreWeight += 0.1; }
+      const readiness = scoreWeight > 0 ? Math.round(scoreSum / scoreWeight) : 0;
 
       res.json({
         date,
         steps,
         calories,
         azm,
+        distanceKm,
+        floors,
         sleepHours,
         sleepScore,
+        deepMin,
+        remMin,
         rhr,
-        source: 'Google Health API (Fitbit Air)'
+        hrv,
+        spo2,
+        respRate,
+        vo2Max,
+        tempDelta,
+        readiness,
+        exercises,
+        source: 'Fitbit Air · Google Health'
       });
     } catch (err) {
       console.error('[Google Health Sync Error]', err);
       res.status(500).json({ error: 'Google Health API sync failed. Ensure Google Health API is enabled in Cloud Console.' });
     }
+  });
+
+  // ---- AI Coach & Personalized Insights Endpoint (Gemini 2.5 Flash + Smart Local Fallback) ----
+  app.post('/api/ai/chat', async (req, res) => {
+    const { message = '', history = [], context = {} } = req.body || {};
+    const q = String(message).trim();
+    if (!q) return res.status(400).json({ error: 'Ask a question first.' });
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (apiKey) {
+      try {
+        const systemPrompt = `You are Ajay's sharp, warm, data-driven Personal 2027 OS & Fitbit Air Coach.
+Answer concisely in 2-4 crisp bullet points or 1-2 short paragraphs using his real metrics below. Be specific with his numbers, give actionable advice (training intensity, recovery, sleep, deep work, habit streaks), and never invent metrics that are 0 or missing.
+
+USER LIVE SNAPSHOT:
+${JSON.stringify(context, null, 2)}`;
+
+        const contents = [
+          ...history.slice(-6).map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: String(m.text || '') }]
+          })),
+          { role: 'user', parts: [{ text: q }] }
+        ];
+
+        const gRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { temperature: 0.65, maxOutputTokens: 420 }
+            })
+          }
+        );
+        const gJson = await gRes.json();
+        const reply = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (reply) return res.json({ reply, engine: 'Gemini 2.5 Flash' });
+      } catch (err) {
+        console.error('[Gemini AI Coach Error]', err.message);
+      }
+    }
+
+    // Smart Built-In Data-Driven Coach (works out of the box with zero API key!)
+    const fb = context.fitbit || {};
+    const today = context.today || {};
+    const streaks = context.habits || [];
+    const missedHabits = streaks.filter(h => h.status !== 'done').map(h => h.name);
+    const doneCount = streaks.filter(h => h.status === 'done').length;
+    const ql = q.toLowerCase();
+
+    let lines = [];
+    if (ql.includes('train') || ql.includes('workout') || ql.includes('readiness') || ql.includes('recover')) {
+      const r = fb.readiness || 0;
+      if (r >= 80) {
+        lines.push(`**High Readiness (${r}/100):** Your recovery signals look solid${fb.hrv ? ` (HRV ${fb.hrv} ms` : ''}${fb.rhr ? `, RHR ${fb.rhr} bpm)` : fb.hrv ? ')' : ''}. Green light for a high-intensity workout or heavy lift.`);
+      } else if (r >= 60) {
+        lines.push(`**Moderate Readiness (${r}/100):** Aim for Zone 2 cardio, mobility, or a controlled 30–45 min session rather than maxing out.`);
+      } else if (r > 0) {
+        lines.push(`**Recovery Priority (${r}/100):** Your biometrics suggest fatigue—prioritize a brisk walk, stretching, hydration (${today.water || 0}/8 glasses), and early sleep.`);
+      } else {
+        lines.push(`Sync your Fitbit Air (or log Sleep + RHR) to unlock your live Readiness Score. Today you're at **${today.move || 0} min** of Move and **${(fb.steps || 0).toLocaleString()} steps**.`);
+      }
+      if (fb.spo2) lines.push(`Overnight SpO2 is **${fb.spo2}%**${fb.vo2Max ? ` and Cardio Fitness (VO2 Max) is **${fb.vo2Max}**` : ''}.`);
+    } else if (ql.includes('habit') || ql.includes('streak') || ql.includes('bottleneck')) {
+      lines.push(`You've completed **${doneCount}/${streaks.length} habits** today (Momentum: **${context.momentum || 0}%**).`);
+      if (missedHabits.length) {
+        lines.push(`Still open today: **${missedHabits.slice(0, 3).join(', ')}**.Knock out the shortest one in the next 15 minutes to protect your streak.`);
+      } else {
+        lines.push(`All daily habits are locked in—awesome consistency!`);
+      }
+    } else if (ql.includes('evening') || ql.includes('sleep') || ql.includes('plan')) {
+      lines.push(`**Evening Reset Plan:** You've logged **${today.sleep || 0}h** sleep, **${today.water || 0}/8** water, and **${today.reading || 0} pages** read.`);
+      lines.push(`Wrap up ${missedHabits.length ? `**${missedHabits[0]}**` : 'your One Line a Day journal'}, dim screens 45 min before bed, and aim for 7.5–8h to boost tomorrow's HRV & Readiness.`);
+    } else {
+      lines.push(`**Today's Snapshot:** Momentum **${context.momentum || 0}%** · Steps **${(fb.steps || 0).toLocaleString()}** · Move **${today.move || 0}m** · Sleep **${today.sleep || 0}h**${fb.readiness ? ` · Readiness **${fb.readiness}/100**` : ''}.`);
+      lines.push(missedHabits.length
+        ? `Best next win: finish **${missedHabits[0]}** and log a quick Focus session.`
+        : `You're crushing today's checklist—keep hydrating (${today.water || 0}/8) and wind down on time.`);
+    }
+    lines.push(`*(Tip: Add a free \`GEMINI_API_KEY\` from Google AI Studio in Render's Environment tab to unlock full generative Gemini 2.5 Flash coaching!)*`);
+
+    res.json({ reply: lines.join('\n\n'), engine: 'Built-in Coach' });
   });
 
   // ---- Session & Cross-Device Cloud State API ----
