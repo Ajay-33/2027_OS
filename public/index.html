@@ -390,6 +390,116 @@
     }
     @keyframes spinSlow { to { transform: rotate(360deg); } }
     .spin-sync { animation: spinSlow 0.9s linear infinite; }
+
+    /* === REEL UI/UX POLISH (Pulse, Icon Crossfade, Mask Reveal, Expand, Stage Focus, Fitts & Doherty) === */
+    /* 1. Pulse to confirm success */
+    @keyframes confirmPulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.62); }
+      70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .pulse-confirm {
+      animation: confirmPulseRing 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 2. Expand the same element (smooth in-place CSS Grid expander) */
+    .expand-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, margin-top 0.3s ease;
+    }
+    .expand-collapse > .expand-inner {
+      overflow: hidden;
+    }
+    .expand-collapse.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    /* 3. Crossfade icons with scale + blur */
+    .icon-morph-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1rem;
+      height: 1rem;
+    }
+    .icon-morph-item {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+    }
+    .icon-morph-item.is-hidden-icon {
+      opacity: 0;
+      transform: scale(0.55) rotate(-18deg);
+      filter: blur(4px);
+      pointer-events: none;
+    }
+    .icon-morph-item.is-visible-icon {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      filter: blur(0px);
+    }
+
+    /* 4. Rubber band elastic scroll feel */
+    .elastic-scroll {
+      overscroll-behavior-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+
+    /* 5. Reveal with masks (clip-path instead of plain fade) */
+    @keyframes maskRevealUp {
+      0% {
+        opacity: 0.01;
+        clip-path: inset(0 0 14% 0 round 20px);
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        clip-path: inset(0 0 0% 0 round 20px);
+        transform: translateY(0);
+      }
+    }
+    .view-enter {
+      animation: maskRevealUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .mask-reveal-card {
+      animation: maskRevealUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* 6. Stage the focus: dim surrounding cards when Focus Timer is active */
+    #viewDashboard .glass-card {
+      transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease, border-color 0.38s ease;
+    }
+    #viewDashboard.focus-staged .glass-card:not(.focus-stage-keep) {
+      opacity: 0.24;
+      filter: blur(1.4px) saturate(0.7);
+      transform: scale(0.992);
+    }
+    #viewDashboard.focus-staged .glass-card:not(.focus-stage-keep):hover {
+      opacity: 0.92;
+      filter: blur(0px) saturate(1);
+      transform: scale(1);
+    }
+    #viewDashboard.focus-staged #focusTimerCard {
+      border-color: rgba(192, 132, 252, 0.65);
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.35), 0 22px 54px rgba(139, 92, 246, 0.28);
+      transform: scale(1.01);
+    }
+
+    /* 7 & 9. Fitts's Law & Doherty Threshold tactile spring targets */
+    .tap-spring {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease, background-color 0.14s ease;
+    }
+    .tap-spring:active {
+      transform: scale(0.95);
+    }
   </style>
 </head>
 <body data-theme="ember" data-mode="dark" class="selection:bg-orange-500/30">
@@ -421,30 +531,25 @@
         <button id="tabBtnYear" data-tab="year" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Year</button>
       </nav>
 
-      <!-- Right Controls: Avatar Fan-Out (Connected Services) + Mode Wipe Toggle + Cmd + Account -->
+      <!-- Right Controls (Streamlined per Hick's Law) -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- 5. Avatar Fan-Out: Connected Integrations -->
-        <div id="connectedServicesFan" class="hidden md:inline-flex avatar-fan" title="Connected integrations — hover to fan out, click to manage">
-          <button id="btnOpenFitbit" class="avatar-fan-item bg-gradient-to-br from-teal-400 to-emerald-600" title="Fitbit Air Sync">FB</button>
-          <button id="btnOpenAccountFan" class="avatar-fan-item bg-gradient-to-br from-rose-500 to-orange-500" title="Google / Gmail Account">G</button>
-          <button id="btnFanCloud" class="avatar-fan-item bg-gradient-to-br from-violet-500 to-indigo-600" title="Cloud Sync Status">☁</button>
-        </div>
-
-        <button id="headerTimerPill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 text-xs font-semibold tabular-nums" title="Focus timer running">
+        <button id="headerTimerPill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 text-xs font-semibold tabular-nums tap-spring" title="Focus timer running">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="headerTimerText">25:00</span>
         </button>
 
         <!-- Daily Intelligence Trigger -->
-        <button id="btnOpenInsights" title="Daily Body & Life Intelligence" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500/20 to-emerald-500/20 border border-teal-400/40 text-teal-300 hover:brightness-125 text-xs font-semibold transition-all">
+        <button id="btnOpenInsights" title="Daily Body & Life Intelligence" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-teal-500/20 to-emerald-500/20 border border-teal-400/40 text-teal-300 hover:brightness-125 text-xs font-semibold transition-all tap-spring">
           <span>⚡</span>
           <span class="hidden sm:inline">Insights</span>
         </button>
 
-        <!-- 1. Dark/Light Ink Wipe Toggle -->
-        <button id="btnToggleModeWipe" title="Dark / Light Ink Wipe" class="p-2 rounded-xl surface-pill text-sub hover:text-main">
-          <svg id="modeIconSun" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
-          <svg id="modeIconMoon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <!-- Dark/Light Toggle with Scale + Blur Icon Crossfade -->
+        <button id="btnToggleModeWipe" title="Toggle Dark / Light Mode" class="p-2 min-w-[36px] min-h-[36px] rounded-xl surface-pill text-sub hover:text-main flex items-center justify-center tap-spring">
+          <span class="icon-morph-wrap">
+            <svg id="modeIconSun" class="w-4 h-4 icon-morph-item is-hidden-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+            <svg id="modeIconMoon" class="w-4 h-4 icon-morph-item is-visible-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          </span>
         </button>
 
         <button id="btnOpenCmd" title="Quick Command (Ctrl+K)" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl surface-pill text-xs text-sub hover:text-main">
@@ -543,11 +648,14 @@
             <span id="fitbitSyncSourceBadge" class="text-[10px] px-2 py-0.5 rounded-full surface-pill text-sub">Ready to sync</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnFitbitQuickAddStep" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-[11px] font-semibold shadow-md shadow-teal-500/25 hover:brightness-110 transition-all inline-flex items-center gap-1.5">
-              <svg id="iconSyncSpin" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-              <span>Sync Live</span>
+            <button id="btnFitbitQuickAddStep" class="px-3.5 py-2 min-h-[38px] rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-xs font-semibold shadow-md shadow-teal-500/25 hover:brightness-110 transition-all inline-flex items-center gap-1.5 tap-spring">
+              <span class="icon-morph-wrap !w-3.5 !h-3.5">
+                <svg id="iconSyncSpin" class="w-3.5 h-3.5 icon-morph-item is-visible-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <svg id="iconSyncCheck" class="w-3.5 h-3.5 icon-morph-item is-hidden-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+              <span id="labelSyncLive">Sync Live</span>
             </button>
-            <button id="btnOpenFitbitFromCard" class="surface-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-sub hover:text-main transition-colors">
+            <button id="btnOpenFitbitFromCard" class="surface-pill px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-sub hover:text-main transition-colors tap-spring">
               Manual / Import
             </button>
           </div>
@@ -654,27 +762,31 @@
               </div>
             </div>
 
-            <form id="formAddHabit" class="hidden flex items-center gap-2">
-              <input id="inputNewHabit" type="text" maxlength="40" placeholder="New daily habit..." class="flex-1 surface-pill rounded-xl px-3 py-2 text-sm text-main placeholder-slate-500 focus:outline-none focus:border-orange-400" />
-              <button type="submit" class="px-3.5 py-2 rounded-xl accent-btn text-xs font-semibold">Add</button>
-            </form>
+            <div id="wrapAddHabit" class="expand-collapse">
+              <div class="expand-inner">
+                <form id="formAddHabit" class="flex items-center gap-2 pt-1">
+                  <input id="inputNewHabit" type="text" maxlength="40" placeholder="New daily habit..." class="flex-1 surface-pill rounded-xl px-3 py-2.5 text-sm text-main placeholder-slate-500 focus:outline-none focus:border-orange-400" />
+                  <button type="submit" class="px-4 py-2.5 rounded-xl accent-btn text-xs font-semibold tap-spring">Add</button>
+                </form>
+              </div>
+            </div>
 
             <div id="habitsList" class="space-y-2.5"></div>
           </div>
 
-          <!-- DEEP WORK / FOCUS TIMER CARD -->
-          <div class="glass-card rounded-3xl p-5 space-y-3.5 relative overflow-hidden">
+          <!-- DEEP WORK / FOCUS TIMER CARD (Stage the Focus) -->
+          <div id="focusTimerCard" class="glass-card focus-stage-keep rounded-3xl p-5 space-y-3.5 relative overflow-hidden">
             <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 opacity-80"></div>
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-400">Focus Timer</span>
                 <span id="focusSessionsBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-400 font-semibold tabular-nums">0 sessions</span>
               </div>
               <div class="flex items-center gap-1">
-                <button data-timer-preset="25" class="timer-preset-btn text-[11px] px-2 py-0.5 rounded-lg surface-pill text-sub hover:text-main">25m</button>
-                <button data-timer-preset="50" class="timer-preset-btn text-[11px] px-2 py-0.5 rounded-lg surface-pill text-sub hover:text-main">50m</button>
-                <button data-timer-preset="15" class="timer-preset-btn text-[11px] px-2 py-0.5 rounded-lg surface-pill text-sub hover:text-main">15m</button>
-                <button data-timer-preset="5" class="timer-preset-btn text-[11px] px-2 py-0.5 rounded-lg surface-pill text-sub hover:text-main">5m</button>
+                <button data-timer-preset="25" class="timer-preset-btn text-[11px] px-2.5 py-1 rounded-lg surface-pill text-sub hover:text-main tap-spring">25m</button>
+                <button data-timer-preset="50" class="timer-preset-btn text-[11px] px-2.5 py-1 rounded-lg surface-pill text-sub hover:text-main tap-spring">50m</button>
+                <button data-timer-preset="15" class="timer-preset-btn text-[11px] px-2.5 py-1 rounded-lg surface-pill text-sub hover:text-main tap-spring">15m</button>
+                <button id="btnFocusStageToggle" title="Dim surrounding cards during focus" class="text-[11px] px-2.5 py-1 rounded-lg surface-pill text-violet-300 hover:text-white tap-spring">Stage</button>
               </div>
             </div>
 
@@ -691,7 +803,12 @@
                       </linearGradient>
                     </defs>
                   </svg>
-                  <span id="timerStateIcon" class="absolute inset-0 flex items-center justify-center text-fuchsia-400 text-xs font-bold">●</span>
+                  <span id="timerStateIcon" class="absolute inset-0 flex items-center justify-center text-fuchsia-400 text-xs font-bold">
+                    <span class="icon-morph-wrap !w-3.5 !h-3.5">
+                      <svg id="timerIconPlay" class="w-3.5 h-3.5 icon-morph-item is-visible-icon" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                      <svg id="timerIconPause" class="w-3.5 h-3.5 icon-morph-item is-hidden-icon" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                    </span>
+                  </span>
                 </div>
                 <div>
                   <div id="timerDisplay" class="text-3xl font-bold text-main tabular-nums tracking-tight">25:00</div>
@@ -699,14 +816,14 @@
                 </div>
               </div>
               <div class="flex items-center gap-1.5">
-                <button id="btnTimerToggle" class="px-4 py-2 rounded-xl accent-btn text-xs font-semibold">Start</button>
-                <button id="btnTimerReset" class="surface-pill px-3 py-2 rounded-xl text-xs font-medium text-sub hover:text-main">Reset</button>
+                <button id="btnTimerToggle" class="px-5 py-2.5 min-h-[42px] rounded-xl accent-btn text-xs font-semibold tap-spring">Start</button>
+                <button id="btnTimerReset" class="surface-pill px-3 py-2.5 min-h-[42px] rounded-xl text-xs font-medium text-sub hover:text-main tap-spring">Reset</button>
               </div>
             </div>
           </div>
 
-          <!-- 4. DRAG-LIFT PRIORITIES CARD -->
-          <div class="glass-card rounded-3xl p-5 flex flex-col gap-3.5">
+          <!-- 4. DRAG-LIFT PRIORITIES CARD (Kept sharp during Focus Stage) -->
+          <div id="todaysFocusCard" class="glass-card focus-stage-keep rounded-3xl p-5 flex flex-col gap-3.5">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-pink-400">Today's Focus</span>
@@ -749,10 +866,10 @@
                 <div id="sleepStagesBox" class="hidden mt-3 pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5"></div>
               </div>
               <div class="grid grid-cols-4 gap-1.5">
-                <button data-sleep="-1" class="sleep-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-1h</button>
-                <button data-sleep="-0.5" class="sleep-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-0.5</button>
-                <button data-sleep="0.5" class="sleep-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-indigo-400">+0.5</button>
-                <button data-sleep="1" class="sleep-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-indigo-400">+1h</button>
+                <button data-sleep="-1" class="sleep-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">-1h</button>
+                <button data-sleep="-0.5" class="sleep-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">-0.5</button>
+                <button data-sleep="0.5" class="sleep-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-indigo-400 tap-spring">+0.5</button>
+                <button data-sleep="1" class="sleep-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-indigo-400 tap-spring">+1h</button>
               </div>
             </div>
 
@@ -775,10 +892,10 @@
                 <div id="moveTypeTags" class="flex flex-wrap items-center gap-1 mt-2"></div>
               </div>
               <div class="grid grid-cols-4 gap-1.5">
-                <button data-move="-10" class="move-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-10</button>
-                <button data-move="-5" class="move-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-5</button>
-                <button data-move="5" class="move-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-emerald-400">+5</button>
-                <button data-move="10" class="move-btn surface-pill py-1.5 rounded-xl text-xs font-semibold text-emerald-400">+10</button>
+                <button data-move="-10" class="move-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">-10</button>
+                <button data-move="-5" class="move-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">-5</button>
+                <button data-move="5" class="move-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-emerald-400 tap-spring">+5</button>
+                <button data-move="10" class="move-btn surface-pill min-h-[40px] py-2 rounded-xl text-xs font-semibold text-emerald-400 tap-spring">+10</button>
               </div>
             </div>
           </div>
@@ -803,10 +920,14 @@
               </div>
             </div>
 
-            <form id="formEditBook" class="hidden flex items-center gap-2">
-              <input id="inputBookTitle" type="text" maxlength="60" class="flex-1 surface-pill rounded-xl px-3 py-1.5 text-sm text-main focus:outline-none focus:border-amber-400" />
-              <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Save</button>
-            </form>
+            <div id="wrapEditBook" class="expand-collapse">
+              <div class="expand-inner">
+                <form id="formEditBook" class="flex items-center gap-2 pt-1">
+                  <input id="inputBookTitle" type="text" maxlength="60" class="flex-1 surface-pill rounded-xl px-3 py-2 text-sm text-main focus:outline-none focus:border-amber-400" />
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold tap-spring">Save</button>
+                </form>
+              </div>
+            </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex-1">
@@ -819,10 +940,10 @@
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button data-read="-5" class="read-btn surface-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-5</button>
-                <button data-read="-1" class="read-btn surface-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-sub hover:text-main">-1</button>
-                <button data-read="1" class="read-btn surface-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-400">+1</button>
-                <button data-read="5" class="read-btn surface-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-400">+5</button>
+                <button data-read="-5" class="read-btn surface-pill min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">-5</button>
+                <button data-read="-1" class="read-btn surface-pill min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">-1</button>
+                <button data-read="1" class="read-btn surface-pill min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-400 tap-spring">+1</button>
+                <button data-read="5" class="read-btn surface-pill min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-400 tap-spring">+5</button>
               </div>
             </div>
           </div>
@@ -858,10 +979,10 @@
               </div>
             </div>
             <form id="formOneLine" class="flex items-center gap-2">
-              <input id="inputOneLine" type="text" maxlength="160" placeholder="What is worth remembering about today?" class="flex-1 surface-pill rounded-xl px-3.5 py-2.5 text-sm text-main placeholder-slate-500 focus:outline-none focus:border-orange-400" />
-              <button type="submit" class="px-4 py-2.5 rounded-xl accent-btn text-xs sm:text-sm font-semibold shrink-0">Save</button>
+              <input id="inputOneLine" type="text" maxlength="160" placeholder="What is worth remembering about today?" class="flex-1 surface-pill rounded-xl px-3.5 py-2.5 min-h-[42px] text-sm text-main placeholder-slate-500 focus:outline-none focus:border-orange-400" />
+              <button id="btnSaveOneLine" type="submit" class="px-4 py-2.5 min-h-[42px] rounded-xl accent-btn text-xs sm:text-sm font-semibold shrink-0 tap-spring">Save</button>
             </form>
-            <div id="journalEntries" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+            <div id="journalEntries" class="space-y-2 max-h-48 overflow-y-auto pr-1 elastic-scroll"></div>
           </div>
 
         </div>
@@ -1493,7 +1614,7 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(state)
             })
-              .then(r => { if (r.ok && badge) badge.textContent = 'Cloud Synced'; })
+              .then(r => { if (r.ok && badge) { badge.textContent = 'Cloud Synced'; triggerPulseConfirm(badge); } })
               .catch(() => { if (badge) badge.textContent = 'Saved locally'; });
           }, 500);
         }
@@ -1882,6 +2003,34 @@
         }
       }
 
+      // ==================== MICRO-INTERACTION HELPERS ====================
+      function triggerPulseConfirm(el, { tempLabel, duration = 1400 } = {}) {
+        if (!el) return;
+        el.classList.remove('pulse-confirm');
+        void el.offsetWidth;
+        el.classList.add('pulse-confirm');
+        if (tempLabel) {
+          const orig = el.dataset.origLabel || el.textContent;
+          el.dataset.origLabel = orig;
+          el.textContent = tempLabel;
+          clearTimeout(el._pulseTimer);
+          el._pulseTimer = setTimeout(() => { el.textContent = el.dataset.origLabel; }, duration);
+        }
+      }
+
+      let focusStageManual = false;
+      function updateFocusStage() {
+        const dash = document.getElementById('viewDashboard');
+        const btn = document.getElementById('btnFocusStageToggle');
+        const active = timerRunning || focusStageManual;
+        if (dash) dash.classList.toggle('focus-staged', active);
+        if (btn) {
+          btn.textContent = active ? 'Unstage' : 'Stage';
+          btn.classList.toggle('bg-violet-500/25', active);
+          btn.classList.toggle('border-violet-400/50', active);
+        }
+      }
+
       // ==================== TIMER ====================
       function formatTimer(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
       function updateTimerUI() {
@@ -1890,10 +2039,19 @@
         document.getElementById('headerTimerText').textContent = t;
         document.getElementById('timerRingCircle').style.strokeDashoffset = String(144.51 * (1 - (timerTotalSec > 0 ? timerRemainSec / timerTotalSec : 0)));
         document.getElementById('btnTimerToggle').textContent = timerRunning ? 'Pause' : (timerRemainSec < timerTotalSec ? 'Resume' : 'Start');
-        document.getElementById('timerSubtitle').textContent = timerRunning ? 'Stay locked in...' : 'Deep work sprint';
+        document.getElementById('timerSubtitle').textContent = timerRunning ? 'Focus staged — stay locked in' : 'Deep work sprint';
         const pill = document.getElementById('headerTimerPill');
         pill.classList.toggle('hidden', !timerRunning);
         pill.classList.toggle('flex', timerRunning);
+        const playIco = document.getElementById('timerIconPlay');
+        const pauseIco = document.getElementById('timerIconPause');
+        if (playIco && pauseIco) {
+          playIco.classList.toggle('is-visible-icon', !timerRunning);
+          playIco.classList.toggle('is-hidden-icon', timerRunning);
+          pauseIco.classList.toggle('is-visible-icon', timerRunning);
+          pauseIco.classList.toggle('is-hidden-icon', !timerRunning);
+        }
+        updateFocusStage();
       }
       function startTimer() {
         if (timerInterval) clearInterval(timerInterval);
@@ -1919,8 +2077,14 @@
         document.body.dataset.theme = state.settings.theme || 'ember';
         const mode = state.settings.mode || 'dark';
         document.body.dataset.mode = mode;
-        document.getElementById('modeIconSun').classList.toggle('hidden', mode !== 'dark');
-        document.getElementById('modeIconMoon').classList.toggle('hidden', mode === 'dark');
+        const sunIco = document.getElementById('modeIconSun');
+        const moonIco = document.getElementById('modeIconMoon');
+        if (sunIco && moonIco) {
+          sunIco.classList.toggle('is-visible-icon', mode === 'dark');
+          sunIco.classList.toggle('is-hidden-icon', mode !== 'dark');
+          moonIco.classList.toggle('is-visible-icon', mode !== 'dark');
+          moonIco.classList.toggle('is-hidden-icon', mode === 'dark');
+        }
       }
 
       function renderHeader() {
@@ -2780,8 +2944,8 @@
 
       // Account / Gmail Sign-In
       document.getElementById('btnOpenAccount').addEventListener('click', openAccountModal);
-      document.getElementById('btnOpenAccountFan').addEventListener('click', openAccountModal);
-      document.getElementById('btnFanCloud').addEventListener('click', openAccountModal);
+      document.getElementById('btnOpenAccountFan')?.addEventListener('click', openAccountModal);
+      document.getElementById('btnFanCloud')?.addEventListener('click', openAccountModal);
       document.getElementById('btnCloseAccount').addEventListener('click', () => document.getElementById('modalAccount').classList.add('hidden'));
       async function pullFitbitFromServer(dateKey, silent = false) {
         const spinIcon = document.getElementById('iconSyncSpin');
@@ -2835,7 +2999,24 @@
           if (exTotalMin > 0) d.move = exTotalMin;
           saveState();
           renderDashboard();
-          if (!silent) showToast('Fitbit Air Synced', `${(data.steps || 0).toLocaleString()} steps · ${data.sleepHours || 0}h sleep`);
+          if (!silent) {
+            const syncBtn = document.getElementById('btnFitbitQuickAddStep');
+            const syncIco = document.getElementById('iconSyncSpin');
+            const checkIco = document.getElementById('iconSyncCheck');
+            const syncLbl = document.getElementById('labelSyncLive');
+            if (syncBtn) triggerPulseConfirm(syncBtn);
+            if (syncIco && checkIco) {
+              syncIco.classList.remove('is-visible-icon'); syncIco.classList.add('is-hidden-icon');
+              checkIco.classList.remove('is-hidden-icon'); checkIco.classList.add('is-visible-icon');
+              if (syncLbl) syncLbl.textContent = 'Synced';
+              setTimeout(() => {
+                checkIco.classList.remove('is-visible-icon'); checkIco.classList.add('is-hidden-icon');
+                syncIco.classList.remove('is-hidden-icon'); syncIco.classList.add('is-visible-icon');
+                if (syncLbl) syncLbl.textContent = 'Sync Live';
+              }, 1600);
+            }
+            showToast('Fitbit Air Synced', `${(data.steps || 0).toLocaleString()} steps · ${data.sleepHours || 0}h sleep`);
+          }
         } catch (err) {
           if (!silent) showToast('Sync Error', err?.message || 'Could not reach server.');
         } finally {
@@ -2869,7 +3050,7 @@
       });
 
       // Fitbit Modal
-      document.getElementById('btnOpenFitbit').addEventListener('click', () => openFitbitModal('import'));
+      document.getElementById('btnOpenFitbit')?.addEventListener('click', () => openFitbitModal('import'));
       document.getElementById('btnOpenFitbitFromCard').addEventListener('click', () => openFitbitModal('import'));
       document.getElementById('btnCloseFitbit').addEventListener('click', () => document.getElementById('modalFitbit').classList.add('hidden'));
       document.querySelectorAll('.fb-tab-btn').forEach(btn => {
@@ -2964,7 +3145,8 @@
 
       // Timer
       document.getElementById('btnTimerToggle').addEventListener('click', () => { if (timerRunning) pauseTimer(); else startTimer(); });
-      document.getElementById('btnTimerReset').addEventListener('click', () => { pauseTimer(); timerRemainSec = timerTotalSec; updateTimerUI(); });
+      document.getElementById('btnTimerReset').addEventListener('click', () => { pauseTimer(); focusStageManual = false; timerRemainSec = timerTotalSec; updateTimerUI(); });
+      document.getElementById('btnFocusStageToggle')?.addEventListener('click', () => { focusStageManual = !focusStageManual; updateFocusStage(); });
       document.querySelectorAll('.timer-preset-btn').forEach(btn => btn.addEventListener('click', () => setTimerPreset(parseInt(btn.dataset.timerPreset, 10))));
 
       // Sleep, Move, Reading
@@ -2996,26 +3178,31 @@
         showToast('Book Finished!', `${state.settings.currentBook} (${state.settings.booksFinished} total)`);
       });
       document.getElementById('btnEditBook').addEventListener('click', () => {
-        const f = document.getElementById('formEditBook'), i = document.getElementById('inputBookTitle');
-        i.value = state.settings.currentBook || ''; f.classList.toggle('hidden'); if (!f.classList.contains('hidden')) i.focus();
+        const w = document.getElementById('wrapEditBook'), i = document.getElementById('inputBookTitle');
+        i.value = state.settings.currentBook || '';
+        const opening = !w.classList.contains('is-open');
+        w.classList.toggle('is-open', opening);
+        if (opening) setTimeout(() => i.focus(), 120);
       });
       document.getElementById('formEditBook').addEventListener('submit', (e) => {
         e.preventDefault();
         const v = document.getElementById('inputBookTitle').value.trim();
         if (v) { state.settings.currentBook = v; saveState(); showToast('Book Updated', v); }
-        document.getElementById('formEditBook').classList.add('hidden'); renderDashboard();
+        document.getElementById('wrapEditBook').classList.remove('is-open'); renderDashboard();
       });
 
-      // Habits (with Swipe & 10. Delete Collapse)
+      // Habits (with Expand-in-Place, Swipe & Delete Collapse)
       document.getElementById('btnToggleAddHabit').addEventListener('click', () => {
-        const f = document.getElementById('formAddHabit'); f.classList.toggle('hidden');
-        if (!f.classList.contains('hidden')) document.getElementById('inputNewHabit').focus();
+        const w = document.getElementById('wrapAddHabit');
+        const opening = !w.classList.contains('is-open');
+        w.classList.toggle('is-open', opening);
+        if (opening) setTimeout(() => document.getElementById('inputNewHabit').focus(), 120);
       });
       document.getElementById('formAddHabit').addEventListener('submit', (e) => {
         e.preventDefault();
         const i = document.getElementById('inputNewHabit'), name = i.value.trim(); if (!name) return;
         state.habits.push({ id: 'h_' + Date.now(), name }); i.value = '';
-        document.getElementById('formAddHabit').classList.add('hidden');
+        document.getElementById('wrapAddHabit').classList.remove('is-open');
         saveState(); renderDashboard(); showToast('Habit Added', name);
       });
       // Real mobile touch swipe gesture on habit rows
@@ -3149,7 +3336,9 @@
       document.getElementById('formOneLine').addEventListener('submit', (e) => {
         e.preventDefault();
         getDayData(selectedDate).oneLine = document.getElementById('inputOneLine').value.trim();
-        saveState(); renderDashboard(); showToast('Memory Saved', selectedDate);
+        saveState(); renderDashboard();
+        triggerPulseConfirm(document.getElementById('btnSaveOneLine'), { tempLabel: '✓ Saved', duration: 1300 });
+        showToast('Memory Saved', selectedDate);
       });
       document.getElementById('inputJournalSearch').addEventListener('input', (e) => { journalSearch = e.target.value; renderDashboard(); });
       document.getElementById('btnRandomMemory').addEventListener('click', () => {
