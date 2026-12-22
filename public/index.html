@@ -435,10 +435,10 @@
           <span id="headerTimerText">25:00</span>
         </button>
 
-        <!-- AI Coach Trigger -->
-        <button id="btnOpenAiCoach" title="AI Health & 2027 Coach" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-500/20 to-fuchsia-500/20 border border-violet-400/40 text-violet-300 hover:brightness-125 text-xs font-semibold transition-all">
-          <span>✨</span>
-          <span class="hidden sm:inline">AI Coach</span>
+        <!-- Daily Intelligence Trigger -->
+        <button id="btnOpenInsights" title="Daily Body & Life Intelligence" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500/20 to-emerald-500/20 border border-teal-400/40 text-teal-300 hover:brightness-125 text-xs font-semibold transition-all">
+          <span>⚡</span>
+          <span class="hidden sm:inline">Insights</span>
         </button>
 
         <!-- 1. Dark/Light Ink Wipe Toggle -->
@@ -621,13 +621,13 @@
           </div>
         </div>
 
-        <!-- Auto-Insight & Ask AI Coach Bar -->
-        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-violet-500/10 border border-violet-400/25">
+        <!-- Smart Daily Intelligence Summary Bar -->
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-teal-500/10 border border-teal-400/25">
           <div class="flex items-center gap-2 min-w-0 flex-1">
-            <span class="text-xs">✨</span>
-            <span id="fbAutoInsight" class="text-[11px] text-sub truncate">Sync your Fitbit Air to see your Readiness, HRV, SpO2, and AI coaching tips.</span>
+            <span class="text-xs">⚡</span>
+            <span id="fbAutoInsight" class="text-[11px] text-sub truncate">Tap Sync Live to compute your Recovery, Strain, Sleep Debt &amp; Body Signals.</span>
           </div>
-          <button id="btnAskAiFromStrip" class="text-[11px] font-semibold text-violet-300 hover:text-white shrink-0">Ask Coach →</button>
+          <button id="btnOpenInsightsFromStrip" class="text-[11px] font-semibold text-teal-300 hover:text-white shrink-0">Full Breakdown →</button>
         </div>
       </div>
 
@@ -1299,42 +1299,25 @@
   <!-- 6. TOAST STACK CONTAINER -->
   <div id="toastStack"></div>
 
-  <!-- ==================== AI COACH & INSIGHTS DRAWER ==================== -->
-  <div id="modalAiCoach" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+  <!-- ==================== DAILY BODY & LIFE INTELLIGENCE DRAWER ==================== -->
+  <div id="modalInsights" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
     <div class="w-full max-w-md h-full glass-card border-l border-[var(--border-strong)] flex flex-col shadow-2xl">
       <div class="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-sm shadow-md">✨</div>
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-sm shadow-md">⚡</div>
           <div>
-            <h2 class="text-sm font-bold text-main">2027 AI Coach</h2>
-            <p id="aiCoachSubtitle" class="text-[11px] text-sub">Grounded in your Fitbit Air &amp; habit data</p>
+            <h2 class="text-sm font-bold text-main">Daily Body &amp; Life Intelligence</h2>
+            <p id="insightsDateSubtitle" class="text-[11px] text-sub">Instant calculations from your Fitbit Air &amp; 7-day baseline</p>
           </div>
         </div>
-        <button id="btnCloseAiCoach" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main">
+        <button id="btnCloseInsights" class="p-1.5 rounded-xl surface-pill text-sub hover:text-main">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <!-- Quick Prompt Chips -->
-      <div class="px-4 py-2.5 border-b border-[var(--border-subtle)] flex flex-wrap gap-1.5">
-        <button data-ai-prompt="Give me a recovery and readiness check based on my vitals today." class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Recovery check</button>
-        <button data-ai-prompt="Should I train hard today or take a recovery day?" class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Train hard today?</button>
-        <button data-ai-prompt="Spot my habit streak bottlenecks and tell me my best next move." class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Habit bottlenecks</button>
-        <button data-ai-prompt="Build me a quick evening reset plan based on my sleep and day so far." class="ai-chip px-2.5 py-1 rounded-full surface-pill text-[11px] text-sub hover:text-main">Evening reset</button>
+      <div id="insightsContent" class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+        <!-- Populated dynamically by renderInsightsDrawer() -->
       </div>
-
-      <!-- Messages -->
-      <div id="aiChatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs leading-relaxed">
-        <div class="p-3 rounded-2xl surface-pill text-sub">
-          Hey! I can read your live Fitbit Air vitals (Steps, HRV, SpO2, RHR, VO2 Max, Sleep), habit streaks, and 2027 goals. Tap a quick prompt above or ask me anything.
-        </div>
-      </div>
-
-      <!-- Input -->
-      <form id="aiChatForm" class="p-3 border-t border-[var(--border-subtle)] flex items-center gap-2">
-        <input id="aiChatInput" type="text" placeholder="Ask about your readiness, sleep, habits..." class="flex-1 surface-pill rounded-xl px-3.5 py-2.5 text-sm text-main placeholder-slate-500 focus:outline-none focus:border-violet-400" autocomplete="off" />
-        <button id="btnAiSend" type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-xs font-semibold shadow-md hover:brightness-110 transition-all">Send</button>
-      </form>
     </div>
   </div>
 
@@ -2064,11 +2047,13 @@
 
         const insightEl = document.getElementById('fbAutoInsight');
         if (insightEl) {
-          if (rVal >= 80) insightEl.textContent = `Peak readiness (${rVal}/100) — great day for a heavy workout or deep-work sprint.`;
-          else if (rVal >= 60) insightEl.textContent = `Steady readiness (${rVal}/100) — ideal for Zone 2 cardio and consistent habit streaks.`;
-          else if (rVal > 0) insightEl.textContent = `Recovery day (${rVal}/100) — keep intensity light, hydrate, and aim for early sleep.`;
-          else if (fb.steps > 0) insightEl.textContent = `${fb.steps.toLocaleString()} steps logged today${fb.distanceKm ? ` (${fb.distanceKm} km)` : ''} — tap Ask Coach for personalized tips.`;
-          else insightEl.textContent = 'Tap Sync Live to pull your Fitbit Air Readiness, HRV, SpO2, VO2 Max, and Sleep.';
+          const azmNow = fb.azm || dayData.move || 0;
+          const strainQuick = Math.min(21, Math.round(Math.log1p((azmNow * 0.085) + ((fb.steps || 0) / 2200) + ((fb.calories || 0) > 2000 ? (fb.calories - 2000) / 450 : 0)) * 6.8 * 10) / 10);
+          if (rVal >= 80) insightEl.textContent = `Green Light (${rVal}/100) · Strain ${strainQuick}/21 — Primed for high-intensity training or deep work.`;
+          else if (rVal >= 60) insightEl.textContent = `Steady (${rVal}/100) · Strain ${strainQuick}/21 — Ideal for Zone 2 cardio & habit streaks.`;
+          else if (rVal > 0) insightEl.textContent = `Recover (${rVal}/100) · Strain ${strainQuick}/21 — Keep effort light, hydrate, and sleep early.`;
+          else if (fb.steps > 0) insightEl.textContent = `${fb.steps.toLocaleString()} steps · Strain ${strainQuick}/21 — Tap Full Breakdown for your daily report.`;
+          else insightEl.textContent = 'Tap Sync Live to compute your Recovery, Strain, Sleep Debt & Body Signals.';
         }
 
         // Focus sessions
@@ -3275,85 +3260,323 @@
         renderAll(); showToast('Planner Reset');
       });
 
-            // ==================== AI COACH DRAWER LOGIC ====================
-      const aiChatHistory = [];
-      function openAiCoach() {
-        document.getElementById('modalAiCoach').classList.remove('hidden');
-        setTimeout(() => document.getElementById('aiChatInput').focus(), 100);
-      }
-      document.getElementById('btnOpenAiCoach').addEventListener('click', openAiCoach);
-      document.getElementById('btnAskAiFromStrip').addEventListener('click', openAiCoach);
-      document.getElementById('btnCloseAiCoach').addEventListener('click', () => document.getElementById('modalAiCoach').classList.add('hidden'));
+            // ==================== DYNAMIC BODY & LIFE INTELLIGENCE ENGINE ====================
+      function computePersonalIntelligence(dateKey) {
+        const d = getDayData(dateKey);
+        const fb = d.fitbit || {};
+        const sleepGoal = Number(state.settings.sleepGoal || 8);
+        const moveGoal = Number(state.settings.moveGoal || 30);
+        const stepsGoal = Number(state.settings.stepsGoal || 10000);
 
-      function appendAiBubble(role, text) {
-        const box = document.getElementById('aiChatMessages');
-        const div = document.createElement('div');
-        div.className = role === 'user'
-          ? 'ml-8 p-3 rounded-2xl accent-btn text-white font-medium'
-          : 'mr-4 p-3 rounded-2xl surface-pill text-main whitespace-pre-line';
-        // Minimal safe bold rendering (**text**)
-        const escaped = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        div.innerHTML = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        box.appendChild(div);
-        box.scrollTop = box.scrollHeight;
-        return div;
-      }
-
-      async function sendAiCoachMessage(promptText) {
-        const q = String(promptText || '').trim();
-        if (!q) return;
-        appendAiBubble('user', q);
-        const thinkingEl = appendAiBubble('model', 'Analyzing your Fitbit Air vitals & 2027 habits...');
-        try {
-          const d = getDayData(selectedDate);
-          const context = {
-            date: selectedDate,
-            momentum: typeof computeDayMomentum === 'function' ? computeDayMomentum(selectedDate) : 0,
-            fitbit: d.fitbit || {},
-            today: { sleep: d.sleep, move: d.move, reading: d.reading, water: d.water, mood: d.mood, energy: d.energy, focusSessions: d.focusSessions },
-            habits: (state.habits || []).map(h => ({
-              name: h.name,
-              status: (d.habits && d.habits[h.id]) || 'pending',
-              streak: typeof computeHabitStreak === 'function' ? computeHabitStreak(h.id, selectedDate) : 0
-            })),
-            goals: (state.pillars || []).map(p => ({ title: p.title, progress: `${(p.goals || []).filter(g => g.done).length}/${(p.goals || []).length}` }))
-          };
-          const ctrl = new AbortController();
-          const timeoutId = setTimeout(() => ctrl.abort(), 20000);
-          const res = await fetch('/api/ai/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: q, history: aiChatHistory, context }),
-            signal: ctrl.signal
-          });
-          clearTimeout(timeoutId);
-          const data = await res.json().catch(() => ({}));
-          const reply = data.reply || data.error || 'Could not generate insight right now.';
-          thinkingEl.remove();
-          appendAiBubble('model', reply);
-          if (data.engine) {
-            const sub = document.getElementById('aiCoachSubtitle');
-            if (sub) sub.textContent = `Powered by ${data.engine}`;
+        // 1. Gather 7-day rolling baseline (excluding today where possible)
+        let rhrVals = [], hrvVals = [], sleepVals = [], stepsVals = [], momGoodSleep = [], momLowSleep = [];
+        for (let i = 1; i <= 7; i++) {
+          const k = addDays(dateKey, -i);
+          const past = state.days[k];
+          if (!past) continue;
+          const pfb = past.fitbit || {};
+          if (pfb.rhr > 0) rhrVals.push(pfb.rhr);
+          if (pfb.hrv > 0) hrvVals.push(pfb.hrv);
+          if (past.sleep > 0) {
+            sleepVals.push(past.sleep);
+            const m = computeDayMomentum(k);
+            if (past.sleep >= 7.5) momGoodSleep.push(m);
+            else momLowSleep.push(m);
           }
-          aiChatHistory.push({ role: 'user', text: q }, { role: 'model', text: reply });
-        } catch (err) {
-          thinkingEl.textContent = 'Could not reach AI Coach right now (' + (err?.message || 'network error') + ').';
+          if (pfb.steps > 0) stepsVals.push(pfb.steps);
         }
+        const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+        const baseRhr = avg(rhrVals) || 68;
+        const baseHrv = avg(hrvVals) || 50;
+
+        // 2. Recovery / Body Battery Score (0-100)
+        let recovery = fb.readiness || 0;
+        if (!recovery && (fb.sleepScore > 0 || d.sleep > 0 || fb.rhr > 0 || fb.hrv > 0)) {
+          let sum = 0, w = 0;
+          if (fb.sleepScore > 0) { sum += Math.min(100, fb.sleepScore) * 0.4; w += 0.4; }
+          else if (d.sleep > 0) { sum += Math.min(100, (d.sleep / sleepGoal) * 100) * 0.4; w += 0.4; }
+          if (fb.hrv > 0) {
+            const hrvRatio = fb.hrv / baseHrv;
+            sum += Math.min(100, Math.max(35, hrvRatio * 82)) * 0.3; w += 0.3;
+          }
+          if (fb.rhr > 0) {
+            const rhrDiff = fb.rhr - baseRhr;
+            sum += Math.min(100, Math.max(40, 86 - rhrDiff * 4)) * 0.2; w += 0.2;
+          }
+          if (fb.spo2 > 0) { sum += (fb.spo2 >= 96 ? 96 : fb.spo2 >= 94 ? 80 : 60) * 0.1; w += 0.1; }
+          if (w > 0) recovery = Math.round(sum / w);
+        }
+
+        // 3. Daily Physical Strain (0.0 - 21.0 scale, Whoop-inspired)
+        const azm = fb.azm || d.move || 0;
+        const steps = fb.steps || 0;
+        const cal = fb.calories || 0;
+        const rawLoad = (azm * 0.085) + (steps / 2200) + (cal > 2000 ? (cal - 2000) / 450 : 0);
+        const strain = Math.min(21, Math.round(Math.log1p(rawLoad) * 6.8 * 10) / 10);
+
+        let strainZone = 'Light Day';
+        let strainColor = 'text-sky-400';
+        let strainAdvice = 'Plenty of energy left — a 25–30 min walk or workout fits great today.';
+        if (strain >= 15) {
+          strainZone = 'Peak Strain'; strainColor = 'text-rose-400';
+          strainAdvice = 'Heavy physical output today — prioritize protein, 8+ glasses of water, and an early bedtime.';
+        } else if (strain >= 10) {
+          strainZone = 'Optimal Build'; strainColor = 'text-emerald-400';
+          strainAdvice = 'Sweet spot for fitness gains without burning out tomorrow’s recovery.';
+        } else if (strain >= 6) {
+          strainZone = 'Moderate Load'; strainColor = 'text-amber-400';
+          strainAdvice = 'Solid baseline movement. Add a short workout if your recovery is green.';
+        }
+
+        // 4. Recovery Verdict (Human-friendly)
+        let recTitle = 'Sync to Unlock';
+        let recColor = 'text-slate-400';
+        let recBadgeBg = 'bg-slate-500/15 border-slate-500/30';
+        let recSummary = 'Hit Sync Live on the dashboard to compute your Recovery, Strain, and Stress Radar.';
+        if (recovery >= 80) {
+          recTitle = 'Green Light · Peak'; recColor = 'text-emerald-400'; recBadgeBg = 'bg-emerald-500/15 border-emerald-400/35';
+          recSummary = `Your body is primed (${recovery}/100). Great day for intense sports, heavy lifting, or a 2-hour deep-work block.`;
+        } else if (recovery >= 60) {
+          recTitle = 'Yellow · Steady'; recColor = 'text-amber-400'; recBadgeBg = 'bg-amber-500/15 border-amber-400/35';
+          recSummary = `Solid baseline (${recovery}/100). Stick to steady Zone 2 cardio, skill practice, and consistent daily habits.`;
+        } else if (recovery > 0) {
+          recTitle = 'Red · Recover'; recColor = 'text-rose-400'; recBadgeBg = 'bg-rose-500/15 border-rose-400/35';
+          recSummary = `Your body is asking for rest (${recovery}/100). Keep exercise light, hydrate well, and target 8+ hours of sleep tonight.`;
+        }
+
+        // 5. 7-Day Sleep Debt & Restorative Sleep
+        const recentSleeps = [...sleepVals, ...(d.sleep > 0 ? [d.sleep] : [])];
+        const sleepDebtHrs = recentSleeps.length
+          ? Math.round(recentSleeps.reduce((acc, h) => acc + (sleepGoal - h), 0) * 10) / 10
+          : 0;
+        const sleepAvg = recentSleeps.length ? Math.round(avg(recentSleeps) * 10) / 10 : 0;
+
+        // 6. Early-Warning Body Signals (Temp, Resp, SpO2, RHR vs baseline)
+        const signals = [];
+        if (fb.tempDelta !== null && fb.tempDelta !== undefined) {
+          const ok = Math.abs(fb.tempDelta) <= 0.5;
+          signals.push({
+            label: 'Skin Temp',
+            value: `${fb.tempDelta >= 0 ? '+' : ''}${fb.tempDelta}°C`,
+            ok,
+            note: ok ? 'Within normal baseline' : 'Elevated vs baseline — watch for fatigue'
+          });
+        }
+        if (fb.respRate > 0) {
+          const ok = fb.respRate >= 12 && fb.respRate <= 19.5;
+          signals.push({
+            label: 'Breathing',
+            value: `${fb.respRate} /min`,
+            ok,
+            note: ok ? 'Calm overnight breathing' : 'Slightly elevated overnight rate'
+          });
+        }
+        if (fb.spo2 > 0) {
+          const ok = fb.spo2 >= 95;
+          signals.push({
+            label: 'Blood Oxygen',
+            value: `${fb.spo2}%`,
+            ok,
+            note: ok ? 'Healthy overnight oxygenation' : 'Below typical 95%+ range'
+          });
+        }
+        if (fb.rhr > 0) {
+          const diff = Math.round(fb.rhr - baseRhr);
+          const ok = diff <= 4;
+          signals.push({
+            label: 'Resting HR',
+            value: `${fb.rhr} bpm`,
+            ok,
+            note: rhrVals.length ? (diff === 0 ? 'Right on 7-day avg' : `${diff > 0 ? '+' : ''}${diff} bpm vs 7-day avg`) : 'Baseline recorded'
+          });
+        }
+        if (fb.hrv > 0) {
+          const diff = Math.round(fb.hrv - baseHrv);
+          const ok = diff >= -8;
+          signals.push({
+            label: 'HRV (Stress)',
+            value: `${fb.hrv} ms`,
+            ok,
+            note: hrvVals.length ? (diff >= 0 ? `+${diff} ms above avg (low stress)` : `${diff} ms below avg (higher stress)`) : (fb.hrv >= 45 ? 'Balanced nervous system' : 'Mild stress load')
+          });
+        }
+
+        // 7. Actionable Next-Best-Move Recommendations
+        const actions = [];
+        const workoutHabit = (state.habits || []).find(h => /workout|move|gym|run|exercise/i.test(h.name));
+        if (workoutHabit && azm >= moveGoal && d.habits[workoutHabit.id] !== 'done') {
+          actions.push({
+            type: 'auto-habit',
+            habitId: workoutHabit.id,
+            title: `Auto-complete "${workoutHabit.name}"`,
+            desc: `Your Fitbit Air already logged ${azm} active mins (goal: ${moveGoal}m).`
+          });
+        }
+        if ((d.water || 0) < 6 && strain >= 8) {
+          actions.push({
+            title: `Hydrate (+${8 - (d.water || 0)} glasses left)`,
+            desc: `You burned ${cal ? cal.toLocaleString() + ' kcal' : 'high energy'} today — top up water to protect tomorrow's HRV.`
+          });
+        }
+        if (sleepDebtHrs >= 2) {
+          actions.push({
+            title: `Pay down ${sleepDebtHrs}h sleep debt`,
+            desc: `Averaging ${sleepAvg}h recently. Turning in 30–45 min earlier tonight will noticeably lift your Readiness.`
+          });
+        }
+        if (steps > 0 && steps < stepsGoal && (stepsGoal - steps) <= 2500) {
+          actions.push({
+            title: `Only ${(stepsGoal - steps).toLocaleString()} steps to ${Math.round(stepsGoal / 1000)}k`,
+            desc: `A quick 15–20 minute walk finishes your daily step target.`
+          });
+        }
+        const pendingHabits = (state.habits || []).filter(h => d.habits[h.id] !== 'done' && (!workoutHabit || h.id !== workoutHabit.id));
+        if (pendingHabits.length && actions.length < 3) {
+          actions.push({
+            title: `Protect streak: ${pendingHabits[0].name}`,
+            desc: `Checking this off boosts today's Momentum from ${computeDayMomentum(dateKey)}% upward.`
+          });
+        }
+
+        // 8. Personal Correlation Insight (if enough days logged)
+        let correlation = '';
+        if (momGoodSleep.length >= 2 && momLowSleep.length >= 2) {
+          const diff = Math.round(avg(momGoodSleep) - avg(momLowSleep));
+          if (diff > 5) correlation = `Pattern spotted: On days you sleep 7.5h+, your Momentum averages +${diff}% higher.`;
+        }
+
+        return {
+          d, fb, recovery, strain, strainZone, strainColor, strainAdvice,
+          recTitle, recColor, recBadgeBg, recSummary,
+          sleepDebtHrs, sleepAvg, sleepGoal, signals, actions, correlation,
+          exercises: Array.isArray(fb.exercises) ? fb.exercises : []
+        };
       }
 
-      document.getElementById('aiChatForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const inp = document.getElementById('aiChatInput');
-        const val = inp.value.trim();
-        if (!val) return;
-        inp.value = '';
-        sendAiCoachMessage(val);
-      });
-      document.querySelectorAll('.ai-chip').forEach(chip => {
-        chip.addEventListener('click', () => sendAiCoachMessage(chip.dataset.aiPrompt));
+      function renderInsightsDrawer() {
+        const intel = computePersonalIntelligence(selectedDate);
+        const sub = document.getElementById('insightsDateSubtitle');
+        if (sub) sub.textContent = `Computed live for ${selectedDate} · zero latency`;
+        const box = document.getElementById('insightsContent');
+        if (!box) return;
+
+        const allSignalsOk = intel.signals.length > 0 && intel.signals.every(s => s.ok);
+        const radarBadge = !intel.signals.length
+          ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-500/20 text-sub">Awaiting sync</span>'
+          : allSignalsOk
+            ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold">All Clear</span>'
+            : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-semibold">Watch Recovery</span>';
+
+        const signalsHtml = intel.signals.length
+          ? intel.signals.map(s => `
+              <div class="flex items-center justify-between py-1.5 border-b border-[var(--border-subtle)] last:border-0">
+                <div>
+                  <div class="font-semibold text-main">${s.label}</div>
+                  <div class="text-[10px] text-mute">${s.note}</div>
+                </div>
+                <div class="text-right">
+                  <span class="font-bold tabular-nums ${s.ok ? 'text-emerald-400' : 'text-amber-400'}">${s.value}</span>
+                </div>
+              </div>`).join('')
+          : '<div class="text-mute py-2">Sync your Fitbit Air to analyze Skin Temp, Breathing Rate, SpO2, HRV &amp; Resting HR.</div>';
+
+        const workoutsHtml = intel.exercises.length
+          ? `<div class="p-3.5 rounded-2xl surface-pill space-y-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-teal-400">Logged Workouts Today</div>
+              ${intel.exercises.map(ex => `
+                <div class="flex items-center justify-between text-xs py-1 border-b border-[var(--border-subtle)] last:border-0">
+                  <span class="font-semibold text-main">${ex.type}</span>
+                  <span class="text-sub tabular-nums">${ex.durationMin}m${ex.calories ? ` · ${ex.calories} kcal` : ''}${ex.avgHr ? ` · ${ex.avgHr} bpm` : ''}</span>
+                </div>`).join('')}
+            </div>`
+          : '';
+
+        const actionsHtml = intel.actions.length
+          ? intel.actions.map(a => `
+              <div class="p-3 rounded-xl bg-[var(--bg-base)]/60 border border-[var(--border-subtle)] flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-semibold text-main">${a.title}</div>
+                  <div class="text-[11px] text-sub mt-0.5">${a.desc}</div>
+                </div>
+                ${a.type === 'auto-habit' ? `<button data-auto-check-habit="${a.habitId}" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/30">Check ✓</button>` : ''}
+              </div>`).join('')
+          : '<div class="text-sub">You are right on track across habits, hydration, and movement today!</div>';
+
+        box.innerHTML = `
+          <!-- 1. Recovery Readiness Verdict -->
+          <div class="p-4 rounded-2xl border ${intel.recBadgeBg} space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider ${intel.recColor}">${intel.recTitle}</span>
+              <span class="text-lg font-extrabold tabular-nums ${intel.recColor}">${intel.recovery > 0 ? intel.recovery + '/100' : '—'}</span>
+            </div>
+            <p class="text-xs text-main leading-relaxed">${intel.recSummary}</p>
+          </div>
+
+          <!-- 2. Physical Strain vs Recovery -->
+          <div class="p-3.5 rounded-2xl surface-pill space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sub">Daily Strain Load</span>
+              <span class="font-bold tabular-nums ${intel.strainColor}">${intel.strain.toFixed(1)} / 21 · ${intel.strainZone}</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-slate-500/20 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-sky-400 via-emerald-400 to-rose-400 transition-all" style="width:${Math.min(100, (intel.strain / 21) * 100)}%"></div>
+            </div>
+            <p class="text-[11px] text-sub leading-relaxed">${intel.strainAdvice}</p>
+          </div>
+
+          <!-- 3. Next Best Moves -->
+          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-orange-400">Your Best Next Moves</div>
+            <div class="space-y-2">${actionsHtml}</div>
+            ${intel.correlation ? `<div class="text-[11px] text-teal-300 pt-1">${intel.correlation}</div>` : ''}
+          </div>
+
+          <!-- 4. Sleep Bank & Debt -->
+          <div class="p-3.5 rounded-2xl surface-pill flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">7-Day Sleep Bank</div>
+              <div class="text-[11px] text-sub mt-0.5">${intel.sleepAvg > 0 ? `Avg ${intel.sleepAvg}h vs ${intel.sleepGoal}h goal` : 'Log or sync sleep to track debt'}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-bold tabular-nums ${intel.sleepDebtHrs <= 0.5 ? 'text-emerald-400' : intel.sleepDebtHrs <= 3 ? 'text-amber-400' : 'text-rose-400'}">
+                ${intel.sleepAvg > 0 ? (intel.sleepDebtHrs <= 0 ? `+${Math.abs(intel.sleepDebtHrs)}h surplus` : `-${intel.sleepDebtHrs}h debt`) : '—'}
+              </div>
+            </div>
+          </div>
+
+          ${workoutsHtml}
+
+          <!-- 5. Body Signals Radar -->
+          <div class="p-3.5 rounded-2xl surface-pill space-y-1.5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sub">Body Signals &amp; Stress Radar</span>
+              ${radarBadge}
+            </div>
+            ${signalsHtml}
+          </div>
+        `;
+      }
+
+      function openInsightsDrawer() {
+        renderInsightsDrawer();
+        document.getElementById('modalInsights').classList.remove('hidden');
+      }
+      document.getElementById('btnOpenInsights').addEventListener('click', openInsightsDrawer);
+      document.getElementById('btnOpenInsightsFromStrip').addEventListener('click', openInsightsDrawer);
+      document.getElementById('btnCloseInsights').addEventListener('click', () => document.getElementById('modalInsights').classList.add('hidden'));
+      document.getElementById('insightsContent').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-auto-check-habit]');
+        if (!btn) return;
+        const hId = btn.dataset.autoCheckHabit;
+        const d = getDayData(selectedDate);
+        d.habits[hId] = 'done';
+        saveState();
+        renderDashboard();
+        renderInsightsDrawer();
+        showToast('Habit Completed', 'Synced from your Fitbit Air active minutes!');
       });
 
-      ['modalSettings', 'modalAddPillar', 'modalCmd', 'modalFitbit', 'modalAccount', 'modalAiCoach'].forEach(id => {
+      ['modalSettings', 'modalAddPillar', 'modalCmd', 'modalFitbit', 'modalAccount', 'modalInsights'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) e.target.classList.add('hidden'); });
       });
 
