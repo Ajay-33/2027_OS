@@ -1,0 +1,19 @@
+{
+  "name": "ajay-2027-os-cloud",
+  "version": "2.0.0",
+  "description": "Cloud-hosted 2027 Personal OS with Google Sign-In, cross-device PostgreSQL sync, Fitbit Web API auto-sync with token refresh, and installable mobile PWA.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "connect-pg-simple": "^9.0.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0",
+    "pg": "^8.12.0"
+  }
+}

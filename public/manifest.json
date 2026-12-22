@@ -1,0 +1,17 @@
+{
+  "name": "Ajay's 2027 OS",
+  "short_name": "2027 OS",
+  "description": "Personal 2027 Goal Mind Map, Daily Habits, and Fitbit Air Live Dashboard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090812",
+  "theme_color": "#090812",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
