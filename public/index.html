@@ -720,6 +720,103 @@
       0% { transform: rotate(-6deg) scale(1); }
       100% { transform: rotate(8deg) scale(1.08); }
     }
+
+    /* === FLOATING SPATIAL MOBILE DOCK (VisionOS / Dynamic Pill) === */
+    .mobile-dock-shell {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      max-width: 400px;
+      margin: 0 auto;
+      z-index: 45;
+      border-radius: 26px;
+      padding: 6px;
+      background: linear-gradient(155deg, rgba(24, 22, 42, 0.86), rgba(11, 10, 22, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.58),
+        0 2px 10px rgba(0, 0, 0, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    [data-mode="light"] .mobile-dock-shell {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.90), rgba(241, 245, 249, 0.86));
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow:
+        0 16px 36px rgba(15, 23, 42, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+    }
+    .mobile-dock-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      height: 48px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .mobile-dock-btn:active { transform: scale(0.92); }
+    .mobile-dock-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      box-shadow:
+        0 8px 20px -4px var(--accent-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .mobile-dock-btn.active::after { display: none !important; }
+    .mobile-dock-center {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.26), rgba(16, 185, 129, 0.22));
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      color: #5eead4 !important;
+      box-shadow: 0 6px 18px rgba(20, 184, 166, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    [data-mode="light"] .mobile-dock-center {
+      background: linear-gradient(135deg, #0d9488, #10b981);
+      color: #ffffff !important;
+    }
+
+    /* Holographic 3D Foil Sheen on Goals Depth Cards */
+    .depth-card {
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      overflow: hidden;
+    }
+    .depth-card::before {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(125deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+      transform: translateX(-35%);
+      pointer-events: none;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .depth-card:hover::before {
+      transform: translateX(35%);
+    }
+
+    /* Glowing Year-in-Pixels high-intensity cells */
+    .heat-cell.heat-glow-3 { box-shadow: 0 0 8px rgba(236, 72, 153, 0.55); }
+    .heat-cell.heat-glow-4 { box-shadow: 0 0 10px rgba(232, 121, 249, 0.8); }
+
+    /* Hide scrollbar cleanly on horizontal mobile filter strips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Lift mobile toasts comfortably above the floating dock */
+    @media (max-width: 767px) {
+      #toastStack {
+        bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+      }
+      .mobile-safe-main {
+        padding-bottom: calc(7.25rem + env(safe-area-inset-bottom)) !important;
+      }
+    }
   </style>
 </head>
 <body data-theme="ember" data-mode="dark" class="selection:bg-orange-500/30">
@@ -761,7 +858,7 @@
         </button>
 
         <!-- Daily Intelligence Trigger -->
-        <button id="btnOpenInsights" title="Daily Body & Life Intelligence" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-teal-500/20 to-emerald-500/20 border border-teal-400/40 text-teal-300 hover:brightness-125 text-xs font-semibold transition-all tap-spring">
+        <button id="btnOpenInsights" title="Personal Brief & Patterns" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-teal-500/20 to-emerald-500/20 border border-teal-400/40 text-teal-300 hover:brightness-125 text-xs font-semibold transition-all tap-spring">
           <svg class="w-3.5 h-3.5 shrink-0 text-teal-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
           <span class="hidden sm:inline">Insights</span>
         </button>
@@ -1320,7 +1417,9 @@
         </div>
       </div>
 
-      <div class="glass-card rounded-3xl p-5 space-y-3">
+      <div id="yearTelemetryStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span id="heatmapSummaryText" class="text-xs text-sub tabular-nums">0 active days logged</span>
           <div class="flex items-center gap-1.5 text-[10px] text-mute">
@@ -1361,23 +1460,27 @@
 
   </main>
 
-  <!-- ==================== MOBILE BOTTOM TAB BAR ==================== -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] backdrop-blur-xl mobile-bottom-nav" aria-label="Mobile navigation">
-    <div class="grid grid-cols-4 h-14 max-w-md mx-auto">
-      <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+  <!-- ==================== FLOATING SPATIAL MOBILE DOCK ==================== -->
+  <nav class="md:hidden mobile-dock-shell" aria-label="Mobile navigation">
+    <div class="grid grid-cols-5 gap-1 items-center">
+      <button data-tab="dashboard" class="mobile-nav-btn mobile-dock-btn">
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
         <span>Today</span>
       </button>
-      <button data-tab="maps" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+      <button data-tab="maps" class="mobile-nav-btn mobile-dock-btn">
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
         <span>Goals</span>
       </button>
-      <button data-tab="week" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <button id="btnMobileDockBrief" class="mobile-dock-btn mobile-dock-center" aria-label="Open Personal Brief">
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <span>Brief</span>
+      </button>
+      <button data-tab="week" class="mobile-nav-btn mobile-dock-btn">
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         <span>Week</span>
       </button>
-      <button data-tab="year" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-sub transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+      <button data-tab="year" class="mobile-nav-btn mobile-dock-btn">
+        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
         <span>Year</span>
       </button>
     </div>
@@ -2721,8 +2824,14 @@
                  style="background:${color.grad}; transform: translateX(${tx}px) scale(${scale}) rotateY(${rotY}deg); filter: blur(${blur}px); opacity:${opacity}; z-index:${zIndex};"
                  class="depth-card">
               <div class="flex items-center justify-between">
-                <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold text-sm">◎</span>
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/20 tabular-nums">${pct}%</span>
+                <span class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md border border-white/25 flex items-center justify-center font-bold text-sm shadow-inner">◎</span>
+                <div class="relative w-10 h-10 flex items-center justify-center">
+                  <svg class="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3.2" />
+                    <circle cx="20" cy="20" r="16" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="${(100.53 * (1 - pct / 100)).toFixed(1)}" />
+                  </svg>
+                  <span class="absolute text-[10px] font-extrabold text-white tabular-nums">${pct}%</span>
+                </div>
               </div>
               <div>
                 <div class="text-base font-extrabold tracking-tight leading-snug">${escapeHtml(p.title)}</div>
@@ -2868,32 +2977,64 @@
         }
         const habitPct = state.habits.length > 0 ? Math.round((habitsDone / (state.habits.length * 7)) * 100) : 0;
 
+        const weekStepsGoal = (Number(state.settings.stepsGoal) || 10000) * 7;
+        const weekSleepGoal = Number(state.settings.sleepGoal) || 8;
+        const weekMoveGoal = (Number(state.settings.moveGoal) || 30) * 7;
+        const avgSleepNum = sleepDays > 0 ? (sleepSum / sleepDays) : 0;
+
         document.getElementById('weekSummaryCards').innerHTML = `
-          <div class="glass-card rounded-2xl p-4"><div class="text-[11px] uppercase tracking-wider text-teal-400 font-bold">Fitbit Steps</div><div class="text-2xl font-bold text-main mt-1 tabular-nums">${stepsTotal.toLocaleString()}</div></div>
-          <div class="glass-card rounded-2xl p-4"><div class="text-[11px] uppercase tracking-wider text-indigo-400 font-bold">Avg Sleep</div><div class="text-2xl font-bold text-main mt-1 tabular-nums">${sleepDays > 0 ? (sleepSum / sleepDays).toFixed(1) + 'h' : '—'}</div></div>
-          <div class="glass-card rounded-2xl p-4"><div class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Total Move</div><div class="text-2xl font-bold text-main mt-1 tabular-nums">${moveTotal} min</div></div>
-          <div class="glass-card rounded-2xl p-4"><div class="text-[11px] uppercase tracking-wider text-orange-400 font-bold">Habits</div><div class="text-2xl font-bold text-main mt-1 tabular-nums">${habitPct}%</div></div>
+          <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-teal-400 to-emerald-400 opacity-85"></div>
+            <div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-wider text-teal-400 font-bold">Steps</span><span class="text-[10px] text-mute tabular-nums">${Math.min(100, Math.round((stepsTotal / weekStepsGoal) * 100))}%</span></div>
+            <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${stepsTotal.toLocaleString()}</div>
+            <div class="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-teal-400 to-emerald-400" style="width:${Math.min(100, (stepsTotal / weekStepsGoal) * 100)}%"></div></div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-indigo-400 to-violet-400 opacity-85"></div>
+            <div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-wider text-indigo-400 font-bold">Avg Sleep</span><span class="text-[10px] text-mute tabular-nums">goal ${weekSleepGoal}h</span></div>
+            <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${avgSleepNum > 0 ? avgSleepNum.toFixed(1) + 'h' : '—'}</div>
+            <div class="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-indigo-400 to-cyan-400" style="width:${Math.min(100, (avgSleepNum / weekSleepGoal) * 100)}%"></div></div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-emerald-400 to-lime-400 opacity-85"></div>
+            <div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Workouts</span><span class="text-[10px] text-mute tabular-nums">${Math.min(100, Math.round((moveTotal / weekMoveGoal) * 100))}%</span></div>
+            <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${moveTotal}m</div>
+            <div class="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300" style="width:${Math.min(100, (moveTotal / weekMoveGoal) * 100)}%"></div></div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-orange-400 to-pink-500 opacity-85"></div>
+            <div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-wider text-orange-400 font-bold">Habits</span><span class="text-[10px] text-mute tabular-nums">${habitsDone} done</span></div>
+            <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${habitPct}%</div>
+            <div class="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-orange-400 to-pink-500" style="width:${habitPct}%"></div></div>
+          </div>
         `;
 
         const todayKey = getTodayKey();
+        document.getElementById('weekDaysGrid').className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3';
         document.getElementById('weekDaysGrid').innerHTML = dayKeys.map(k => {
           const dt = parseDateKey(k), d = state.days[k] || {};
           const hDone = state.habits.filter(h => d.habits?.[h.id] === 'done').length;
           const mScore = computeDayMomentum(k), steps = d.fitbit?.steps || 0, isToday = k === todayKey;
+          const topWorkout = Array.isArray(d.fitbit?.exercises) && d.fitbit.exercises.length ? d.fitbit.exercises[0] : null;
           return `
-            <button data-week-open-day="${k}" class="glass-card text-left rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 ${isToday ? 'ring-2 ring-orange-400/70' : ''}">
+            <button data-week-open-day="${k}" class="glass-card text-left rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 tap-spring ${isToday ? 'ring-2 ring-orange-400/80 shadow-[0_0_28px_rgba(255,107,74,0.22)]' : ''}">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold ${isToday ? 'text-orange-400' : 'text-sub'}">${dt.toLocaleDateString('en-US', { weekday: 'short' })}</span>
-                <span class="text-sm font-bold text-main tabular-nums">${dt.getDate()}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold ${isToday ? 'text-orange-400' : 'text-sub'}">${dt.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+                  ${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse"></span>' : ''}
+                </div>
+                <span class="text-sm font-extrabold text-main tabular-nums">${dt.getDate()}</span>
               </div>
-              <div class="h-1.5 w-full rounded-full bg-slate-500/15 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-orange-400 to-pink-500" style="width:${mScore}%"></div></div>
+              <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-orange-400 via-pink-500 to-violet-500" style="width:${mScore}%"></div></div>
               <div class="space-y-1 text-[11px] tabular-nums">
                 <div class="flex justify-between text-sub"><span>Steps</span><span class="${steps > 0 ? 'text-teal-400 font-semibold' : 'text-mute'}">${steps > 0 ? (steps / 1000).toFixed(1) + 'k' : '—'}</span></div>
-                <div class="flex justify-between text-sub"><span>Habits</span><span class="${hDone > 0 ? 'text-emerald-400 font-semibold' : 'text-mute'}">${hDone}/${state.habits.length}</span></div>
-                <div class="flex justify-between text-sub"><span>Sleep</span><span class="text-main">${d.sleep ? d.sleep.toFixed(1) + 'h' : '—'}</span></div>
-                <div class="flex justify-between text-sub"><span>Move</span><span class="text-main">${d.move ? d.move + 'm' : '—'}</span></div>
+                <div class="flex justify-between text-sub"><span>Sleep</span><span class="${d.sleep ? 'text-indigo-300 font-semibold' : 'text-mute'}">${d.sleep ? d.sleep.toFixed(1) + 'h' : '—'}</span></div>
+                <div class="flex justify-between text-sub"><span>Workouts</span><span class="${d.move ? 'text-emerald-400 font-semibold' : 'text-mute'}">${d.move ? d.move + 'm' : '—'}</span></div>
+                <div class="flex justify-between text-sub"><span>Habits</span><span class="${hDone > 0 ? 'text-main font-semibold' : 'text-mute'}">${hDone}/${state.habits.length}</span></div>
               </div>
-              <div class="pt-1 border-t border-[var(--border-subtle)] text-[10px] truncate ${d.mood ? 'text-pink-400 font-semibold' : 'text-mute'}">${d.mood ? `${d.mood}${d.energy ? ' · ' + d.energy : ''}` : 'No check-in'}</div>
+              <div class="pt-1.5 border-t border-[var(--border-subtle)] text-[10px] truncate ${topWorkout ? 'text-emerald-300 font-semibold' : d.mood ? 'text-pink-400 font-semibold' : 'text-mute'}">
+                ${topWorkout ? `${topWorkout.type} · ${topWorkout.durationMin}m` : (d.mood ? `${d.mood}${d.energy ? ' · ' + d.energy : ''}` : `${mScore}% momentum`)}
+              </div>
             </button>
           `;
         }).join('');
@@ -2937,10 +3078,49 @@
           }
           if (ratio > 0) activeDaysCount++;
           const level = ratio === 0 ? 0 : ratio < 0.3 ? 1 : ratio < 0.6 ? 2 : ratio < 0.85 ? 3 : 4;
-          cellsHtml += `<div data-heat-date="${key}" class="heat-cell" style="background:${getHeatColor(level)};" title="${key}"></div>`;
+          const glowCls = level === 4 ? ' heat-glow-4' : level === 3 ? ' heat-glow-3' : '';
+          cellsHtml += `<div data-heat-date="${key}" class="heat-cell${glowCls}" style="background:${getHeatColor(level)};" title="${key}"></div>`;
         }
         grid.innerHTML = cellsHtml;
         document.getElementById('heatmapSummaryText').textContent = `${activeDaysCount} active days in ${selectedYear}`;
+        const yearStrip = document.getElementById('yearTelemetryStrip');
+        if (yearStrip) {
+          let totSteps = 0, stepN = 0, totWorkMin = 0, totWorkSess = 0, totSleep = 0, slpN = 0, rhrSum = 0, rhrN = 0;
+          Object.values(state.days || {}).forEach(dy => {
+            if (!dy) return;
+            if (dy.fitbit?.steps > 0) { totSteps += dy.fitbit.steps; stepN++; }
+            if (dy.move > 0) totWorkMin += dy.move;
+            if (Array.isArray(dy.fitbit?.exercises)) totWorkSess += dy.fitbit.exercises.length;
+            if (dy.sleep > 0) { totSleep += dy.sleep; slpN++; }
+            if (dy.fitbit?.rhr > 0) { rhrSum += dy.fitbit.rhr; rhrN++; }
+          });
+          yearStrip.innerHTML = `
+            <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+              <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-teal-400 to-cyan-400"></div>
+              <div class="text-[10px] uppercase tracking-wider text-teal-400 font-bold">Total Steps</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${totSteps >= 1000 ? (totSteps / 1000).toFixed(1) + 'k' : totSteps}</div>
+              <div class="text-[10px] text-sub mt-0.5 tabular-nums">${stepN ? Math.round(totSteps / stepN).toLocaleString() + '/day avg' : 'Sync 45d history'}</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+              <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-emerald-400 to-lime-400"></div>
+              <div class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Workouts Logged</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${(totWorkMin / 60).toFixed(1)}h</div>
+              <div class="text-[10px] text-sub mt-0.5 tabular-nums">${totWorkSess ? totWorkSess + ' Fitbit sessions' : totWorkMin + ' active mins'}</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+              <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-indigo-400 to-violet-400"></div>
+              <div class="text-[10px] uppercase tracking-wider text-indigo-400 font-bold">Avg Sleep</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${slpN ? (totSleep / slpN).toFixed(1) + 'h' : '—'}</div>
+              <div class="text-[10px] text-sub mt-0.5 tabular-nums">${slpN} nights tracked</div>
+            </div>
+            <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+              <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-rose-400 to-orange-400"></div>
+              <div class="text-[10px] uppercase tracking-wider text-rose-400 font-bold">Avg Resting HR</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${rhrN ? Math.round(rhrSum / rhrN) + ' bpm' : '—'}</div>
+              <div class="text-[10px] text-sub mt-0.5 tabular-nums">${rhrN ? rhrN + 'd baseline' : 'Awaiting sync'}</div>
+            </div>
+          `;
+        }
 
         const labels = [], sleepSeries = [], moveSeries = [], stepsSeries = [];
         const ref = getTodayKey();
@@ -4460,7 +4640,23 @@
         renderInsightsDrawer();
         document.getElementById('modalInsights').classList.remove('hidden');
       }
-      document.getElementById('btnOpenInsights').addEventListener('click', openInsightsDrawer);
+      document.getElementById('btnOpenInsights')?.addEventListener('click', openInsightsDrawer);
+      document.getElementById('btnMobileDockBrief')?.addEventListener('click', openInsightsDrawer);
+      // Touch swipe left/right on Goals 3D Depth Carousel
+      (function () {
+        const stg = document.getElementById('depthCarouselStage');
+        if (!stg) return;
+        let sx = 0;
+        stg.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+        stg.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].clientX - sx;
+          if (Math.abs(dx) < 36 || !state.pillars.length) return;
+          const idx = Math.max(0, state.pillars.findIndex(p => p.id === selectedPillarId));
+          const next = dx < 0 ? (idx + 1) % state.pillars.length : (idx - 1 + state.pillars.length) % state.pillars.length;
+          selectedPillarId = state.pillars[next].id;
+          renderMaps();
+        }, { passive: true });
+      })();
       document.getElementById('btnOpenInsightsFromStrip').addEventListener('click', openInsightsDrawer);
       document.getElementById('btnCloseInsights').addEventListener('click', () => document.getElementById('modalInsights').classList.add('hidden'));
       document.getElementById('btnSyncHistory45')?.addEventListener('click', () => pullFitbitHistory(45, false));
@@ -4790,15 +4986,22 @@
             this.particles.rotation.y = t * 0.025;
             this.particles.position.y = Math.sin(t * 0.3) * 0.4;
 
-            // Smooth mouse + scroll 3D camera parallax
+            // Tab-Aware 3D Camera Choreography + Smooth Mouse & Scroll Parallax
             const scrollFactor = Math.min(1, this.scrollY / 1400);
-            const targetCamX = this.mouseX * 1.15;
-            const targetCamY = 3.8 - scrollFactor * 1.6 - this.mouseY * 0.6;
-            const targetCamZ = 12.5 - scrollFactor * 2.8;
-            this.camera.position.x += (targetCamX - this.camera.position.x) * 0.04;
-            this.camera.position.y += (targetCamY - this.camera.position.y) * 0.04;
-            this.camera.position.z += (targetCamZ - this.camera.position.z) * 0.04;
-            this.camera.lookAt(0, -1.4 - scrollFactor * 0.8, -2);
+            const tabCam = activeTab === 'maps'
+              ? { y: 6.4, z: 10.6, lookY: -2.2 }
+              : activeTab === 'week'
+                ? { y: 2.6, z: 13.8, lookY: -0.9 }
+                : activeTab === 'year'
+                  ? { y: 8.0, z: 9.8, lookY: -2.8 }
+                  : { y: 3.8, z: 12.5, lookY: -1.4 };
+            const targetCamX = this.mouseX * 1.25;
+            const targetCamY = tabCam.y - scrollFactor * 1.5 - this.mouseY * 0.65;
+            const targetCamZ = tabCam.z - scrollFactor * 2.4;
+            this.camera.position.x += (targetCamX - this.camera.position.x) * 0.045;
+            this.camera.position.y += (targetCamY - this.camera.position.y) * 0.045;
+            this.camera.position.z += (targetCamZ - this.camera.position.z) * 0.045;
+            this.camera.lookAt(0, tabCam.lookY - scrollFactor * 0.6, -2);
 
             this.renderer.render(this.scene, this.camera);
             this.rafId = requestAnimationFrame(tick);
