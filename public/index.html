@@ -10,6 +10,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="2027 OS" />
   <title>Ajay's 2027 OS — High-Craft Personal Planner &amp; Fitbit Air</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -104,19 +107,13 @@
       overflow-x: hidden;
     }
 
-    /* 1. DARK-MODE INK WIPE OVERLAY */
-    #themeWipeOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      pointer-events: none;
-      clip-path: circle(0% at var(--wipe-x, 90%) var(--wipe-y, 5%));
-      transition: clip-path 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-      opacity: 0;
+    /* 1. INSTANT GPU THEME CROSSFADE (Zero clip-path stall) */
+    #themeWipeOverlay { display: none !important; }
+    h1, h2, h3, #navBrandTitle, .font-display {
+      font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    #themeWipeOverlay.wiping {
-      opacity: 1;
-      clip-path: circle(155% at var(--wipe-x, 90%) var(--wipe-y, 5%));
+    body {
+      transition: background-color 0.22s ease, color 0.18s ease !important;
     }
 
     /* Premium Surfaces */
@@ -547,7 +544,7 @@
       background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
     }
 
-    /* === FULL-APP SPATIAL 3D GLASS, SPECULAR RIM & LIQUID SHADERS === */
+    /* === FULL-APP LIQUID-SILK AURORA SHADER & REFRACTIVE GLASS === */
     #spatialBgCanvas {
       position: fixed;
       inset: 0;
@@ -555,11 +552,7 @@
       height: 100vh;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.92;
-      transition: opacity 0.6s ease;
-    }
-    [data-mode="light"] #spatialBgCanvas {
-      opacity: 0.42;
+      opacity: 1;
     }
     header, main, footer, nav.mobile-bottom-nav {
       position: relative;
@@ -568,28 +561,44 @@
     header { z-index: 30; }
     nav.mobile-bottom-nav { z-index: 40; }
 
-    /* Physical 3D Spatial Glass Slabs (Apple VisionOS / Linear craft) */
+    /* Refractive Liquid Glass Slabs — lets the living GLSL aurora shine through */
     .glass-card {
-      background: linear-gradient(155deg, rgba(28, 25, 48, 0.72) 0%, rgba(13, 12, 24, 0.82) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      backdrop-filter: blur(24px) saturate(165%);
-      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      background: linear-gradient(148deg, rgba(20, 21, 38, 0.56) 0%, rgba(10, 11, 22, 0.68) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.115);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
       box-shadow:
-        0 20px 50px -12px rgba(0, 0, 0, 0.52),
-        0 2px 8px rgba(0, 0, 0, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 20px 52px -14px rgba(0, 0, 0, 0.52),
+        0 1px 4px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.19),
         inset 0 -1px 0 rgba(255, 255, 255, 0.04);
       transform-style: preserve-3d;
       will-change: transform;
       position: relative;
       overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background 0.22s ease;
     }
     [data-mode="light"] .glass-card {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(241, 245, 249, 0.76) 100%);
-      border: 1px solid rgba(15, 23, 42, 0.10);
+      background: linear-gradient(148deg, rgba(255, 255, 255, 0.66) 0%, rgba(248, 250, 252, 0.54) 100%);
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
       box-shadow:
-        0 18px 42px -12px rgba(15, 23, 42, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        0 18px 42px -12px rgba(15, 23, 42, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    }
+
+    /* Refined Mobile & Desktop Top Navbar Glass */
+    .os-topbar {
+      background: rgba(10, 11, 22, 0.62);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    [data-mode="light"] .os-topbar {
+      background: rgba(255, 255, 255, 0.68);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
     }
 
     /* Cursor-tracked optical glass glare */
@@ -827,66 +836,76 @@
   <div id="themeWipeOverlay"></div>
 
   <!-- Top Navigation Bar -->
-  <header class="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] backdrop-blur-xl">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+  <header class="sticky top-0 z-30 os-topbar">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
       <!-- Brand + Decoded Title -->
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-xl accent-btn flex items-center justify-center shrink-0">
+        <div class="w-8 h-8 rounded-xl accent-btn flex items-center justify-center shrink-0 shadow-lg">
           <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636"/>
           </svg>
         </div>
-        <div class="truncate">
-          <span id="navBrandTitle" class="text-sm font-bold tracking-tight text-main">AJAY'S 2027</span>
-          <span id="navYearProgress" class="hidden lg:inline-block ml-2 text-[11px] text-mute tabular-nums"></span>
+        <div class="min-w-0 leading-tight">
+          <div class="flex items-center gap-2">
+            <span id="navBrandTitle" class="text-[13px] sm:text-sm font-bold tracking-tight text-main truncate">AJAY'S 2027</span>
+            <span id="navYearProgress" class="hidden lg:inline-block text-[11px] text-mute tabular-nums"></span>
+          </div>
+          <span id="navMobileSub" class="block sm:hidden text-[10px] font-medium text-mute tracking-wide tabular-nums">Personal OS</span>
         </div>
       </div>
 
       <!-- Desktop Segmented Tabs -->
-      <nav class="hidden md:flex items-center surface-pill rounded-xl p-1 gap-0.5" aria-label="Primary views">
-        <button id="tabBtn2027" data-tab="dashboard" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Today</button>
-        <button id="tabBtnMaps" data-tab="maps" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Goals</button>
-        <button id="tabBtnWeek" data-tab="week" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Week</button>
-        <button id="tabBtnYear" data-tab="year" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all">Year</button>
+      <nav class="hidden md:flex items-center surface-pill rounded-2xl p-1 gap-0.5" aria-label="Primary views">
+        <button id="tabBtn2027" data-tab="dashboard" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">Today</button>
+        <button id="tabBtnMaps" data-tab="maps" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">Goals</button>
+        <button id="tabBtnWeek" data-tab="week" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">Week</button>
+        <button id="tabBtnYear" data-tab="year" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all">Year</button>
       </nav>
 
-      <!-- Right Controls (Streamlined per Hick's Law) -->
+      <!-- Right Controls (Clean, Unmistakable Mobile + Desktop Controls) -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="headerTimerPill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 text-xs font-semibold tabular-nums tap-spring" title="Focus timer running">
+        <button id="headerTimerPill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 text-xs font-semibold tabular-nums tap-spring" title="Focus timer running">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="headerTimerText">25:00</span>
         </button>
 
-        <!-- Daily Intelligence Trigger -->
-        <button id="btnOpenInsights" title="Personal Brief & Patterns" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-gradient-to-r from-teal-500/20 to-emerald-500/20 border border-teal-400/40 text-teal-300 hover:brightness-125 text-xs font-semibold transition-all tap-spring">
+        <!-- Daily Intelligence Trigger (Desktop — Mobile uses center Dock Brief button) -->
+        <button id="btnOpenInsights" title="Personal Brief &amp; Patterns" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-gradient-to-r from-teal-500/20 to-emerald-500/20 border border-teal-400/40 text-teal-300 hover:brightness-125 text-xs font-semibold transition-all tap-spring">
           <svg class="w-3.5 h-3.5 shrink-0 text-teal-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-          <span class="hidden sm:inline">Insights</span>
+          <span>Insights</span>
         </button>
 
-        <!-- Dark/Light Toggle with Scale + Blur Icon Crossfade -->
-        <button id="btnToggleModeWipe" title="Toggle Dark / Light Mode" class="p-2 min-w-[36px] min-h-[36px] rounded-xl surface-pill text-sub hover:text-main flex items-center justify-center tap-spring">
+        <!-- Instant Dark/Light Toggle -->
+        <button id="btnToggleModeWipe" title="Switch Dark / Light Mode" aria-label="Switch Dark or Light Mode" class="w-9 h-9 rounded-full surface-pill text-sub hover:text-main flex items-center justify-center tap-spring">
           <span class="icon-morph-wrap">
             <svg id="modeIconSun" class="w-4 h-4 icon-morph-item is-hidden-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
             <svg id="modeIconMoon" class="w-4 h-4 icon-morph-item is-visible-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
           </span>
         </button>
 
-        <button id="btnOpenCmd" title="Quick Command (Ctrl+K)" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl surface-pill text-xs text-sub hover:text-main">
+        <button id="btnOpenCmd" title="Quick Command (Ctrl+K)" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 h-9 rounded-full surface-pill text-xs text-sub hover:text-main tap-spring">
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
           <span class="text-[10px] font-mono text-mute">⌘K</span>
         </button>
 
-        <!-- Gmail Sign-In / Account Button -->
-        <button id="btnOpenAccount" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl surface-pill text-xs font-medium text-main">
-          <span id="navAccountDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="navAccountLabel" class="hidden sm:inline max-w-[92px] truncate">Sign in</span>
-        </button>
-
-        <button id="btnOpenSettings" title="Themes &amp; Settings" class="p-2 rounded-xl surface-pill text-sub hover:text-main">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+        <!-- Themes & Settings -->
+        <button id="btnOpenSettings" title="Themes &amp; Settings" aria-label="Themes and Settings" class="w-9 h-9 rounded-full surface-pill text-sub hover:text-main flex items-center justify-center tap-spring">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
           </svg>
+        </button>
+
+        <!-- Account Avatar / Sign-In Pill (Unmistakable on Mobile & Desktop) -->
+        <button id="btnOpenAccount" title="Account &amp; Cloud Sync" aria-label="Account and Cloud Sync" class="flex items-center gap-2 pl-1 pr-1 sm:pr-3 py-1 h-9 rounded-full surface-pill text-xs font-semibold text-main tap-spring">
+          <span class="relative w-7 h-7 rounded-full flex items-center justify-center shrink-0 overflow-visible">
+            <img id="navAccountImg" src="" alt="" class="hidden w-7 h-7 rounded-full object-cover ring-1 ring-white/20" referrerpolicy="no-referrer" />
+            <span id="navAccountAvatarFallback" class="w-7 h-7 rounded-full bg-gradient-to-br from-[var(--accent-1)] to-[var(--accent-2)] text-white text-[11px] font-bold flex items-center justify-center shadow-inner">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            </span>
+            <span id="navAccountDot" class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-[#0a0b16]"></span>
+          </span>
+          <span id="navAccountLabel" class="hidden sm:inline max-w-[84px] truncate">Sign in</span>
         </button>
       </div>
     </div>
@@ -2091,30 +2110,16 @@
         }, 3200);
       }
 
-      // ==================== 1. DARK-MODE INK WIPE ====================
-      function triggerModeWipe(clickEvent) {
-        const overlay = document.getElementById('themeWipeOverlay');
+      // ==================== 1. INSTANT GPU DARK / LIGHT TOGGLE ====================
+      function triggerModeWipe() {
         const nextMode = (state.settings.mode || 'dark') === 'dark' ? 'light' : 'dark';
-        const x = clickEvent ? `${clickEvent.clientX}px` : '88%';
-        const y = clickEvent ? `${clickEvent.clientY}px` : '28px';
-        overlay.style.setProperty('--wipe-x', x);
-        overlay.style.setProperty('--wipe-y', y);
-        overlay.style.background = nextMode === 'light' ? '#f5f3ef' : '#07060d';
-        overlay.classList.remove('wiping');
-        void overlay.offsetWidth;
-        overlay.classList.add('wiping');
-
-        setTimeout(() => {
-          state.settings.mode = nextMode;
-          saveState();
-          applyTheme();
+        state.settings.mode = nextMode;
+        applyTheme();
+        saveState();
+        // Let the CSS variables & GLSL shader paint immediately, then refresh charts next frame
+        requestAnimationFrame(() => {
           renderAll();
-        }, 280);
-
-        setTimeout(() => {
-          overlay.classList.remove('wiping');
-          overlay.style.opacity = '0';
-        }, 680);
+        });
       }
 
       // ==================== HELPERS ====================
@@ -2435,20 +2440,41 @@
         const now = new Date();
         const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 1)) / 86400000) + 1;
         document.getElementById('navYearProgress').textContent = `Day ${dayOfYear} of 365`;
+        const mobileSub = document.getElementById('navMobileSub');
+        if (mobileSub) mobileSub.textContent = `Day ${dayOfYear} · 2027 OS`;
 
-        // Account status
+        // Account status & crisp Avatar (Mobile + Desktop)
         const acc = state.account || {};
         const dot = document.getElementById('navAccountDot');
         const label = document.getElementById('navAccountLabel');
+        const img = document.getElementById('navAccountImg');
+        const fallback = document.getElementById('navAccountAvatarFallback');
         const liveBadge = document.getElementById('liveSyncBadge');
+        const ringTone = (state.settings.mode === 'light') ? 'ring-white' : 'ring-[#0a0b16]';
         if (acc.signedIn && acc.email) {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          label.textContent = (acc.name || acc.email.split('@')[0]).split(' ')[0];
+          const firstName = (acc.name || acc.email.split('@')[0]).split(' ')[0];
+          dot.className = `absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ${ringTone}`;
+          label.textContent = firstName;
+          if (acc.picture && img && fallback) {
+            img.src = acc.picture;
+            img.alt = firstName;
+            img.classList.remove('hidden');
+            fallback.classList.add('hidden');
+          } else if (fallback && img) {
+            img.classList.add('hidden');
+            fallback.classList.remove('hidden');
+            fallback.textContent = firstName.charAt(0).toUpperCase();
+          }
           liveBadge.textContent = 'Cloud Synced';
           liveBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-400 font-semibold';
         } else {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          dot.className = `absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ${ringTone}`;
           label.textContent = 'Sign in';
+          if (img && fallback) {
+            img.classList.add('hidden');
+            fallback.classList.remove('hidden');
+            fallback.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>';
+          }
           liveBadge.textContent = 'Local Mode';
         }
 
@@ -4705,25 +4731,25 @@
 
         getPaletteColors() {
           const theme = (state.settings && state.settings.theme) || 'ember';
-          if (timerRunning) return { a: 0xa855f7, b: 0xec4899 };
-          if (theme === 'sapphire') return { a: 0x3b82f6, b: 0x06b6d4 };
-          if (theme === 'emerald') return { a: 0x10b981, b: 0x06b6d4 };
-          if (theme === 'violet') return { a: 0xa855f7, b: 0xec4899 };
-          return { a: 0xff6b4a, b: 0x8b5cf6 };
+          if (timerRunning) return { a: 0x9333ea, b: 0xec4899, c: 0x38bdf8 };
+          if (theme === 'sapphire') return { a: 0x2563eb, b: 0x06b6d4, c: 0x818cf8 };
+          if (theme === 'emerald') return { a: 0x10b981, b: 0x06b6d4, c: 0xa3e635 };
+          if (theme === 'violet') return { a: 0xa855f7, b: 0xf43f5e, c: 0x38bdf8 };
+          return { a: 0xff5a36, b: 0x9333ea, c: 0x14b8a6 };
         },
 
         bindSpatialCardTilt() {
           if (this.tiltBound) return;
           this.tiltBound = true;
           const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-          if (isTouch) return;
 
           document.addEventListener('pointermove', (e) => {
             if (state.settings.enable3d === false) return;
-            // Track global normalized cursor for 3D camera parallax
-            this.mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-            this.mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            // Normalized [0..1] cursor coordinates for the GLSL fluid wake
+            this.targetMouseU = e.clientX / Math.max(1, window.innerWidth);
+            this.targetMouseV = 1.0 - (e.clientY / Math.max(1, window.innerHeight));
 
+            if (isTouch) return;
             const card = e.target.closest('.glass-card');
             // Reset previously tilted cards
             document.querySelectorAll('.glass-card.is-tilting').forEach(c => {
@@ -4732,17 +4758,24 @@
                 c.style.transform = '';
               }
             });
-            // Skip modals/drawers for tilt (keep specular glare only on dashboard/main cards)
-            if (!card || card.closest('.fixed')) return;
+            // Skip modals/drawers AND radial map pillar nodes (which rely on translate(-50%,-50%))
+            if (!card || card.closest('.fixed') || card.classList.contains('pillar-node') || card.hasAttribute('data-no-tilt')) return;
             const rect = card.getBoundingClientRect();
             const px = e.clientX - rect.left;
             const py = e.clientY - rect.top;
             card.style.setProperty('--mx', `${px}px`);
             card.style.setProperty('--my', `${py}px`);
-            const rx = ((py / rect.height) - 0.5) * -4.2;
-            const ry = ((px / rect.width) - 0.5) * 4.2;
+            const rx = ((py / rect.height) - 0.5) * -3.6;
+            const ry = ((px / rect.width) - 0.5) * 3.6;
             card.classList.add('is-tilting');
-            card.style.transform = `perspective(1100px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(4px)`;
+            card.style.transform = `perspective(1100px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(3px)`;
+          }, { passive: true });
+
+          document.addEventListener('pointerdown', (e) => {
+            if (state.settings.enable3d === false) return;
+            this.clickU = e.clientX / Math.max(1, window.innerWidth);
+            this.clickV = 1.0 - (e.clientY / Math.max(1, window.innerHeight));
+            this.clickAge = 0.0;
           }, { passive: true });
 
           document.addEventListener('pointerleave', () => {
@@ -4779,128 +4812,194 @@
           }
 
           try {
-            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: 'low-power' });
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             renderer.setSize(window.innerWidth, window.innerHeight, false);
 
             const scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0x07060d, 0.048);
+            const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-            const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 80);
-            camera.position.set(0, 3.8, 12.5);
-            camera.lookAt(0, -1.2, 0);
+            const pal = this.getPaletteColors();
+            this.targetColorA = new THREE.Color(pal.a);
+            this.targetColorB = new THREE.Color(pal.b);
+            this.targetColorC = new THREE.Color(pal.c);
+            this.targetLight = (state.settings && state.settings.mode) === 'light' ? 1.0 : 0.0;
+            this.targetMouseU = 0.5;
+            this.targetMouseV = 0.5;
+            this.clickU = 0.5;
+            this.clickV = 0.5;
+            this.clickAge = 10.0;
 
-            // Studio atmospheric lights
-            const amb = new THREE.AmbientLight(0xffffff, 0.35);
-            scene.add(amb);
-            const keyLight = new THREE.PointLight(0xff6b4a, 24, 38);
-            keyLight.position.set(-7, 6, 6);
-            scene.add(keyLight);
-            const rimLight = new THREE.PointLight(0x8b5cf6, 26, 40);
-            rimLight.position.set(8, 5, 4);
-            scene.add(rimLight);
-            const accentLight = new THREE.PointLight(0x14b8a6, 22, 38);
-            accentLight.position.set(0, 4, -8);
-            scene.add(accentLight);
-            const cursorLight = new THREE.PointLight(0xffffff, 28, 22);
-            cursorLight.position.set(0, 2.5, 4);
-            scene.add(cursorLight);
-            this.cursorLight = cursorLight;
-            this.shockTime = -10;
-            this.shockOriginX = 0;
-            this.shockOriginZ = 0;
-            document.addEventListener('pointerdown', (e) => {
-              if (state.settings.enable3d === false) return;
-              this.shockOriginX = (e.clientX / window.innerWidth - 0.5) * 26;
-              this.shockOriginZ = (e.clientY / window.innerHeight - 0.5) * 16;
-              this.shockTime = 0;
-            }, { passive: true });
+            const uniforms = {
+              uTime: { value: 0.0 },
+              uRes: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+              uMouse: { value: new THREE.Vector2(0.5, 0.5) },
+              uClickPos: { value: new THREE.Vector2(0.5, 0.5) },
+              uClickAge: { value: 10.0 },
+              uScroll: { value: 0.0 },
+              uLight: { value: this.targetLight },
+              uTabShift: { value: 0.0 },
+              uColorA: { value: new THREE.Color(pal.a) },
+              uColorB: { value: new THREE.Color(pal.b) },
+              uColorC: { value: new THREE.Color(pal.c) }
+            };
 
-            // 1. Undulating 3D Liquid-Silk Terrain Surface + Luminous Contour Wireframe
-            const geo = new THREE.PlaneGeometry(58, 36, 52, 34);
-            geo.rotateX(-Math.PI / 2.25);
-            const posAttr = geo.attributes.position;
-            const baseZ = new Float32Array(posAttr.count);
-            for (let i = 0; i < posAttr.count; i++) baseZ[i] = posAttr.getY(i);
+            const vertexShader = `
+              varying vec2 vUv;
+              void main() {
+                vUv = uv;
+                gl_Position = vec4(position.xy, 0.0, 1.0);
+              }
+            `;
 
-            const surfaceMat = new THREE.MeshPhysicalMaterial({
-              color: 0x0f1224,
-              metalness: 0.55,
-              roughness: 0.25,
-              clearcoat: 0.85,
-              clearcoatRoughness: 0.15,
-              transparent: true,
-              opacity: 0.82,
-              side: THREE.DoubleSide
+            // Bespoke Organic Liquid-Silk Aurora + Iridescent Volumetric Folds + Fluid Wake Shader
+            const fragmentShader = `
+              precision highp float;
+              varying vec2 vUv;
+              uniform float uTime;
+              uniform vec2 uRes;
+              uniform vec2 uMouse;
+              uniform vec2 uClickPos;
+              uniform float uClickAge;
+              uniform float uScroll;
+              uniform float uLight;
+              uniform float uTabShift;
+              uniform vec3 uColorA;
+              uniform vec3 uColorB;
+              uniform vec3 uColorC;
+
+              mat2 rot(float a) {
+                float s = sin(a), c = cos(a);
+                return mat2(c, -s, s, c);
+              }
+
+              // Smooth organic 2D noise for liquid silk domain warping
+              float hash(vec2 p) {
+                p = fract(p * vec2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return fract(p.x * p.y);
+              }
+
+              float noise(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                vec2 u = f * f * (3.0 - 2.0 * f);
+                return mix(
+                  mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+                  mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+                  u.y
+                );
+              }
+
+              float fbm(vec2 p) {
+                float v = 0.0;
+                float a = 0.52;
+                mat2 m = rot(0.55);
+                for (int i = 0; i < 4; i++) {
+                  v += a * noise(p);
+                  p = m * p * 1.92 + vec2(1.7, 9.2);
+                  a *= 0.5;
+                }
+                return v;
+              }
+
+              void main() {
+                float aspect = uRes.x / max(1.0, uRes.y);
+                vec2 uv = vUv;
+                vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+
+                // Interactive cursor wake distortion
+                vec2 m = (uMouse - 0.5) * vec2(aspect, 1.0);
+                vec2 dm = p - m;
+                float mDist = length(dm);
+                float wake = exp(-mDist * 2.4);
+                p += dm * wake * 0.14 * sin(uTime * 1.6 - mDist * 6.0);
+
+                // Interactive click/tap plasma shockwave ring
+                vec2 cp = (uClickPos - 0.5) * vec2(aspect, 1.0);
+                float cDist = length(p - cp);
+                float ringRadius = uClickAge * 0.95;
+                float ring = exp(-pow((cDist - ringRadius) * 8.5, 2.0)) * exp(-uClickAge * 1.45);
+                p += normalize(p - cp + 0.0001) * ring * 0.06;
+
+                // Tab-aware rotation & scroll parallax
+                float t = uTime * 0.16;
+                vec2 q = rot(uTabShift * 0.35) * p + vec2(0.0, -uScroll * 0.42);
+
+                // Multi-layer domain-warped liquid silk folds
+                vec2 warp1 = vec2(
+                  fbm(q * 1.45 + vec2(t * 0.9, -t * 0.5)),
+                  fbm(q * 1.45 + vec2(-t * 0.6, t * 0.8) + 4.3)
+                );
+                vec2 warp2 = vec2(
+                  fbm(q * 2.1 + warp1 * 2.3 + vec2(t * 0.5, 1.8)),
+                  fbm(q * 2.1 + warp1 * 2.1 + vec2(-t * 0.4, -2.6))
+                );
+                float f = fbm(q * 1.65 + warp2 * 2.05 - vec2(t * 0.3, t * 0.25));
+
+                // Luminous iridescent silk ridges (specular caustics along fold crests)
+                float ridge1 = pow(1.0 - abs(sin(f * 6.2831 + warp1.x * 3.2)), 4.5);
+                float ridge2 = pow(1.0 - abs(cos(warp2.y * 5.2 - q.x * 1.6 + t * 2.0)), 6.0);
+                float auroraMask = smoothstep(0.18, 0.86, f);
+
+                // Dark Mode: Deep obsidian velvet + molten silk aurora + iridescent highlights
+                vec3 darkBase = vec3(0.024, 0.026, 0.058);
+                vec3 darkMix = mix(darkBase, uColorA * 0.62, smoothstep(0.15, 0.78, warp1.x) * 0.72);
+                darkMix = mix(darkMix, uColorB * 0.68, smoothstep(0.22, 0.85, warp2.y) * 0.75);
+                darkMix += uColorC * ridge1 * 0.42;
+                darkMix += mix(uColorA, vec3(1.0), 0.45) * ridge2 * 0.28;
+                darkMix += mix(uColorA, uColorC, 0.5) * wake * 0.22;
+                darkMix += mix(uColorC, vec3(1.0), 0.55) * ring * 0.55;
+
+                // Subtle vignette so center cards breathe with depth
+                float vig = 1.0 - smoothstep(0.55, 1.45, length(p));
+                darkMix *= (0.76 + 0.34 * vig);
+
+                // Light Mode: Luminous Pearlescent Opal Silk (champagne-ivory + pastel aurora)
+                vec3 lightBase = vec3(0.965, 0.962, 0.978);
+                vec3 pastelA = mix(vec3(1.0), uColorA, 0.34);
+                vec3 pastelB = mix(vec3(1.0), uColorB, 0.30);
+                vec3 pastelC = mix(vec3(1.0), uColorC, 0.28);
+                vec3 lightMix = mix(lightBase, pastelA, smoothstep(0.20, 0.85, warp1.x) * 0.62);
+                lightMix = mix(lightMix, pastelB, smoothstep(0.25, 0.88, warp2.y) * 0.58);
+                lightMix = mix(lightMix, pastelC, ridge1 * 0.45);
+                lightMix += vec3(1.0) * ridge2 * 0.22;
+                lightMix = mix(lightMix, mix(pastelA, pastelC, 0.5), wake * 0.28);
+                lightMix += mix(pastelC, vec3(1.0), 0.4) * ring * 0.32;
+
+                // Smoothly blend Dark <-> Light worlds at 60fps
+                vec3 col = mix(darkMix, lightMix, uLight);
+
+                // Micro film grain to eliminate 8-bit gradient banding
+                float grain = (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.016;
+                col += grain;
+
+                gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+              }
+            `;
+
+            const mat = new THREE.ShaderMaterial({
+              uniforms,
+              vertexShader,
+              fragmentShader,
+              depthWrite: false,
+              depthTest: false
             });
-            const waveMesh = new THREE.Mesh(geo, surfaceMat);
-            waveMesh.position.set(0, -3.2, -2);
-            scene.add(waveMesh);
-
-            const wireMat = new THREE.MeshBasicMaterial({
-              color: 0xff6b4a,
-              wireframe: true,
-              transparent: true,
-              opacity: 0.28
-            });
-            const wireMesh = new THREE.Mesh(geo, wireMat);
-            wireMesh.position.set(0, -3.14, -2);
-            scene.add(wireMesh);
-
-            // 2. 3D Depth-of-Field Floating Starlight Bokeh Particles
-            const pCount = 220;
-            const pPositions = new Float32Array(pCount * 3);
-            for (let i = 0; i < pCount; i++) {
-              pPositions[i * 3] = (Math.random() - 0.5) * 34;
-              pPositions[i * 3 + 1] = (Math.random() - 0.35) * 16;
-              pPositions[i * 3 + 2] = (Math.random() - 0.5) * 24;
-            }
-            const pGeo = new THREE.BufferGeometry();
-            pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-            const pCanvas = document.createElement('canvas');
-            pCanvas.width = 64; pCanvas.height = 64;
-            const pCtx = pCanvas.getContext('2d');
-            const pg = pCtx.createRadialGradient(32, 32, 2, 32, 32, 32);
-            pg.addColorStop(0, 'rgba(255,255,255,1)');
-            pg.addColorStop(0.35, 'rgba(255,255,255,0.45)');
-            pg.addColorStop(1, 'rgba(255,255,255,0)');
-            pCtx.fillStyle = pg;
-            pCtx.fillRect(0, 0, 64, 64);
-            const particleMat = new THREE.PointsMaterial({
-              size: 0.36,
-              map: new THREE.CanvasTexture(pCanvas),
-              color: 0x5eead4,
-              transparent: true,
-              opacity: 0.65,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false
-            });
-            const particles = new THREE.Points(pGeo, particleMat);
-            scene.add(particles);
+            const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+            scene.add(quad);
 
             this.renderer = renderer;
             this.scene = scene;
             this.camera = camera;
-            this.waveMesh = waveMesh;
-            this.wireMesh = wireMesh;
-            this.baseZ = baseZ;
-            this.particles = particles;
-            this.keyLight = keyLight;
-            this.rimLight = rimLight;
-            this.wireMat = wireMat;
-            this.particleMat = particleMat;
-            const pal = this.getPaletteColors();
-            this.targetColorA = new THREE.Color(pal.a);
-            this.targetColorB = new THREE.Color(pal.b);
+            this.uniforms = uniforms;
             this.active = true;
 
             canvas.classList.remove('hidden');
 
             window.addEventListener('resize', () => {
-              if (!this.renderer || !this.camera) return;
-              this.camera.aspect = window.innerWidth / window.innerHeight;
-              this.camera.updateProjectionMatrix();
+              if (!this.renderer || !this.uniforms) return;
               this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+              this.uniforms.uRes.value.set(window.innerWidth, window.innerHeight);
             }, { passive: true });
 
             window.addEventListener('scroll', () => {
@@ -4921,10 +5020,8 @@
           const pal = this.getPaletteColors();
           this.targetColorA.setHex(pal.a);
           this.targetColorB.setHex(pal.b);
-          const isLight = (state.settings && state.settings.mode) === 'light';
-          if (this.scene && this.scene.fog) {
-            this.scene.fog.color.setHex(isLight ? 0xf8fafc : 0x07060d);
-          }
+          this.targetColorC.setHex(pal.c);
+          this.targetLight = (state.settings && state.settings.mode) === 'light' ? 1.0 : 0.0;
         },
 
         stop() {
@@ -4939,69 +5036,30 @@
               this.rafId = null;
               return;
             }
-            const t = clock.getElapsedTime();
+            const dt = Math.min(0.05, clock.getDelta());
+            const u = this.uniforms;
+            u.uTime.value += dt * (timerRunning ? 0.65 : 1.0);
 
-            // Smoothly morph 3D lighting to active theme / focus state
-            this.keyLight.color.lerp(this.targetColorA, 0.04);
-            this.rimLight.color.lerp(this.targetColorB, 0.04);
-            this.wireMat.color.lerp(this.targetColorA, 0.04);
-            this.particleMat.color.lerp(this.targetColorB, 0.04);
+            // Silky GPU uniform lerps for palette, light/dark mode, cursor wake, and tab atmosphere
+            u.uColorA.value.lerp(this.targetColorA, 0.06);
+            u.uColorB.value.lerp(this.targetColorB, 0.06);
+            u.uColorC.value.lerp(this.targetColorC, 0.06);
+            u.uLight.value += (this.targetLight - u.uLight.value) * 0.14;
 
-            // Glide cursor spotlight across the 3D terrain
-            if (this.cursorLight) {
-              const tx = this.mouseX * 14;
-              const tz = this.mouseY * 8;
-              this.cursorLight.position.x += (tx - this.cursorLight.position.x) * 0.08;
-              this.cursorLight.position.z += (tz - this.cursorLight.position.z) * 0.08;
-              this.cursorLight.color.lerp(this.targetColorA, 0.06);
+            u.uMouse.value.x += (this.targetMouseU - u.uMouse.value.x) * 0.08;
+            u.uMouse.value.y += (this.targetMouseV - u.uMouse.value.y) * 0.08;
+
+            const scrollNorm = Math.min(1.5, (this.scrollY || 0) / 1400);
+            u.uScroll.value += (scrollNorm - u.uScroll.value) * 0.08;
+
+            const targetTabShift = activeTab === 'maps' ? 1.0 : activeTab === 'week' ? 2.0 : activeTab === 'year' ? 3.0 : 0.0;
+            u.uTabShift.value += (targetTabShift - u.uTabShift.value) * 0.05;
+
+            if (this.clickAge < 4.5) {
+              this.clickAge += dt * 1.4;
+              u.uClickPos.value.set(this.clickU, this.clickV);
+              u.uClickAge.value = this.clickAge;
             }
-            if (this.shockTime >= 0 && this.shockTime < 3.0) this.shockTime += 0.022;
-
-            // Undulating 3D liquid terrain waves + interactive click ripple shockwave
-            const pos = this.waveMesh.geometry.attributes.position;
-            const speed = timerRunning ? 0.38 : 0.68;
-            const shockActive = this.shockTime >= 0 && this.shockTime < 2.8;
-            const shockRadius = this.shockTime * 11.5;
-            const shockAmp = shockActive ? Math.max(0, 1 - this.shockTime / 2.8) * 1.45 : 0;
-            for (let i = 0; i < pos.count; i++) {
-              const x = pos.getX(i);
-              const z = pos.getZ(i);
-              let y = this.baseZ[i]
-                + Math.sin(x * 0.24 + t * speed) * 0.78
-                + Math.cos(z * 0.28 + t * (speed * 0.85)) * 0.62
-                + Math.sin((x + z) * 0.14 - t * 0.42) * 0.38;
-              if (shockActive) {
-                const dist = Math.hypot(x - this.shockOriginX, z - this.shockOriginZ);
-                const ringDiff = dist - shockRadius;
-                if (Math.abs(ringDiff) < 4.5) {
-                  y += Math.cos(ringDiff * 0.9) * Math.exp(-ringDiff * ringDiff * 0.18) * shockAmp;
-                }
-              }
-              pos.setY(i, y);
-            }
-            pos.needsUpdate = true;
-            this.waveMesh.geometry.computeVertexNormals();
-
-            // Drift 3D depth particles
-            this.particles.rotation.y = t * 0.025;
-            this.particles.position.y = Math.sin(t * 0.3) * 0.4;
-
-            // Tab-Aware 3D Camera Choreography + Smooth Mouse & Scroll Parallax
-            const scrollFactor = Math.min(1, this.scrollY / 1400);
-            const tabCam = activeTab === 'maps'
-              ? { y: 6.4, z: 10.6, lookY: -2.2 }
-              : activeTab === 'week'
-                ? { y: 2.6, z: 13.8, lookY: -0.9 }
-                : activeTab === 'year'
-                  ? { y: 8.0, z: 9.8, lookY: -2.8 }
-                  : { y: 3.8, z: 12.5, lookY: -1.4 };
-            const targetCamX = this.mouseX * 1.25;
-            const targetCamY = tabCam.y - scrollFactor * 1.5 - this.mouseY * 0.65;
-            const targetCamZ = tabCam.z - scrollFactor * 2.4;
-            this.camera.position.x += (targetCamX - this.camera.position.x) * 0.045;
-            this.camera.position.y += (targetCamY - this.camera.position.y) * 0.045;
-            this.camera.position.z += (targetCamZ - this.camera.position.z) * 0.045;
-            this.camera.lookAt(0, tabCam.lookY - scrollFactor * 0.6, -2);
 
             this.renderer.render(this.scene, this.camera);
             this.rafId = requestAnimationFrame(tick);
