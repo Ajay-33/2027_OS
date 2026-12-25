@@ -39,16 +39,16 @@
       --shadow-card: 0 12px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     body[data-mode="light"] {
-      --bg-base: #f5f3ef;
-      --bg-elevated: rgba(255, 255, 255, 0.92);
+      --bg-base: #f4f5fa;
+      --bg-elevated: rgba(255, 255, 255, 0.86);
       --bg-row-solid: #ffffff;
-      --bg-surface: rgba(15, 23, 42, 0.045);
-      --bg-surface-hover: rgba(15, 23, 42, 0.085);
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --border-subtle: rgba(15, 23, 42, 0.09);
-      --border-strong: rgba(15, 23, 42, 0.18);
+      --bg-surface: rgba(15, 23, 42, 0.055);
+      --bg-surface-hover: rgba(15, 23, 42, 0.105);
+      --text-primary: #0b1120;
+      --text-secondary: #334155;
+      --text-muted: #526071;
+      --border-subtle: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.22);
       --ambient-a: rgba(255, 107, 74, 0.12);
       --ambient-b: rgba(139, 92, 246, 0.10);
       --ambient-c: rgba(20, 184, 166, 0.10);
@@ -596,6 +596,162 @@
       -webkit-backdrop-filter: blur(26px) saturate(190%);
       transition: background-color 0.2s ease, border-color 0.2s ease;
     }
+    /* === INSIGHTS DRAWER: SEAMLESS LIQUID-GLASS SHEET (MOBILE + DESKTOP) === */
+    .insights-backdrop {
+      background: transparent;
+    }
+    @media (min-width: 640px) {
+      .insights-backdrop {
+        background: rgba(6, 7, 16, 0.48);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      body[data-mode="light"] .insights-backdrop {
+        background: rgba(15, 23, 42, 0.22);
+      }
+    }
+    .insights-glass-panel {
+      background: linear-gradient(155deg, rgba(16, 17, 32, 0.52) 0%, rgba(9, 10, 20, 0.66) 100%);
+      backdrop-filter: blur(34px) saturate(195%);
+      -webkit-backdrop-filter: blur(34px) saturate(195%);
+      border-color: rgba(255, 255, 255, 0.12);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    body[data-mode="light"] .insights-glass-panel {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(246, 248, 253, 0.62) 100%);
+      backdrop-filter: blur(34px) saturate(190%);
+      -webkit-backdrop-filter: blur(34px) saturate(190%);
+      border-color: rgba(15, 23, 42, 0.11);
+    }
+    .insights-section-card {
+      background: linear-gradient(148deg, rgba(24, 25, 44, 0.56) 0%, rgba(12, 13, 25, 0.66) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    body[data-mode="light"] .insights-section-card {
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(15, 23, 42, 0.10);
+      box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .insights-subcard {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+    }
+    body[data-mode="light"] .insights-subcard {
+      background: rgba(15, 23, 42, 0.042);
+      border: 1px solid rgba(15, 23, 42, 0.085);
+    }
+
+    /* === FULL-APP HIGH-CONTRAST LIGHT MODE PALETTE (WCAG AA/AAA) === */
+    body[data-mode="light"] .text-teal-200,
+    body[data-mode="light"] .text-teal-300,
+    body[data-mode="light"] .text-teal-400 { color: #0f766e !important; }
+
+    body[data-mode="light"] .text-emerald-200,
+    body[data-mode="light"] .text-emerald-300,
+    body[data-mode="light"] .text-emerald-400 { color: #047857 !important; }
+
+    body[data-mode="light"] .text-orange-200,
+    body[data-mode="light"] .text-orange-300,
+    body[data-mode="light"] .text-orange-400 { color: #c2410c !important; }
+
+    body[data-mode="light"] .text-amber-200,
+    body[data-mode="light"] .text-amber-300,
+    body[data-mode="light"] .text-amber-400 { color: #b45309 !important; }
+
+    body[data-mode="light"] .text-indigo-200,
+    body[data-mode="light"] .text-indigo-300,
+    body[data-mode="light"] .text-indigo-400 { color: #4338ca !important; }
+
+    body[data-mode="light"] .text-violet-200,
+    body[data-mode="light"] .text-violet-300,
+    body[data-mode="light"] .text-violet-400,
+    body[data-mode="light"] .text-purple-200,
+    body[data-mode="light"] .text-purple-300,
+    body[data-mode="light"] .text-purple-400 { color: #6d28d9 !important; }
+
+    body[data-mode="light"] .text-sky-200,
+    body[data-mode="light"] .text-sky-300,
+    body[data-mode="light"] .text-sky-400,
+    body[data-mode="light"] .text-blue-200,
+    body[data-mode="light"] .text-blue-300,
+    body[data-mode="light"] .text-blue-400 { color: #0369a1 !important; }
+
+    body[data-mode="light"] .text-cyan-200,
+    body[data-mode="light"] .text-cyan-300,
+    body[data-mode="light"] .text-cyan-400 { color: #0e7490 !important; }
+
+    body[data-mode="light"] .text-pink-200,
+    body[data-mode="light"] .text-pink-300,
+    body[data-mode="light"] .text-pink-400,
+    body[data-mode="light"] .text-fuchsia-300,
+    body[data-mode="light"] .text-fuchsia-400 { color: #be185d !important; }
+
+    body[data-mode="light"] .text-rose-200,
+    body[data-mode="light"] .text-rose-300,
+    body[data-mode="light"] .text-rose-400,
+    body[data-mode="light"] .text-red-300,
+    body[data-mode="light"] .text-red-400 { color: #be123c !important; }
+
+    body[data-mode="light"] .text-slate-300 { color: #334155 !important; }
+    body[data-mode="light"] .text-slate-400 { color: #475569 !important; }
+
+    /* Keep white text crisp on gradient/solid accent buttons & active radial nodes */
+    body[data-mode="light"] .accent-btn,
+    body[data-mode="light"] .accent-btn * { color: #ffffff !important; }
+
+    /* Light-mode translucent pill & subtle card tint fixes */
+    body[data-mode="light"] .bg-white\/\[0\.04\],
+    body[data-mode="light"] .bg-white\/\[0\.03\],
+    body[data-mode="light"] .bg-white\/5 {
+      background-color: rgba(15, 23, 42, 0.045) !important;
+    }
+    body[data-mode="light"] .border-white\/10,
+    body[data-mode="light"] .border-white\/15,
+    body[data-mode="light"] .border-white\/\[0\.08\] {
+      border-color: rgba(15, 23, 42, 0.11) !important;
+    }
+    body[data-mode="light"] .bg-teal-500\/15,
+    body[data-mode="light"] .bg-teal-500\/20 {
+      background-color: rgba(13, 148, 136, 0.13) !important;
+      border-color: rgba(13, 148, 136, 0.34) !important;
+    }
+    body[data-mode="light"] .bg-emerald-500\/15,
+    body[data-mode="light"] .bg-emerald-500\/20 {
+      background-color: rgba(5, 150, 105, 0.13) !important;
+      border-color: rgba(5, 150, 105, 0.34) !important;
+    }
+    body[data-mode="light"] .bg-orange-500\/15,
+    body[data-mode="light"] .bg-orange-500\/20 {
+      background-color: rgba(234, 88, 12, 0.13) !important;
+      border-color: rgba(234, 88, 12, 0.34) !important;
+    }
+    body[data-mode="light"] .bg-indigo-500\/15,
+    body[data-mode="light"] .bg-indigo-500\/20,
+    body[data-mode="light"] .bg-violet-500\/15,
+    body[data-mode="light"] .bg-violet-500\/20 {
+      background-color: rgba(99, 102, 241, 0.12) !important;
+      border-color: rgba(99, 102, 241, 0.32) !important;
+    }
+    body[data-mode="light"] .bg-amber-500\/15,
+    body[data-mode="light"] .bg-amber-500\/20 {
+      background-color: rgba(217, 119, 6, 0.13) !important;
+      border-color: rgba(217, 119, 6, 0.34) !important;
+    }
+    body[data-mode="light"] .bg-rose-500\/15,
+    body[data-mode="light"] .bg-rose-500\/20 {
+      background-color: rgba(225, 29, 72, 0.12) !important;
+      border-color: rgba(225, 29, 72, 0.32) !important;
+    }
+    /* Soften dark modal backdrops in Light Mode */
+    body[data-mode="light"] #modalSettings,
+    body[data-mode="light"] #modalAddPillar,
+    body[data-mode="light"] #modalCmd,
+    body[data-mode="light"] #modalFitbit,
+    body[data-mode="light"] #modalAccount {
+      background-color: rgba(15, 23, 42, 0.28) !important;
+    }
+
     [data-mode="light"] .os-topbar {
       background: rgba(255, 255, 255, 0.68);
       border-bottom: 1px solid rgba(15, 23, 42, 0.08);
@@ -1775,9 +1931,9 @@
   <div id="toastStack"></div>
 
   <!-- ==================== DAILY BODY & LIFE INTELLIGENCE DRAWER ==================== -->
-  <div id="modalInsights" class="hidden fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-    <div class="w-full sm:max-w-md h-[100dvh] glass-card sm:border-l border-[var(--border-strong)] flex flex-col shadow-2xl">
-      <div class="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+  <div id="modalInsights" class="hidden fixed inset-0 z-50 flex justify-end insights-backdrop">
+    <div class="w-full sm:max-w-md h-[100dvh] insights-glass-panel sm:border-l flex flex-col shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center shadow-md shadow-teal-500/25 shrink-0"><svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
           <div class="min-w-0">
@@ -4588,7 +4744,7 @@
 
         const itemsHtml = intel.items.length
           ? intel.items.map(it => `
-              <div class="p-3 rounded-xl bg-white/[0.04] flex items-start justify-between gap-2.5">
+              <div class="p-3 rounded-xl insights-subcard flex items-start justify-between gap-2.5">
                 <div class="space-y-0.5">
                   <div class="font-semibold text-main text-xs">${it.title}</div>
                   <div class="text-[11px] text-sub leading-relaxed">${it.body}</div>
@@ -4602,7 +4758,7 @@
               ${intel.deltas.map(dl => {
                 const col = dl.tone === 'good' ? 'text-emerald-400' : dl.tone === 'warn' ? 'text-amber-400' : 'text-main';
                 return `
-                  <div class="p-2.5 rounded-xl bg-white/[0.04]">
+                  <div class="p-2.5 rounded-xl insights-subcard">
                     <div class="flex items-center justify-between">
                       <span class="text-[10px] uppercase tracking-wider text-mute font-semibold">${dl.label}</span>
                       <span class="text-xs font-bold tabular-nums ${col}">${dl.val}</span>
@@ -4615,18 +4771,18 @@
 
         const patternsHtml = intel.patterns.length
           ? intel.patterns.slice(0, 3).map(p => `
-              <div class="p-3 rounded-xl bg-white/[0.04] space-y-1">
+              <div class="p-3 rounded-xl insights-subcard space-y-1">
                 <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-teal-300">${p.tag}</span>
                 <p class="text-[11px] text-main leading-relaxed">${p.text}</p>
               </div>`).join('')
-          : `<div class="p-3 rounded-xl bg-white/[0.04] flex items-center justify-between gap-3">
+          : `<div class="p-3 rounded-xl insights-subcard flex items-center justify-between gap-3">
               <p class="text-[11px] text-sub leading-relaxed">Pull your last 45 days of Fitbit Air data to uncover your real Workout→Sleep boost, Bedtime lever, and cardio trends.</p>
               <button id="btnInlineHistorySync" class="shrink-0 px-3 py-2 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-300 text-[11px] font-semibold hover:bg-teal-500/30 tap-spring">Sync 45d</button>
             </div>`;
 
         box.innerHTML = `
           <!-- 1. Timely Human Narrative Takeaway -->
-          <div class="p-4 rounded-2xl border ${intel.cardAccent} space-y-2.5 mask-reveal-card">
+          <div class="p-4 rounded-2xl border insights-section-card ${intel.cardAccent} space-y-2.5 mask-reveal-card">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${intel.phaseTone}">${intel.phaseBadge}</span>
               ${intel.recovery > 0 && intel.phase !== 'LATE_NIGHT_PRE_SLEEP' ? `<span class="text-xs font-bold tabular-nums text-main">Readiness ${intel.recovery}/100</span>` : ''}
@@ -4636,13 +4792,13 @@
           </div>
 
           <!-- 2. Timely Moves OR Completed Day Highlights -->
-          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5 mask-reveal-card" style="animation-delay:0.05s">
+          <div class="p-3.5 rounded-2xl insights-section-card space-y-2.5 mask-reveal-card" style="animation-delay:0.05s">
             <div class="text-[11px] font-bold uppercase tracking-wider text-orange-400">${intel.focusTitle}</div>
             <div class="space-y-2">${itemsHtml}</div>
           </div>
 
           <!-- 3. Your Body vs. Your Personal Normal -->
-          <div class="p-3.5 rounded-2xl surface-pill space-y-2 mask-reveal-card" style="animation-delay:0.1s">
+          <div class="p-3.5 rounded-2xl insights-section-card space-y-2 mask-reveal-card" style="animation-delay:0.1s">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Vs. Your Personal Normal</span>
               ${intel.histCount > 0 ? `<span class="text-[10px] text-mute tabular-nums">${intel.histCount}-day baseline</span>` : ''}
@@ -4652,7 +4808,7 @@
           </div>
 
           <!-- 4. Personal Patterns Discovered From Your History -->
-          <div class="p-3.5 rounded-2xl surface-pill space-y-2.5 mask-reveal-card" style="animation-delay:0.15s">
+          <div class="p-3.5 rounded-2xl insights-section-card space-y-2.5 mask-reveal-card" style="animation-delay:0.15s">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold uppercase tracking-wider text-teal-400">Patterns From Your History</span>
               ${intel.histCount >= 7 ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 font-semibold">${intel.histCount}d analyzed</span>` : ''}
