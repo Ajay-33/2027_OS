@@ -13,6 +13,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <style>
     :root {
       --bg-base: #07060d;
@@ -545,6 +546,58 @@
       border-radius: 999px;
       background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
     }
+
+    /* === 3D VITALITY CORE & VOLUMETRIC GOD-RAY HERO AURA === */
+    .hero-god-rays {
+      position: absolute;
+      inset: -40% -20%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.42;
+      background:
+        conic-gradient(from 210deg at 78% 35%, transparent 0deg, rgba(20, 184, 166, 0.22) 22deg, transparent 52deg, rgba(168, 85, 247, 0.18) 88deg, transparent 130deg, rgba(255, 107, 74, 0.2) 175deg, transparent 225deg);
+      filter: blur(28px);
+      animation: godRayDrift 18s ease-in-out infinite alternate;
+      transition: opacity 0.6s ease;
+    }
+    [data-mode="light"] .hero-god-rays {
+      opacity: 0.22;
+    }
+    @keyframes godRayDrift {
+      0% { transform: rotate(-6deg) scale(1); }
+      100% { transform: rotate(8deg) scale(1.08); }
+    }
+    .vitality-core-box {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (min-width: 640px) {
+      .vitality-core-box {
+        width: 74px;
+        height: 74px;
+      }
+    }
+    .vitality-core-box:hover {
+      transform: scale(1.06);
+    }
+    .vitality-core-box:active {
+      transform: scale(0.95);
+    }
+    #vitalityCoreCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body data-theme="ember" data-mode="dark" class="selection:bg-orange-500/30">
@@ -624,8 +677,9 @@
     <!-- ==================== VIEW 1: 2027 DAILY DASHBOARD ==================== -->
     <section id="viewDashboard" class="view-enter space-y-4">
 
-      <!-- Hero Banner with Text Decode Greeting + Date Nav + Momentum Odometer Ring -->
-      <div class="glass-card rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+      <!-- Hero Banner with Volumetric God-Rays + Living 3D Vitality Core -->
+      <div id="heroBannerCard" class="glass-card rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+        <div id="heroGodRays" class="hero-god-rays"></div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
           <div class="space-y-2">
             <!-- 3. Text Decode Headline -->
@@ -656,10 +710,11 @@
               <span id="waterCountLabel" class="text-[11px] text-sub tabular-nums ml-0.5">0/8</span>
             </div>
 
-            <!-- Daily Momentum Ring + Odometer -->
-            <div class="flex items-center gap-3 surface-pill rounded-2xl px-3.5 py-2">
-              <div class="relative w-12 h-12 shrink-0">
-                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+            <!-- Living 3D Vitality & Momentum Core (Three.js WebGL + 2D Fallback) -->
+            <div id="btnVitalityCorePill" title="Living 3D Vitality Core — reacts to your Readiness, Strain & Momentum · Tap for Insights" class="flex items-center gap-3 surface-pill rounded-2xl px-3.5 py-1.5 cursor-pointer tap-spring">
+              <div id="vitalityCoreWrap" class="vitality-core-box shrink-0">
+                <canvas id="vitalityCoreCanvas"></canvas>
+                <svg id="momentumSvgFallback" class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
                   <circle cx="24" cy="24" r="19" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="4.5" />
                   <circle id="momentumRingCircle" cx="24" cy="24" r="19" fill="none" stroke="url(#momGrad)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="119.38" style="transition: stroke-dashoffset 0.5s cubic-bezier(0.22,1,0.36,1);" />
                   <defs>
@@ -670,11 +725,15 @@
                     </linearGradient>
                   </defs>
                 </svg>
-                <span id="momentumPctText" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-main tabular-nums">0%</span>
+                <span id="momentumPctText" class="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] tabular-nums pointer-events-none">0%</span>
               </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-mute font-bold">Momentum</div>
+              <div class="pr-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] uppercase tracking-wider text-mute font-bold">Vitality Core</span>
+                  <span id="coreModeDot" class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span>
+                </div>
                 <div id="momentumStatusText" class="text-xs font-semibold text-orange-400">Ready to start</div>
+                <div id="coreBiometricSub" class="text-[10px] text-mute tabular-nums">3D Shader · Tap for Brief</div>
               </div>
             </div>
           </div>
@@ -1395,6 +1454,13 @@
           <label for="settingOwnerName" class="block text-xs font-semibold text-sub mb-1">Your Name (Focus Map Center)</label>
           <input id="settingOwnerName" type="text" maxlength="24" class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main focus:outline-none focus:border-orange-400" />
         </div>
+        <label class="flex items-center justify-between gap-3 p-3 rounded-2xl surface-pill cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-main">3D Vitality Core &amp; Shader FX</div>
+            <div class="text-[10px] text-sub">Clearcoat WebGL orb + volumetric god-rays (auto-pauses off-screen)</div>
+          </div>
+          <input id="settingEnable3d" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
+        </label>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div>
             <label for="settingSleepGoal" class="block text-xs text-sub mb-1">Sleep (h)</label>
@@ -2103,6 +2169,7 @@
           pauseIco.classList.toggle('is-hidden-icon', !timerRunning);
         }
         updateFocusStage();
+        if (typeof vitalityCore !== 'undefined') vitalityCore.syncFromBiometrics();
       }
       function startTimer() {
         if (timerInterval) clearInterval(timerInterval);
@@ -2313,6 +2380,7 @@
           const quickIntel = computePersonalIntelligence(selectedDate);
           insightEl.textContent = quickIntel.stripSummary;
         }
+        if (typeof vitalityCore !== 'undefined') vitalityCore.syncFromBiometrics();
 
         // Focus sessions
         document.getElementById('focusSessionsBadge').textContent = `${dayData.focusSessions} ${dayData.focusSessions === 1 ? 'session' : 'sessions'}`;
@@ -2905,6 +2973,8 @@
         resetConfirmPending = false;
         document.getElementById('btnResetAll').textContent = 'Reset All Data';
         document.getElementById('settingOwnerName').value = state.settings.ownerName || 'Ajay';
+        const chk3d = document.getElementById('settingEnable3d');
+        if (chk3d) chk3d.checked = state.settings.enable3d !== false;
         document.getElementById('settingSleepGoal').value = state.settings.sleepGoal || 8;
         document.getElementById('settingMoveGoal').value = state.settings.moveGoal || 30;
         document.getElementById('settingReadGoal').value = state.settings.readGoal || 20;
@@ -3519,11 +3589,13 @@
       });
       document.getElementById('btnSaveSettings').addEventListener('click', () => {
         state.settings.ownerName = document.getElementById('settingOwnerName').value.trim() || 'Ajay';
+        const chk3dSave = document.getElementById('settingEnable3d');
+        if (chk3dSave) state.settings.enable3d = chk3dSave.checked;
         state.settings.sleepGoal = Math.max(4, Math.min(12, parseFloat(document.getElementById('settingSleepGoal').value) || 8));
         state.settings.moveGoal = Math.max(5, Math.min(240, parseInt(document.getElementById('settingMoveGoal').value, 10) || 30));
         state.settings.readGoal = Math.max(1, Math.min(200, parseInt(document.getElementById('settingReadGoal').value, 10) || 20));
         state.settings.stepsGoal = Math.max(1000, Math.min(50000, parseInt(document.getElementById('settingStepsGoal').value, 10) || 10000));
-        saveState(); document.getElementById('modalSettings').classList.add('hidden');
+        saveState(); vitalityCore.init(); document.getElementById('modalSettings').classList.add('hidden');
         renderAll(); showToast('Preferences Saved');
       });
       document.getElementById('btnExportJson').addEventListener('click', () => {
@@ -4292,6 +4364,320 @@
         document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) e.target.classList.add('hidden'); });
       });
 
+
+      // ==================== THREE.JS LIVING 3D VITALITY CORE (Clearcoat Flake + Reflections + Ripple + God-Rays) ====================
+      const vitalityCore = {
+        active: false,
+        renderer: null,
+        scene: null,
+        camera: null,
+        orb: null,
+        ring: null,
+        halo: null,
+        basePositions: null,
+        material: null,
+        ringMat: null,
+        rafId: null,
+        visible: true,
+        targetRotX: 0,
+        targetRotY: 0,
+        rippleImpulse: 0,
+        targetColor: null,
+        targetEmissive: null,
+        breathSpeed: 1.2,
+        ringSpeed: 0.45,
+
+        createFlakeNormalTexture() {
+          const size = 128;
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+          const img = ctx.createImageData(size, size);
+          for (let i = 0; i < img.data.length; i += 4) {
+            img.data[i] = 128 + Math.floor((Math.random() - 0.5) * 44);
+            img.data[i + 1] = 128 + Math.floor((Math.random() - 0.5) * 44);
+            img.data[i + 2] = 238 + Math.floor(Math.random() * 17);
+            img.data[i + 3] = 255;
+          }
+          ctx.putImageData(img, 0, 0);
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(3, 3);
+          return tex;
+        },
+
+        createGlowTexture() {
+          const size = 128;
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+          const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
+          g.addColorStop(0, 'rgba(255,255,255,0.65)');
+          g.addColorStop(0.35, 'rgba(45,212,191,0.32)');
+          g.addColorStop(0.7, 'rgba(139,92,246,0.12)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, size, size);
+          return new THREE.CanvasTexture(c);
+        },
+
+        buildStudioEnv(renderer) {
+          const envScene = new THREE.Scene();
+          envScene.background = new THREE.Color(0x0b1020);
+          const panelGeo = new THREE.PlaneGeometry(6, 6);
+          const panels = [
+            { pos: [0, 5, 2], rot: [Math.PI / 2, 0, 0], col: 0xffffff },
+            { pos: [-5, 2, 3], rot: [0, Math.PI / 2, 0], col: 0x38bdf8 },
+            { pos: [5, -1, 3], rot: [0, -Math.PI / 2, 0], col: 0xf472b6 },
+            { pos: [0, -5, 2], rot: [-Math.PI / 2, 0, 0], col: 0x14b8a6 }
+          ];
+          for (const p of panels) {
+            const m = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: p.col, side: THREE.DoubleSide }));
+            m.position.set(...p.pos);
+            m.rotation.set(...p.rot);
+            envScene.add(m);
+          }
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          const rt = pmrem.fromScene(envScene, 0.04);
+          pmrem.dispose();
+          return rt.texture;
+        },
+
+        init() {
+          const canvas = document.getElementById('vitalityCoreCanvas');
+          const wrap = document.getElementById('vitalityCoreWrap');
+          const fallback = document.getElementById('momentumSvgFallback');
+          const rays = document.getElementById('heroGodRays');
+          const enabled = state.settings.enable3d !== false;
+
+          if (!enabled) {
+            if (canvas) canvas.classList.add('hidden');
+            if (fallback) fallback.classList.remove('opacity-0');
+            if (rays) rays.classList.add('hidden');
+            this.stop();
+            return;
+          }
+          if (rays) rays.classList.remove('hidden');
+          if (!canvas || !wrap || typeof THREE === 'undefined') return;
+          if (this.active) {
+            canvas.classList.remove('hidden');
+            if (fallback) fallback.classList.add('opacity-0');
+            this.startLoop();
+            return;
+          }
+
+          try {
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+            const rect = wrap.getBoundingClientRect();
+            const sz = Math.max(68, Math.round(rect.width || 72));
+            renderer.setSize(sz, sz, false);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.25;
+
+            const scene = new THREE.Scene();
+            const envTex = this.buildStudioEnv(renderer);
+            scene.environment = envTex;
+
+            const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 20);
+            camera.position.set(0, 0, 4.1);
+
+            // Key + Rim lighting for crisp clearcoat highlights
+            const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+            keyLight.position.set(3, 4, 5);
+            scene.add(keyLight);
+            const rimLight = new THREE.PointLight(0x2dd4bf, 3.0, 12);
+            rimLight.position.set(-3, -2, 3);
+            scene.add(rimLight);
+
+            // Clearcoat Metallic Flake Biometric Orb
+            const geo = new THREE.IcosahedronGeometry(1.02, 16);
+            this.basePositions = new Float32Array(geo.attributes.position.array);
+            const flakeNormal = this.createFlakeNormalTexture();
+            const material = new THREE.MeshPhysicalMaterial({
+              color: new THREE.Color(0x14b8a6),
+              emissive: new THREE.Color(0x0d4f4f),
+              emissiveIntensity: 0.48,
+              metalness: 0.35,
+              roughness: 0.14,
+              clearcoat: 1.0,
+              clearcoatRoughness: 0.06,
+              normalMap: flakeNormal,
+              normalScale: new THREE.Vector2(0.18, 0.18),
+              envMapIntensity: 1.5
+            });
+            const orb = new THREE.Mesh(geo, material);
+            scene.add(orb);
+
+            // Luminous Orbital Momentum Ring
+            const ringGeo = new THREE.TorusGeometry(1.42, 0.032, 12, 64);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.78 });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI * 0.36;
+            ring.rotation.y = Math.PI * 0.12;
+            scene.add(ring);
+
+            // Volumetric Halo Sprite
+            const haloMat = new THREE.SpriteMaterial({ map: this.createGlowTexture(), transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+            const halo = new THREE.Sprite(haloMat);
+            halo.scale.set(3.4, 3.4, 1);
+            halo.position.z = -0.8;
+            scene.add(halo);
+
+            this.renderer = renderer;
+            this.scene = scene;
+            this.camera = camera;
+            this.orb = orb;
+            this.ring = ring;
+            this.halo = halo;
+            this.material = material;
+            this.ringMat = ringMat;
+            this.targetColor = new THREE.Color(0x14b8a6);
+            this.targetEmissive = new THREE.Color(0x0d4f4f);
+            this.active = true;
+
+            canvas.classList.remove('hidden');
+            if (fallback) fallback.classList.add('opacity-0');
+
+            // Parallax reaction to cursor / touch on hero banner
+            const hero = document.getElementById('heroBannerCard');
+            if (hero) {
+              hero.addEventListener('pointermove', (e) => {
+                const r = hero.getBoundingClientRect();
+                const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+                const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+                this.targetRotY = nx * 0.65;
+                this.targetRotX = ny * 0.45;
+              }, { passive: true });
+              hero.addEventListener('pointerleave', () => { this.targetRotX = 0; this.targetRotY = 0; });
+            }
+
+            // Pause WebGL automatically when scrolled off-screen or tab hidden
+            if ('IntersectionObserver' in window) {
+              const io = new IntersectionObserver((entries) => {
+                this.visible = entries[0]?.isIntersecting !== false;
+                if (this.visible && state.settings.enable3d !== false) this.startLoop();
+              }, { threshold: 0.05 });
+              io.observe(wrap);
+            }
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible' && this.visible && state.settings.enable3d !== false) this.startLoop();
+            });
+
+            this.syncFromBiometrics();
+            this.startLoop();
+          } catch (e) {
+            if (fallback) fallback.classList.remove('opacity-0');
+          }
+        },
+
+        pulseRipple() {
+          this.rippleImpulse = 1.0;
+        },
+
+        syncFromBiometrics() {
+          if (!this.active || !this.targetColor) return;
+          const intel = typeof computePersonalIntelligence === 'function' ? computePersonalIntelligence(selectedDate) : null;
+          const rec = intel ? intel.recovery : 0;
+          const strain = intel ? intel.strain : 0;
+          const subEl = document.getElementById('coreBiometricSub');
+
+          if (timerRunning) {
+            this.targetColor.setHex(0xc084fc);
+            this.targetEmissive.setHex(0x6b21a8);
+            this.ringMat.color.setHex(0xf472b6);
+            this.breathSpeed = 0.62; // calm 4-6 focus breathing cadence
+            this.ringSpeed = 0.35;
+            if (subEl) subEl.textContent = 'Focus Sanctuary · Breathing';
+          } else if (rec >= 80) {
+            this.targetColor.setHex(0x10b981);
+            this.targetEmissive.setHex(0x065f46);
+            this.ringMat.color.setHex(0x5eead4);
+            this.breathSpeed = 1.1;
+            this.ringSpeed = 0.4 + strain * 0.04;
+            if (subEl) subEl.textContent = `Readiness ${rec} · Green Light`;
+          } else if (rec >= 60) {
+            this.targetColor.setHex(0xf97316);
+            this.targetEmissive.setHex(0x7c2d12);
+            this.ringMat.color.setHex(0xfdba74);
+            this.breathSpeed = 1.25;
+            this.ringSpeed = 0.4 + strain * 0.04;
+            if (subEl) subEl.textContent = `Readiness ${rec} · Steady`;
+          } else if (rec > 0) {
+            this.targetColor.setHex(0x6366f1);
+            this.targetEmissive.setHex(0x312e81);
+            this.ringMat.color.setHex(0xa5b4fc);
+            this.breathSpeed = 0.85;
+            this.ringSpeed = 0.25;
+            if (subEl) subEl.textContent = `Readiness ${rec} · Recover`;
+          } else {
+            this.targetColor.setHex(0x14b8a6);
+            this.targetEmissive.setHex(0x115e59);
+            this.ringMat.color.setHex(0x67e8f9);
+            this.breathSpeed = 1.05;
+            this.ringSpeed = 0.35;
+            if (subEl) subEl.textContent = '3D Core · Tap for Brief';
+          }
+        },
+
+        stop() {
+          if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+        },
+
+        startLoop() {
+          if (this.rafId || !this.active) return;
+          const clock = new THREE.Clock();
+          const tick = () => {
+            if (!this.visible || document.visibilityState !== 'visible' || state.settings.enable3d === false) {
+              this.rafId = null;
+              return;
+            }
+            const dt = Math.min(0.05, clock.getDelta());
+            const t = clock.elapsedTime;
+
+            // Smooth color morph
+            this.material.color.lerp(this.targetColor, 0.05);
+            this.material.emissive.lerp(this.targetEmissive, 0.05);
+
+            // Live organic ripple + shockwave vertex displacement
+            const pos = this.orb.geometry.attributes.position;
+            const base = this.basePositions;
+            const imp = this.rippleImpulse;
+            this.rippleImpulse = Math.max(0, this.rippleImpulse - dt * 1.9);
+
+            for (let i = 0; i < pos.count; i++) {
+              const bx = base[i * 3];
+              const by = base[i * 3 + 1];
+              const bz = base[i * 3 + 2];
+              const wave = Math.sin(bx * 3.1 + t * this.breathSpeed) * Math.cos(by * 2.8 + t * (this.breathSpeed * 0.85)) * 0.055;
+              const shock = imp > 0.01 ? Math.sin(by * 8.0 - t * 14.0) * imp * 0.14 : 0;
+              const scale = 1 + wave + shock;
+              pos.setXYZ(i, bx * scale, by * scale, bz * scale);
+            }
+            pos.needsUpdate = true;
+            this.orb.geometry.computeVertexNormals();
+
+            // Smooth pointer parallax + ambient spin
+            this.orb.rotation.y += dt * 0.35 + (this.targetRotY - this.orb.rotation.y) * 0.05;
+            this.orb.rotation.x += (this.targetRotX - this.orb.rotation.x) * 0.06;
+            this.ring.rotation.z += dt * this.ringSpeed;
+            this.ring.rotation.x = Math.PI * 0.36 + Math.sin(t * 0.7) * 0.14;
+            const pulse = 1 + Math.sin(t * this.breathSpeed) * 0.06 + imp * 0.18;
+            this.halo.scale.set(3.3 * pulse, 3.3 * pulse, 1);
+
+            this.renderer.render(this.scene, this.camera);
+            this.rafId = requestAnimationFrame(tick);
+          };
+          this.rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      document.getElementById('btnVitalityCorePill')?.addEventListener('click', () => {
+        vitalityCore.pulseRipple();
+        setTimeout(() => openInsightsDrawer(), 140);
+      });
+
       async function initCloudSession() {
         try {
           const meRes = await fetch('/api/me');
@@ -4383,6 +4769,7 @@
       // Boot + Initial Text Decode + Cloud Session Hydrate
       renderAll();
       decodeText(document.getElementById('decodedHeadline'), `READY FOR 2027, ${(state.settings.ownerName || 'AJAY').toUpperCase()}.`);
+      vitalityCore.init();
       initCloudSession();
     })();
   </script>
