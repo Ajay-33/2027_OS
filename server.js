@@ -6,12 +6,38 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER_EXTERNAL_URL);
-const BASE_URL = (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
-const DATA_DIR = path.join(__dirname, 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const IS_PROD = process.env.NODE_ENV === 'production' || IS_VERCEL || Boolean(process.env.RENDER_EXTERNAL_URL);
+const DEFAULT_BASE_URL = (
+  process.env.BASE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
+  process.env.RENDER_EXTERNAL_URL ||
+  `http://localhost:${PORT}`
+).replace(/\/$/, '');
+const DATA_DIR = IS_VERCEL ? path.join('/tmp', 'data') : path.join(__dirname, 'data');
 
 if (IS_PROD) app.set('trust proxy', 1);
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+
+function ensureDataDir() {
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  } catch (err) {
+    console.warn('[Storage] Could not create local data directory:', err.message);
+  }
+}
+
+function getBaseUrl(req) {
+  if (process.env.BASE_URL) return process.env.BASE_URL.replace(/\/$/, '');
+  if (req && req.headers && req.headers.host) {
+    const proto = String(req.headers['x-forwarded-proto'] || (IS_PROD ? 'https' : 'http')).split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host).split(',')[0].trim();
+    return `${proto}://${host}`.replace(/\/$/, '');
+  }
+  return DEFAULT_BASE_URL;
+}
+
+ensureDataDir();
 
 // Google Sign-In + Google Health API v4 read-only scopes (covers Fitbit Air + Pixel Watch + Google Health)
 const GOOGLE_SCOPES = [
@@ -36,7 +62,10 @@ async function initDatabase() {
   const needsSsl = !process.env.DATABASE_URL.includes('localhost') && !process.env.DATABASE_URL.includes('127.0.0.1');
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: needsSsl ? { rejectUnauthorized: false } : false
+    ssl: needsSsl ? { rejectUnauthorized: false } : false,
+    connectionTimeoutMillis: 5000,
+    idleTimeoutMillis: 10000,
+    max: IS_VERCEL ? 3 : 10
   });
   await pool.query(`
     CREATE TABLE IF NOT EXISTS planner_users (
@@ -104,6 +133,7 @@ async function dbUpsertUserTokens({ email, name, picture, accessToken, refreshTo
     return;
   }
   const existing = (await dbGetUser(email)) || { email };
+  ensureDataDir();
   fs.writeFileSync(
     localFile(email, '.meta'),
     JSON.stringify({
@@ -129,6 +159,7 @@ async function dbSaveState(email, stateObj) {
     );
     return now;
   }
+  ensureDataDir();
   fs.writeFileSync(localFile(email), JSON.stringify({ state: stateObj, updatedAt: now }, null, 2));
   return now;
 }
@@ -193,8 +224,10 @@ function parseCivilDate(dateStr) {
   };
 }
 
-// ---- Boot Server after DB Init ----
-async function start() {
+// ---- Initialize App Once (Supports Local Server & Vercel Serverless) ----
+let initPromise = null;
+
+async function configureApp() {
   try {
     await initDatabase();
   } catch (err) {
@@ -216,7 +249,7 @@ async function start() {
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: IS_PROD && BASE_URL.startsWith('https://'),
+      secure: IS_VERCEL || (IS_PROD && DEFAULT_BASE_URL.startsWith('https://')),
       maxAge: 1000 * 60 * 60 * 24 * 30 // 30-day seamless session across mobile & laptop
     }
   }));
@@ -224,7 +257,7 @@ async function start() {
   app.use(express.static(path.join(__dirname, 'public')));
 
   app.get('/health', (req, res) => {
-    res.json({ ok: true, storage: pgReady ? 'postgres' : 'local', baseUrl: BASE_URL });
+    res.json({ ok: true, storage: pgReady ? 'postgres' : 'local', baseUrl: getBaseUrl(req), runtime: IS_VERCEL ? 'vercel' : 'node' });
   });
 
   // ---- Unified Google Sign-In + Google Health API v4 OAuth ----
@@ -232,9 +265,10 @@ async function start() {
     if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
       return res.status(500).send('Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in environment variables.');
     }
+    const baseUrl = getBaseUrl(req);
     const params = new URLSearchParams({
       client_id: process.env.GOOGLE_CLIENT_ID,
-      redirect_uri: `${BASE_URL}/auth/google/callback`,
+      redirect_uri: `${baseUrl}/auth/google/callback`,
       response_type: 'code',
       scope: GOOGLE_SCOPES,
       access_type: 'offline',
@@ -249,6 +283,7 @@ async function start() {
 
   app.get('/auth/google/callback', async (req, res) => {
     try {
+      const baseUrl = getBaseUrl(req);
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -256,7 +291,7 @@ async function start() {
           code: req.query.code || '',
           client_id: process.env.GOOGLE_CLIENT_ID || '',
           client_secret: process.env.GOOGLE_CLIENT_SECRET || '',
-          redirect_uri: `${BASE_URL}/auth/google/callback`,
+          redirect_uri: `${baseUrl}/auth/google/callback`,
           grant_type: 'authorization_code'
         })
       });
@@ -862,7 +897,7 @@ async function start() {
       user,
       fitbitConnected,
       storage: pgReady ? 'postgres' : 'local',
-      baseUrl: BASE_URL
+      baseUrl: getBaseUrl(req)
     });
   });
 
@@ -887,9 +922,22 @@ async function start() {
     });
   });
 
-  app.listen(PORT, () => {
-    console.log(`Ajay's 2027 OS Cloud running on ${BASE_URL} (storage: ${pgReady ? 'PostgreSQL' : 'local JSON'})`);
+  return app;
+}
+
+function getApp() {
+  if (!initPromise) {
+    initPromise = configureApp();
+  }
+  return initPromise;
+}
+
+if (require.main === module) {
+  getApp().then((configuredApp) => {
+    configuredApp.listen(PORT, '0.0.0.0', () => {
+      console.log(`Ajay's 2027 OS Cloud running on ${DEFAULT_BASE_URL} (storage: ${pgReady ? 'PostgreSQL' : 'local JSON'})`);
+    });
   });
 }
 
-start();
+module.exports = { app, getApp };
