@@ -984,6 +984,11 @@
 
   <!-- Main Container -->
   <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 mobile-safe-main">
+    <!-- Mobile Pull-to-Refresh Sync Pill -->
+    <div id="pullSyncPill" class="md:hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 -translate-y-4 transition-all duration-200 px-3.5 py-1.5 rounded-full surface-pill text-xs font-medium text-main flex items-center gap-2 shadow-lg">
+      <svg class="w-3.5 h-3.5 text-[var(--accent-1)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 01-13.66 5.66L4 15.5M4 12a8 8 0 0113.66-5.66L20 8.5"/></svg>
+      <span id="pullSyncText">Pull to sync</span>
+    </div>
 
     <!-- ==================== VIEW 1: TODAY ==================== -->
     <section id="viewDashboard" class="view-enter space-y-5 density-space">
@@ -1055,6 +1060,9 @@
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
       </div>
+
+      <!-- Pinned 2027 Goal Spotlight (shown only when a milestone is pinned from Goals) -->
+      <div id="pinnedGoalSpotlight" class="hidden surface-pill rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3"></div>
 
       <!-- FITBIT AIR VITALS MATRIX (Single-level hairline grid + real 7-day SVG sparklines) -->
       <div class="glass-card p-5 sm:p-6">
@@ -1252,8 +1260,14 @@
                   <button data-timer-preset="50" class="timer-preset-btn text-xs font-mono px-2.5 py-1 rounded-lg surface-pill text-sub hover:text-main tap-spring">50m</button>
                   <button data-timer-preset="90" class="timer-preset-btn text-xs font-mono px-2.5 py-1 rounded-lg surface-pill text-sub hover:text-main tap-spring">90m</button>
                 </div>
-                <button id="btnFocusStageToggle" title="Dim surrounding cards during focus" class="text-xs font-medium px-2.5 py-1 rounded-lg surface-pill text-sub hover:text-main tap-spring">Stage</button>
+                <div class="flex items-center gap-1.5">
+                  <button id="btnOpenZenFocus" type="button" title="Open full-screen Zen Focus overlay" class="text-xs font-medium px-2.5 py-1 rounded-lg surface-pill text-main tap-spring">Zen</button>
+                  <button id="btnFocusStageToggle" title="Dim surrounding cards during focus" class="text-xs font-medium px-2.5 py-1 rounded-lg surface-pill text-sub hover:text-main tap-spring">Stage</button>
+                </div>
               </div>
+              <select id="timerPinnedTaskSelect" aria-label="Pin a priority to this sprint" class="w-full surface-pill rounded-xl px-3 py-1.5 text-xs text-sub bg-[var(--bg-surface)] focus:outline-none focus:border-[var(--accent-1)]">
+                <option value="">Link a priority to this sprint (optional)</option>
+              </select>
 
               <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3.5">
@@ -1411,6 +1425,7 @@
                 <div class="mt-3 h-1.5 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden">
                   <div id="moveBar" class="h-full rounded-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
                 </div>
+                <div id="workoutHrZoneBar" class="hidden mt-2.5 space-y-1"></div>
                 <div id="fitbitWorkoutsStrip" class="hidden flex-wrap items-center gap-1.5 mt-2.5"></div>
                 <div id="moveTypeTags" class="flex flex-wrap items-center gap-1 mt-2.5"></div>
               </div>
@@ -1603,14 +1618,20 @@
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-main">Weekly Review</h1>
           <p class="text-sm text-sub mt-0.5">Select any day card to jump straight into its log.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btnPrevWeek" class="surface-pill w-8 h-8 rounded-xl flex items-center justify-center text-sub hover:text-main" aria-label="Previous week">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnOpenWeeklyWrap" type="button" class="surface-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-main inline-flex items-center gap-1.5 tap-spring">
+            <svg class="w-3.5 h-3.5 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 14.5l2.5-3 2.5 2.5 3-4"/></svg>
+            <span>Weekly Wrap</span>
           </button>
-          <span id="weekRangeLabel" class="text-sm font-mono font-medium text-main tabular-nums px-2"></span>
-          <button id="btnNextWeek" class="surface-pill w-8 h-8 rounded-xl flex items-center justify-center text-sub hover:text-main" aria-label="Next week">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="btnPrevWeek" class="surface-pill w-8 h-8 rounded-xl flex items-center justify-center text-sub hover:text-main" aria-label="Previous week">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <span id="weekRangeLabel" class="text-sm font-mono font-medium text-main tabular-nums px-1.5"></span>
+            <button id="btnNextWeek" class="surface-pill w-8 h-8 rounded-xl flex items-center justify-center text-sub hover:text-main" aria-label="Next week">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1630,10 +1651,24 @@
 
       <div class="glass-card rounded-2xl p-5 space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-main">Weekly Reflection &amp; Next Week Focus</span>
+          <span class="text-xs font-semibold text-main">Guided Weekly Reflection</span>
           <span id="weekNoteSavedHint" class="text-xs font-medium text-emerald-500 opacity-0 transition-opacity">Saved</span>
         </div>
-        <textarea id="inputWeekReflection" rows="3" placeholder="What went well this week? What needs adjusting next week?" class="w-full surface-pill rounded-xl p-3.5 text-sm text-main placeholder-[var(--text-mute)] focus:outline-none focus:border-[var(--accent-1)] resize-none"></textarea>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label for="inputWeekWin" class="text-[11px] font-semibold text-emerald-400">Biggest Win</label>
+            <textarea id="inputWeekWin" rows="2" placeholder="What went really well?" class="w-full surface-pill rounded-xl p-3 text-xs sm:text-sm text-main placeholder-[var(--text-mute)] focus:outline-none focus:border-[var(--accent-1)] resize-none"></textarea>
+          </div>
+          <div class="space-y-1">
+            <label for="inputWeekFriction" class="text-[11px] font-semibold text-amber-400">Friction</label>
+            <textarea id="inputWeekFriction" rows="2" placeholder="What slowed you down?" class="w-full surface-pill rounded-xl p-3 text-xs sm:text-sm text-main placeholder-[var(--text-mute)] focus:outline-none focus:border-[var(--accent-1)] resize-none"></textarea>
+          </div>
+          <div class="space-y-1">
+            <label for="inputWeekNext" class="text-[11px] font-semibold accent-text">One Shift Next Week</label>
+            <textarea id="inputWeekNext" rows="2" placeholder="One concrete adjustment..." class="w-full surface-pill rounded-xl p-3 text-xs sm:text-sm text-main placeholder-[var(--text-mute)] focus:outline-none focus:border-[var(--accent-1)] resize-none"></textarea>
+          </div>
+        </div>
+        <textarea id="inputWeekReflection" class="hidden" aria-hidden="true"></textarea>
       </div>
     </section>
 
@@ -2154,6 +2189,26 @@
     </div>
   </div>
 
+  <!-- ==================== FULL-SCREEN ZEN FOCUS OVERLAY ==================== -->
+  <div id="zenFocusOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center" style="background:radial-gradient(60% 55% at 50% 45%, color-mix(in srgb, var(--accent-1) 18%, transparent), rgba(7,7,9,0.96) 72%); backdrop-filter:blur(26px); -webkit-backdrop-filter:blur(26px);">
+    <button id="btnCloseZenFocus" type="button" class="absolute top-6 right-6 surface-pill px-3.5 py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">Exit Zen</button>
+    <div id="zenTaskEyebrow" class="text-xs font-mono uppercase tracking-[0.18em] text-sub mb-6">Deep Work Sprint</div>
+    <div class="relative w-60 h-60 sm:w-72 sm:h-72 flex items-center justify-center">
+      <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="98" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="5" />
+        <circle id="zenRingCircle" cx="110" cy="110" r="98" fill="none" stroke="var(--accent-1)" stroke-width="5" stroke-linecap="round" stroke-dasharray="615.75" stroke-dashoffset="0" style="transition:stroke-dashoffset 0.6s linear;" />
+      </svg>
+      <div class="space-y-1.5">
+        <div id="zenTimerText" class="text-6xl sm:text-7xl font-mono font-bold text-white tabular-nums tracking-tight">25:00</div>
+        <div id="zenStatusText" class="text-xs text-white/60">Stay with one thing</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 mt-10">
+      <button id="btnZenToggle" type="button" class="px-6 py-3 rounded-2xl accent-btn text-sm font-semibold tap-spring">Start</button>
+      <button id="btnZenSound" type="button" class="px-4 py-3 rounded-2xl surface-pill text-xs font-semibold text-white/85 tap-spring">Brown Noise</button>
+    </div>
+  </div>
+
   <!-- TOAST STACK CONTAINER -->
   <div id="toastStack"></div>
 
@@ -2660,6 +2715,16 @@
           pauseIco.classList.toggle('is-visible-icon', timerRunning);
           pauseIco.classList.toggle('is-hidden-icon', !timerRunning);
         }
+        const zText = document.getElementById('zenTimerText');
+        const zRing = document.getElementById('zenRingCircle');
+        const zBtn = document.getElementById('btnZenToggle');
+        const zStat = document.getElementById('zenStatusText');
+        const zEye = document.getElementById('zenTaskEyebrow');
+        if (zText) zText.textContent = t;
+        if (zRing) zRing.style.strokeDashoffset = String(615.75 * (1 - (timerTotalSec > 0 ? timerRemainSec / timerTotalSec : 0)));
+        if (zBtn) zBtn.textContent = timerRunning ? 'Pause' : (timerRemainSec < timerTotalSec ? 'Resume' : 'Start');
+        if (zStat) zStat.textContent = timerRunning ? 'Locked in — breathe steady' : 'Ready when you are';
+        if (zEye) zEye.textContent = (document.getElementById('timerPinnedTaskSelect')?.selectedOptions?.[0]?.value ? document.getElementById('timerPinnedTaskSelect').selectedOptions[0].textContent : 'Deep Work Sprint');
         updateFocusStage();
         if (typeof vitalityCore !== 'undefined') vitalityCore.syncFromBiometrics();
       }
@@ -3035,7 +3100,28 @@
           }
         }
 
-        // Logged Fitbit Workouts
+        // Logged Fitbit Workouts + HR Zone Ratio Bar
+        const wkZoneBar = document.getElementById('workoutHrZoneBar');
+        if (wkZoneBar) {
+          const z = fb.hrZoneMin || {};
+          const zSum = (z.light || 0) + (z.fatBurn || 0) + (z.cardio || 0) + (z.peak || 0);
+          if (zSum > 0) {
+            wkZoneBar.classList.remove('hidden');
+            wkZoneBar.innerHTML = `
+              <div class="h-1.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-[var(--surface-hover)]">
+                <div style="width:${Math.round(((z.light || 0) / zSum) * 100)}%" class="bg-sky-300" title="Light"></div>
+                <div style="width:${Math.round(((z.fatBurn || 0) / zSum) * 100)}%" class="bg-emerald-400" title="Fat Burn"></div>
+                <div style="width:${Math.round(((z.cardio || 0) / zSum) * 100)}%" class="bg-amber-400" title="Cardio"></div>
+                <div style="width:${Math.round(((z.peak || 0) / zSum) * 100)}%" class="bg-rose-500" title="Peak"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-mute tabular-nums">
+                <span>FB ${z.fatBurn || 0}m · Cardio ${z.cardio || 0}m · Peak ${z.peak || 0}m</span>
+                <span>${zSum}m zoned</span>
+              </div>`;
+          } else {
+            wkZoneBar.classList.add('hidden');
+          }
+        }
         const wkStrip = document.getElementById('fitbitWorkoutsStrip');
         if (wkStrip) {
           const exs = Array.isArray(fb.exercises) ? fb.exercises : [];
@@ -3056,6 +3142,36 @@
             wkStrip.classList.add('hidden');
             wkStrip.classList.remove('flex');
           }
+        }
+        // Sync Pinned Goal Spotlight & Timer Priority Selector
+        const pinSpot = document.getElementById('pinnedGoalSpotlight');
+        if (pinSpot) {
+          const refPin = state.settings.pinnedGoal;
+          const pinP = refPin ? state.pillars.find(p => p.id === refPin.pillarId) : null;
+          const pinG = pinP ? pinP.goals.find(g => g.id === refPin.goalId) : null;
+          if (pinP && pinG) {
+            const pc = getColorMeta(pinP.color);
+            pinSpot.classList.remove('hidden');
+            pinSpot.innerHTML = `
+              <button type="button" data-spot-jump-goals class="flex items-center gap-2.5 min-w-0 text-left flex-1">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${pc.hex};"></span>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-mono uppercase tracking-wider text-mute truncate">${escapeHtml(pinP.title)} · ${escapeHtml(pinG.quarter || 'Q1')}</div>
+                  <div class="text-xs font-semibold text-main truncate ${pinG.done ? 'line-through opacity-60' : ''}">${escapeHtml(pinG.text)}</div>
+                </div>
+              </button>
+              <button type="button" data-spot-toggle-goal class="shrink-0 px-2.5 py-1 rounded-lg ${pinG.done ? 'bg-emerald-500/20 text-emerald-400' : 'accent-btn'} text-[11px] font-semibold tap-spring">${pinG.done ? 'Done ✓' : 'Check'}</button>`;
+          } else {
+            pinSpot.classList.add('hidden');
+          }
+        }
+        const pinSel = document.getElementById('timerPinnedTaskSelect');
+        if (pinSel) {
+          const prev = pinSel.value;
+          const openTasks = (dayData.tasks || []).filter(t => !t.done);
+          pinSel.innerHTML = `<option value="">Link a priority to this sprint (optional)</option>` +
+            openTasks.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.text)}</option>`).join('');
+          if (prev && openTasks.some(t => t.id === prev)) pinSel.value = prev;
         }
 
         const insightEl = document.getElementById('fbAutoInsight');
@@ -3474,7 +3590,8 @@
                     </span>
                     <span class="text-sm ${g.done ? 'line-through text-mute' : 'text-main font-medium'}">${escapeHtml(g.text)}</span>
                   </button>
-                  <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-goal-pin="${g.id}" class="text-[10.5px] font-mono px-1.5 py-0.5 rounded transition-colors ${state.settings.pinnedGoal?.goalId === g.id ? 'accent-btn' : 'surface-pill text-mute hover:text-main'}" title="Pin to Today">${state.settings.pinnedGoal?.goalId === g.id ? 'Pinned' : 'Pin'}</button>
                     <button data-goal-cycle-q="${g.id}" class="text-[11px] font-mono px-1.5 py-0.5 rounded surface-pill text-sub" title="Change quarter">${escapeHtml(g.quarter || 'Q1')}</button>
                     <button data-goal-delete="${g.id}" class="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 text-mute hover:text-rose-500 p-1 transition-opacity" aria-label="Delete goal">
                       <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -3574,7 +3691,9 @@
           `;
         }).join('');
 
-        document.getElementById('inputWeekReflection').value = state.weeklyNotes[selectedWeekMonday] || '';
+        const _rn = state.weeklyNotes[selectedWeekMonday];
+        document.getElementById('inputWeekReflection').value = (_rn && typeof _rn === 'object') ? (_rn.win || '') : (_rn || '');
+        if (typeof loadGuidedWeekNotes === 'function') loadGuidedWeekNotes();
 
         // 7-Day Rhythm Mini Bar Chart
         const rBars = document.getElementById('weekRhythmBars');
@@ -4104,7 +4223,7 @@
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdModal(); }
         else if (e.key === 'Escape') {
           closeCmdModal();
-          ['modalSettings', 'modalAddPillar', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard', 'modalQuickAdd', 'modalMetricDetail', 'modalEditPillar'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          ['modalSettings', 'modalAddPillar', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard', 'modalQuickAdd', 'modalMetricDetail', 'modalEditPillar', 'zenFocusOverlay'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
         }
       });
       document.getElementById('btnOpenCmd').addEventListener('click', openCmdModal);
@@ -4371,6 +4490,18 @@
         const cycleQBtn = e.target.closest('[data-goal-cycle-q]');
         const delGoalBtn = e.target.closest('[data-goal-delete]');
         const delPillarBtn = e.target.closest('[data-delete-pillar]');
+        const pinGoalBtn = e.target.closest('[data-goal-pin]');
+        if (pinGoalBtn) {
+          const gid = pinGoalBtn.dataset.goalPin;
+          if (state.settings.pinnedGoal?.goalId === gid) {
+            state.settings.pinnedGoal = null;
+            showToast('Unpinned from Today');
+          } else {
+            state.settings.pinnedGoal = { pillarId: pillar.id, goalId: gid };
+            showToast('Pinned to Today', 'Now anchored at the top of Today.');
+          }
+          haptic(8); saveState(); renderMaps(); renderDashboard(); return;
+        }
         if (toggleBtn) {
           const g = pillar.goals.find(item => item.id === toggleBtn.dataset.goalToggle);
           if (g) { g.done = !g.done; if (g.done) fireConfetti(); saveState(); renderMaps(); }
@@ -4435,12 +4566,98 @@
         selectedDate = card.dataset.weekOpenDay; activeTab = 'dashboard'; renderAll();
       });
       let weekNoteTimer = null;
-      document.getElementById('inputWeekReflection').addEventListener('input', (e) => {
-        state.weeklyNotes[selectedWeekMonday] = e.target.value; saveState();
+      function loadGuidedWeekNotes() {
+        const raw = state.weeklyNotes[selectedWeekMonday];
+        const obj = (raw && typeof raw === 'object') ? raw : { win: typeof raw === 'string' ? raw : '', friction: '', next: '' };
+        const wEl = document.getElementById('inputWeekWin');
+        const fEl = document.getElementById('inputWeekFriction');
+        const nEl = document.getElementById('inputWeekNext');
+        if (wEl) wEl.value = obj.win || '';
+        if (fEl) fEl.value = obj.friction || '';
+        if (nEl) nEl.value = obj.next || '';
+      }
+      function saveGuidedWeekNotes() {
+        state.weeklyNotes[selectedWeekMonday] = {
+          win: document.getElementById('inputWeekWin')?.value || '',
+          friction: document.getElementById('inputWeekFriction')?.value || '',
+          next: document.getElementById('inputWeekNext')?.value || ''
+        };
+        saveState();
         const hint = document.getElementById('weekNoteSavedHint'); hint.classList.remove('opacity-0');
         if (weekNoteTimer) clearTimeout(weekNoteTimer);
         weekNoteTimer = setTimeout(() => hint.classList.add('opacity-0'), 1400);
+      }
+      ['inputWeekWin', 'inputWeekFriction', 'inputWeekNext'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', saveGuidedWeekNotes);
       });
+      document.getElementById('inputWeekReflection')?.addEventListener('input', (e) => {
+        state.weeklyNotes[selectedWeekMonday] = e.target.value; saveState();
+      });
+      document.getElementById('btnPrevWeek').addEventListener('click', loadGuidedWeekNotes);
+      document.getElementById('btnNextWeek').addEventListener('click', loadGuidedWeekNotes);
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-tab="week"]')) setTimeout(loadGuidedWeekNotes, 20);
+        if (e.target.closest('[data-spot-jump-goals]')) {
+          if (state.settings.pinnedGoal?.pillarId) selectedPillarId = state.settings.pinnedGoal.pillarId;
+          activeTab = 'maps'; renderAll();
+        }
+        if (e.target.closest('[data-spot-toggle-goal]')) {
+          const ref = state.settings.pinnedGoal;
+          const p = ref ? state.pillars.find(x => x.id === ref.pillarId) : null;
+          const g = p ? p.goals.find(x => x.id === ref.goalId) : null;
+          if (g) { g.done = !g.done; if (g.done) fireConfetti(); haptic(10); saveState(); renderDashboard(); renderMaps(); }
+        }
+      });
+      // Zen Focus Overlay bindings
+      document.getElementById('btnOpenZenFocus')?.addEventListener('click', () => {
+        haptic(8); updateTimerUI();
+        document.getElementById('zenFocusOverlay')?.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseZenFocus')?.addEventListener('click', () => {
+        document.getElementById('zenFocusOverlay')?.classList.add('hidden');
+      });
+      document.getElementById('btnZenToggle')?.addEventListener('click', () => {
+        haptic(8); document.getElementById('btnTimerToggle')?.click();
+      });
+      document.getElementById('btnZenSound')?.addEventListener('click', () => {
+        const cur = document.getElementById('audioStatusLabel')?.textContent || 'Off';
+        const target = cur.toLowerCase().includes('brown') ? 'off' : 'brown';
+        document.querySelector(`[data-sound="${target}"]`)?.click();
+        document.getElementById('btnZenSound').textContent = target === 'brown' ? 'Mute Audio' : 'Brown Noise';
+      });
+      // Mobile Pull-to-Refresh Fitbit Sync
+      (function () {
+        let pStart = 0, pDist = 0, pulling = false;
+        const pill = document.getElementById('pullSyncPill');
+        const txt = document.getElementById('pullSyncText');
+        if (!pill || !txt) return;
+        document.addEventListener('touchstart', (e) => {
+          if (window.innerWidth >= 768 || window.scrollY > 4) return;
+          if (!document.querySelector('.sheet-modal:not(.hidden)') && document.getElementById('modalInsights')?.classList.contains('hidden')) {
+            pStart = e.touches[0].clientY; pDist = 0; pulling = true;
+          }
+        }, { passive: true });
+        document.addEventListener('touchmove', (e) => {
+          if (!pulling) return;
+          pDist = Math.max(0, e.touches[0].clientY - pStart);
+          if (pDist > 22 && window.scrollY <= 4) {
+            pill.style.opacity = String(Math.min(1, pDist / 72));
+            pill.style.transform = `translate(-50%, ${Math.min(20, (pDist - 22) * 0.4)}px)`;
+            txt.textContent = pDist >= 72 ? 'Release to sync' : 'Pull to sync';
+          }
+        }, { passive: true });
+        document.addEventListener('touchend', () => {
+          if (!pulling) return;
+          pulling = false;
+          pill.style.opacity = '0';
+          pill.style.transform = '';
+          if (pDist >= 72 && window.scrollY <= 4) {
+            haptic(12);
+            showToast('Syncing Fitbit Air', 'Pulling latest biometrics...');
+            document.getElementById('btnFitbitQuickAddStep')?.click();
+          }
+        });
+      })();
       document.querySelectorAll('.year-pick-btn').forEach(btn => btn.addEventListener('click', () => { selectedYear = Number(btn.dataset.yearPick); renderYear(); }));
       document.getElementById('heatmapMetricSelect').addEventListener('change', (e) => { heatmapMetric = e.target.value; renderYear(); });
       document.getElementById('yearHeatmapGrid').addEventListener('mouseover', (e) => {
@@ -5640,6 +5857,63 @@
             <a href="/auth/fitbit" class="shrink-0 font-semibold accent-text hover:underline">Reconnect →</a>
           </div>` : '';
 
+        // Tag-to-Next-Day Sleep & Readiness Correlations
+        const tagImpacts = [];
+        const allTagDays = Object.entries(state.days || {}).filter(([, dy]) => dy && Array.isArray(dy.tags) && dy.tags.length);
+        if (allTagDays.length >= 2) {
+          const allSlp = Object.values(state.days || {}).filter(x => x && x.sleep > 0).map(x => x.sleep);
+          const baseSlp = allSlp.length ? allSlp.reduce((a, b) => a + b, 0) / allSlp.length : 0;
+          ['Strength', 'Clean diet', 'Late caffeine', 'Social', 'Travel', 'High stress'].forEach(tg => {
+            const matches = allTagDays.filter(([, dy]) => dy.tags.includes(tg));
+            if (matches.length < 2) return;
+            const nextSleeps = matches.map(([k]) => state.days[addDays(k, 1)]?.sleep || 0).filter(v => v > 0);
+            if (nextSleeps.length >= 2 && baseSlp > 0) {
+              const avgS = nextSleeps.reduce((a, b) => a + b, 0) / nextSleeps.length;
+              const diff = +(avgS - baseSlp).toFixed(1);
+              if (Math.abs(diff) >= 0.2) {
+                tagImpacts.push({ tag: tg, n: matches.length, diff, label: `${diff > 0 ? '+' : ''}${diff}h sleep next night`, tone: diff > 0 ? 'text-emerald-400' : 'text-amber-400' });
+              }
+            }
+          });
+        }
+        const tagCorrelationsHtml = tagImpacts.length ? `
+          <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
+            <div class="text-xs font-semibold text-main">Tag Impact (Your Data)</div>
+            <div class="space-y-1.5">
+              ${tagImpacts.map(t => `
+                <div class="surface-pill rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                  <span class="font-medium text-main">${escapeHtml(t.tag)} <span class="text-mute font-mono">(${t.n}d)</span></span>
+                  <span class="font-mono font-semibold ${t.tone} tabular-nums">${t.label}</span>
+                </div>`).join('')}
+            </div>
+          </div>` : '';
+
+        const hrHour = new Date().getHours();
+        const isMorning = hrHour < 12;
+        const isEvening = hrHour >= 18;
+        const focusSection = `
+          <div class="pb-3 border-b border-[var(--border-subtle)]">
+            <div class="text-xs font-semibold text-main mb-1">${intel.focusTitle}</div>
+            <div>${itemsHtml}</div>
+          </div>`;
+        const baselineSection = `
+          <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-main">Vs. Your Baseline</span>
+              ${intel.histCount > 0 ? `<span class="text-[11px] font-mono text-mute tabular-nums">${intel.histCount}d window</span>` : ''}
+            </div>
+            <p class="text-xs text-sub leading-relaxed">${intel.bodyStateLine}</p>
+            ${deltasHtml}
+          </div>`;
+        const patternsSection = `
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-main">Patterns</span>
+              ${intel.histCount >= 7 ? `<span class="text-[11px] font-mono text-mute">${intel.histCount}d analyzed</span>` : ''}
+            </div>
+            <div>${patternsHtml}</div>
+          </div>`;
+
         box.innerHTML = `
           <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs">
@@ -5649,34 +5923,10 @@
             <h3 class="text-base font-bold text-main leading-snug">${intel.headline}</h3>
             <p class="text-xs text-sub leading-relaxed">${intel.story}</p>
           </div>
-
           ${reconsentDrawerHtml}
-
-          <div class="pb-3 border-b border-[var(--border-subtle)]">
-            <div class="text-xs font-semibold text-main mb-1">${intel.focusTitle}</div>
-            <div>${itemsHtml}</div>
-          </div>
-
-          <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-main">Vs. Your Baseline</span>
-              ${intel.histCount > 0 ? `<span class="text-[11px] font-mono text-mute tabular-nums">${intel.histCount}d window</span>` : ''}
-            </div>
-            <p class="text-xs text-sub leading-relaxed">${intel.bodyStateLine}</p>
-            ${deltasHtml}
-          </div>
-
-          ${loadGridHtml}
-          ${hrZonesHtml}
-          ${extraHtml}
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-semibold text-main">Patterns</span>
-              ${intel.histCount >= 7 ? `<span class="text-[11px] font-mono text-mute">${intel.histCount}d analyzed</span>` : ''}
-            </div>
-            <div>${patternsHtml}</div>
-          </div>
+          ${isMorning ? `${loadGridHtml}${focusSection}${baselineSection}${tagCorrelationsHtml}${hrZonesHtml}${extraHtml}${patternsSection}`
+            : isEvening ? `${focusSection}${tagCorrelationsHtml}${patternsSection}${loadGridHtml}${baselineSection}${hrZonesHtml}${extraHtml}`
+            : `${focusSection}${baselineSection}${loadGridHtml}${tagCorrelationsHtml}${hrZonesHtml}${extraHtml}${patternsSection}`}
         `;
       }
 
@@ -6448,18 +6698,11 @@
         const s = getStoryCardData();
         const subCls = storyStyle === 'paper' ? 'opacity-60' : 'opacity-65';
         const divCls = storyStyle === 'paper' ? 'border-black/10' : 'border-white/15';
-        preview.innerHTML = `
-          <div class="flex items-center justify-between text-[11px] font-mono ${subCls}">
-            <span>${s.owner ? `${escapeHtml(s.owner.toUpperCase())} · ${s.year}` : `PERSONAL · ${s.year}`}</span>
-            <span>DAILY WRAP</span>
-          </div>
-          <div class="my-auto space-y-5 py-4">
-            <div>
-              <div class="text-xs font-medium ${subCls}">${escapeHtml(s.dateStr)}</div>
-              <div class="text-6xl font-bold font-mono tabular-nums tracking-tight leading-none mt-2">${s.momentum}%</div>
-              <div class="text-xs ${subCls} mt-1.5">Daily Momentum Score</div>
-            </div>
-            <div class="grid grid-cols-2 gap-3 pt-4 border-t ${divCls}">
+        const isWk = window._storyMode === 'weekly';
+        let cardData = s;
+        let eyebrow = 'DAILY WRAP';
+        let heroLabel = 'Daily Momentum Score';
+        let metricsHtml = `
               <div>
                 <div class="text-[10px] font-mono uppercase ${subCls}">Steps</div>
                 <div class="text-xl font-bold tabular-nums mt-0.5">${s.steps > 0 ? s.steps.toLocaleString() : '—'}</div>
@@ -6475,21 +6718,78 @@
               <div>
                 <div class="text-[10px] font-mono uppercase ${subCls}">Focus</div>
                 <div class="text-xl font-bold tabular-nums mt-0.5">${s.focus} ${s.focus === 1 ? 'sprint' : 'sprints'}</div>
+              </div>`;
+        if (isWk) {
+          eyebrow = 'WEEKLY WRAP';
+          heroLabel = 'Avg Weekly Momentum';
+          let wkSteps = 0, wkSlp = 0, wkSlpN = 0, wkMove = 0, wkHab = 0, wkMom = 0;
+          for (let i = 0; i < 7; i++) {
+            const k = addDays(selectedWeekMonday, i), dy = state.days[k] || {};
+            wkSteps += dy.fitbit?.steps || 0;
+            if (dy.sleep > 0) { wkSlp += dy.sleep; wkSlpN++; }
+            wkMove += dy.move || 0;
+            wkHab += state.habits.filter(h => dy.habits?.[h.id] === 'done').length;
+            wkMom += computeDayMomentum(k);
+          }
+          const rawN = state.weeklyNotes[selectedWeekMonday];
+          const winTxt = (rawN && typeof rawN === 'object') ? (rawN.win || rawN.next || '') : (typeof rawN === 'string' ? rawN : '');
+          cardData = {
+            ...s,
+            dateStr: document.getElementById('weekRangeLabel')?.textContent || s.dateStr,
+            momentum: Math.round(wkMom / 7),
+            memory: winTxt.trim()
+          };
+          metricsHtml = `
+              <div>
+                <div class="text-[10px] font-mono uppercase ${subCls}">Total Steps</div>
+                <div class="text-xl font-bold tabular-nums mt-0.5">${wkSteps > 0 ? wkSteps.toLocaleString() : '—'}</div>
               </div>
+              <div>
+                <div class="text-[10px] font-mono uppercase ${subCls}">Avg Sleep</div>
+                <div class="text-xl font-bold tabular-nums mt-0.5">${wkSlpN > 0 ? (wkSlp / wkSlpN).toFixed(1) + 'h' : '—'}</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-mono uppercase ${subCls}">Habits Hit</div>
+                <div class="text-xl font-bold tabular-nums mt-0.5">${wkHab}</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-mono uppercase ${subCls}">Active Mins</div>
+                <div class="text-xl font-bold tabular-nums mt-0.5">${wkMove}m</div>
+              </div>`;
+        }
+        preview.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-mono ${subCls}">
+            <span>${cardData.owner ? `${escapeHtml(cardData.owner.toUpperCase())} · ${cardData.year}` : `PERSONAL · ${cardData.year}`}</span>
+            <span>${eyebrow}</span>
+          </div>
+          <div class="my-auto space-y-5 py-4">
+            <div>
+              <div class="text-xs font-medium ${subCls}">${escapeHtml(cardData.dateStr)}</div>
+              <div class="text-6xl font-bold font-mono tabular-nums tracking-tight leading-none mt-2">${cardData.momentum}%</div>
+              <div class="text-xs ${subCls} mt-1.5">${heroLabel}</div>
             </div>
-            ${s.memory ? `<p class="text-xs leading-relaxed pt-3 border-t ${divCls} italic opacity-90">"${escapeHtml(s.memory)}"</p>` : ''}
+            <div class="grid grid-cols-2 gap-3 pt-4 border-t ${divCls}">
+              ${metricsHtml}
+            </div>
+            ${cardData.memory ? `<p class="text-xs leading-relaxed pt-3 border-t ${divCls} italic opacity-90">"${escapeHtml(cardData.memory)}"</p>` : ''}
           </div>
           <div class="flex items-center justify-between text-[10px] font-mono ${subCls} pt-2 border-t ${divCls}">
-            <span>${[s.mood, s.energy].filter(Boolean).join(' · ') || 'Logged daily'}</span>
-            <span>${s.move > 0 ? s.move + 'm move' : ''}${s.reading > 0 ? (s.move > 0 ? ' · ' : '') + s.reading + 'p read' : ''}</span>
+            <span>${isWk ? 'Sunday Recap' : ([s.mood, s.energy].filter(Boolean).join(' · ') || 'Logged daily')}</span>
+            <span>${isWk ? '2027 OS' : `${s.move > 0 ? s.move + 'm move' : ''}${s.reading > 0 ? (s.move > 0 ? ' · ' : '') + s.reading + 'p read' : ''}`}</span>
           </div>
         `;
       }
 
       function openStoryCardModal() {
+        window._storyMode = 'daily';
         renderStoryCard();
         document.getElementById('modalStoryCard')?.classList.remove('hidden');
       }
+      document.getElementById('btnOpenWeeklyWrap')?.addEventListener('click', () => {
+        window._storyMode = 'weekly';
+        renderStoryCard();
+        document.getElementById('modalStoryCard')?.classList.remove('hidden');
+      });
 
       function exportStoryCardPng() {
         const s = getStoryCardData();
@@ -6517,38 +6817,64 @@
         const line = storyStyle === 'paper' ? 'rgba(20,20,19,0.14)' : 'rgba(245,244,240,0.18)';
         const pad = 96;
 
+        const isWkPng = window._storyMode === 'weekly';
+        let pngEyebrow = 'DAILY WRAP', pngDate = s.dateStr, pngHero = `${s.momentum}%`, pngHeroLbl = 'Daily Momentum Score', pngMem = s.memory;
+        let metrics = [
+          ['STEPS', s.steps > 0 ? s.steps.toLocaleString() : '—', pad, 1060],
+          ['SLEEP', s.sleep > 0 ? `${s.sleep.toFixed(1)}h` : '—', 560, 1060],
+          ['HABITS', `${s.habitsDone}/${s.habitsTotal}`, pad, 1260],
+          ['FOCUS', `${s.focus} ${s.focus === 1 ? 'sprint' : 'sprints'}`, 560, 1260]
+        ];
+        if (isWkPng) {
+          let wkSteps = 0, wkSlp = 0, wkSlpN = 0, wkMove = 0, wkHab = 0, wkMom = 0;
+          for (let i = 0; i < 7; i++) {
+            const k = addDays(selectedWeekMonday, i), dy = state.days[k] || {};
+            wkSteps += dy.fitbit?.steps || 0;
+            if (dy.sleep > 0) { wkSlp += dy.sleep; wkSlpN++; }
+            wkMove += dy.move || 0;
+            wkHab += state.habits.filter(h => dy.habits?.[h.id] === 'done').length;
+            wkMom += computeDayMomentum(k);
+          }
+          const rawN = state.weeklyNotes[selectedWeekMonday];
+          pngEyebrow = 'WEEKLY WRAP';
+          pngDate = document.getElementById('weekRangeLabel')?.textContent || s.dateStr;
+          pngHero = `${Math.round(wkMom / 7)}%`;
+          pngHeroLbl = 'Avg Weekly Momentum';
+          pngMem = ((rawN && typeof rawN === 'object') ? (rawN.win || rawN.next || '') : (typeof rawN === 'string' ? rawN : '')).trim();
+          metrics = [
+            ['TOTAL STEPS', wkSteps > 0 ? wkSteps.toLocaleString() : '—', pad, 1060],
+            ['AVG SLEEP', wkSlpN > 0 ? `${(wkSlp / wkSlpN).toFixed(1)}h` : '—', 560, 1060],
+            ['HABITS HIT', `${wkHab}`, pad, 1260],
+            ['ACTIVE MINS', `${wkMove}m`, 560, 1260]
+          ];
+        }
+
         // Top eyebrow
         ctx.fillStyle = sub;
         ctx.font = '600 30px "JetBrains Mono", monospace';
         ctx.fillText(s.owner ? `${s.owner.toUpperCase()} · ${s.year}` : `PERSONAL · ${s.year}`, pad, 148);
         ctx.textAlign = 'right';
-        ctx.fillText('DAILY WRAP', 1080 - pad, 148);
+        ctx.fillText(pngEyebrow, 1080 - pad, 148);
         ctx.textAlign = 'left';
 
         // Date & Momentum Hero
         ctx.fillStyle = sub;
         ctx.font = '500 40px "DM Sans", sans-serif';
-        ctx.fillText(s.dateStr, pad, 560);
+        ctx.fillText(pngDate, pad, 560);
 
         ctx.fillStyle = fg;
         ctx.font = '700 220px "JetBrains Mono", monospace';
-        ctx.fillText(`${s.momentum}%`, pad, 790);
+        ctx.fillText(pngHero, pad, 790);
 
         ctx.fillStyle = sub;
         ctx.font = '500 36px "DM Sans", sans-serif';
-        ctx.fillText('Daily Momentum Score', pad, 862);
+        ctx.fillText(pngHeroLbl, pad, 862);
 
         // Hairline
         ctx.strokeStyle = line; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(pad, 960); ctx.lineTo(1080 - pad, 960); ctx.stroke();
 
         // 2x2 Metrics
-        const metrics = [
-          ['STEPS', s.steps > 0 ? s.steps.toLocaleString() : '—', pad, 1060],
-          ['SLEEP', s.sleep > 0 ? `${s.sleep.toFixed(1)}h` : '—', 560, 1060],
-          ['HABITS', `${s.habitsDone}/${s.habitsTotal}`, pad, 1260],
-          ['FOCUS', `${s.focus} ${s.focus === 1 ? 'sprint' : 'sprints'}`, 560, 1260]
-        ];
         metrics.forEach(([lbl, val, x, y]) => {
           ctx.fillStyle = sub;
           ctx.font = '600 26px "JetBrains Mono", monospace';
@@ -6558,13 +6884,13 @@
           ctx.fillText(val, x, y + 84);
         });
 
-        // One-line memory wrap
-        if (s.memory) {
+        // One-line memory wrap / weekly win
+        if (pngMem) {
           ctx.strokeStyle = line;
           ctx.beginPath(); ctx.moveTo(pad, 1440); ctx.lineTo(1080 - pad, 1440); ctx.stroke();
           ctx.fillStyle = fg;
           ctx.font = 'italic 38px "DM Sans", sans-serif';
-          const words = `"${s.memory}"`.split(' ');
+          const words = `"${pngMem}"`.split(' ');
           let ln = '', yy = 1525;
           words.forEach(w => {
             const test = ln ? `${ln} ${w}` : w;
