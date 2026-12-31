@@ -454,31 +454,59 @@
     .is-checked .check-circle-path { stroke-dashoffset: 0; }
     .is-checked .check-tick-path { stroke-dashoffset: 0; }
 
-    /* Depth Carousel */
+    /* Sculpted Liquid-Glass Depth Deck */
     .depth-carousel-stage {
       position: relative;
-      height: 240px;
+      height: 274px;
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 1100px;
+      perspective: 1200px;
       overflow: hidden;
+      touch-action: pan-y;
     }
     .depth-card {
       position: absolute;
-      width: 244px;
-      height: 190px;
-      border-radius: 20px;
-      padding: 20px;
+      width: 282px;
+      height: 212px;
+      border-radius: 24px;
+      padding: 20px 22px;
       color: #ffffff;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      transition: transform 0.42s var(--ease-out), filter 0.35s ease, opacity 0.35s ease;
-      box-shadow: 0 22px 46px -12px rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: transform 0.46s var(--ease-out), filter 0.36s ease, opacity 0.36s ease, box-shadow 0.36s ease, border-color 0.3s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 26px 56px -14px rgba(0, 0, 0, 0.62);
+      overflow: hidden;
       user-select: none;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+    }
+    .depth-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(150deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.03) 42%, transparent 65%),
+        radial-gradient(120% 90% at 88% 12%, rgba(255, 255, 255, 0.14), transparent 55%);
+    }
+    .depth-card > * { position: relative; z-index: 1; }
+    .depth-card-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      transition: width 0.28s var(--ease-out), background-color 0.24s ease, opacity 0.24s ease;
+    }
+    .depth-card-dot.is-active {
+      width: 22px;
+      background: var(--accent-1);
     }
 
     /* Delete Collapse */
@@ -494,14 +522,57 @@
     }
 
     .dot-grid {
-      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
-      background-size: 22px 22px;
+      background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 72%, transparent) 0.9px, transparent 0.9px);
+      background-size: 24px 24px;
+    }
+    /* Orbital Radial Stage & Frosted Glass Nodes */
+    .radial-stage-inner {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+    @media (min-width: 640px) {
+      .radial-stage-inner { max-width: 490px; }
+    }
+    .radial-hub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 88px;
+      height: 88px;
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: color-mix(in srgb, var(--glass-bg-strong) 84%, transparent);
+      border: 1px solid var(--glass-border-hover);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      box-shadow: inset 0 1px 0 var(--glass-spec), 0 0 36px -8px var(--accent-glow), 0 16px 34px -10px rgba(0, 0, 0, 0.55);
+      z-index: 20;
+      user-select: none;
+    }
+    body[data-mode="light"] .radial-hub {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: rgba(20, 20, 19, 0.12);
+      box-shadow: inset 0 1px 0 #ffffff, 0 0 28px -8px var(--accent-glow), 0 12px 26px -10px rgba(20, 20, 19, 0.18);
+    }
+    @media (min-width: 640px) {
+      .radial-hub { width: 122px; height: 122px; }
     }
     .pillar-node {
-      transition: transform 0.2s var(--ease-out), border-color 0.2s ease;
+      transform: translate(-50%, -50%);
+      transition: transform 0.24s var(--ease-out), border-color 0.24s ease, box-shadow 0.28s ease, background-color 0.24s ease;
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
     }
-    .pillar-node:hover { transform: translate(-50%, -50%) scale(1.05); }
-    .pillar-node.active { transform: translate(-50%, -50%) scale(1.08); }
+    .pillar-node:hover { transform: translate(-50%, -50%) scale(1.045); }
+    .pillar-node.active { transform: translate(-50%, -50%) scale(1.07); }
     .heat-cell {
       width: 11px;
       height: 11px;
@@ -750,8 +821,8 @@
         width: auto;
         max-width: none;
       }
-      .depth-carousel-stage { height: 210px; }
-      .depth-card { width: 206px; height: 168px; padding: 15px; border-radius: 16px; }
+      .depth-carousel-stage { height: 244px; }
+      .depth-card { width: 236px; height: 186px; padding: 17px 18px; border-radius: 22px; }
     }
 
     /* Reel Story Card preview aspect */
@@ -1407,53 +1478,58 @@
 
     <!-- ==================== VIEW 2: FOCUS MAP ==================== -->
     <section id="viewMaps" class="hidden view-enter space-y-5">
-      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
-        <div>
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 border-b border-[var(--border-subtle)] pb-4">
+        <div class="space-y-0.5">
           <h1 id="mapsHeadline" class="text-2xl sm:text-3xl font-bold tracking-tight text-main">2027 Focus Map</h1>
-          <p class="text-sm text-sub mt-0.5">Browse pillars as a depth deck or radial map. Click any milestone to complete it.</p>
+          <p class="text-xs sm:text-sm text-sub">Browse pillars as a depth deck or orbital map. Tap any milestone to check it off.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center surface-pill rounded-xl p-0.5 text-xs">
-            <button data-map-style="carousel" class="map-style-btn seg-btn is-active whitespace-nowrap">Depth Deck</button>
-            <button data-map-style="radial" class="map-style-btn seg-btn whitespace-nowrap">Radial Map</button>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+          <div class="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+            <div class="flex items-center surface-pill rounded-xl p-0.5 text-xs flex-1 sm:flex-none">
+              <button data-map-style="carousel" class="map-style-btn seg-btn is-active flex-1 sm:flex-none whitespace-nowrap">Depth Deck</button>
+              <button data-map-style="radial" class="map-style-btn seg-btn flex-1 sm:flex-none whitespace-nowrap">Radial Map</button>
+            </div>
+            <button id="btnAddPillar" class="px-3.5 py-2 min-h-[36px] rounded-xl accent-btn text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 sm:order-3">
+              <span>+ Pillar</span>
+            </button>
           </div>
-          <div class="flex items-center surface-pill rounded-xl p-0.5 text-xs">
-            <button data-q-filter="ALL" class="q-filter-btn seg-btn is-active whitespace-nowrap">All</button>
-            <button data-q-filter="Q1" class="q-filter-btn seg-btn whitespace-nowrap">Q1</button>
-            <button data-q-filter="Q2" class="q-filter-btn seg-btn whitespace-nowrap">Q2</button>
-            <button data-q-filter="Q3" class="q-filter-btn seg-btn whitespace-nowrap">Q3</button>
-            <button data-q-filter="Q4" class="q-filter-btn seg-btn whitespace-nowrap">Q4</button>
+          <div class="grid grid-cols-5 sm:flex items-center surface-pill rounded-xl p-0.5 text-xs w-full sm:w-auto sm:order-2">
+            <button data-q-filter="ALL" class="q-filter-btn seg-btn is-active text-center whitespace-nowrap">All</button>
+            <button data-q-filter="Q1" class="q-filter-btn seg-btn text-center whitespace-nowrap">Q1</button>
+            <button data-q-filter="Q2" class="q-filter-btn seg-btn text-center whitespace-nowrap">Q2</button>
+            <button data-q-filter="Q3" class="q-filter-btn seg-btn text-center whitespace-nowrap">Q3</button>
+            <button data-q-filter="Q4" class="q-filter-btn seg-btn text-center whitespace-nowrap">Q4</button>
           </div>
-          <button id="btnAddPillar" class="px-3.5 py-2 rounded-xl accent-btn text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0">
-            <span>+ Add Pillar</span>
-          </button>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <!-- Left Interactive Stage (Depth Carousel OR Radial Map) -->
-        <div data-no-tilt class="lg:col-span-7 glass-card dot-grid rounded-2xl relative overflow-hidden min-h-[300px] sm:min-h-[470px] flex flex-col items-center justify-center p-4 sm:p-5">
-          <div id="depthCarouselWrap" class="w-full space-y-5">
+        <!-- Left Interactive Stage (Depth Carousel OR Orbital Radial Map) -->
+        <div id="focusMapStageCard" data-no-tilt class="lg:col-span-7 glass-card dot-grid rounded-3xl relative overflow-hidden min-h-[340px] sm:min-h-[480px] flex flex-col items-center justify-center p-3 sm:p-6">
+          <div id="depthCarouselWrap" class="w-full space-y-4">
             <div id="depthCarouselStage" class="depth-carousel-stage"></div>
             <div class="flex items-center justify-center gap-3">
-              <button id="btnCarouselPrev" class="surface-pill w-9 h-9 rounded-full flex items-center justify-center text-sub hover:text-main" aria-label="Previous pillar">
+              <button id="btnCarouselPrev" class="surface-pill w-9 h-9 rounded-full flex items-center justify-center text-sub hover:text-main tap-spring" aria-label="Previous pillar">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
               </button>
-              <span id="carouselCounter" class="text-xs font-mono font-medium text-sub tabular-nums">1 / 5</span>
-              <button id="btnCarouselNext" class="surface-pill w-9 h-9 rounded-full flex items-center justify-center text-sub hover:text-main" aria-label="Next pillar">
+              <div id="carouselDots" class="flex items-center gap-1.5 px-1"></div>
+              <span id="carouselCounter" class="sr-only">1 / 5</span>
+              <button id="btnCarouselNext" class="surface-pill w-9 h-9 rounded-full flex items-center justify-center text-sub hover:text-main tap-spring" aria-label="Next pillar">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
               </button>
             </div>
           </div>
 
-          <div id="radialMapWrap" class="hidden absolute inset-0 w-full h-full">
-            <svg id="mindMapSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid meet"></svg>
-            <div id="mindMapNodes" class="absolute inset-0 w-full h-full"></div>
+          <div id="radialMapWrap" class="hidden w-full flex items-center justify-center">
+            <div class="radial-stage-inner">
+              <svg id="mindMapSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet"></svg>
+              <div id="mindMapNodes" class="absolute inset-0 w-full h-full"></div>
+            </div>
           </div>
         </div>
 
         <!-- Pillar Detail Drawer -->
-        <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+        <div id="pillarDetailCard" class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between gap-4 transition-all duration-300">
           <div id="pillarDetailContent" class="space-y-4"></div>
         </div>
       </div>
@@ -1943,12 +2019,12 @@
       ];
 
       const PILLAR_COLORS = [
-        { id: 'coral', name: 'Signal', hex: '#ff5a36', grad: '#ff5a36', glow: 'rgba(255,90,54,0.28)', text: 'text-orange-500', border: 'border-orange-500/40', bg: 'bg-orange-500/10' },
-        { id: 'emerald', name: 'Moss', hex: '#16a34a', grad: '#16a34a', glow: 'rgba(22,163,74,0.28)', text: 'text-emerald-500', border: 'border-emerald-500/40', bg: 'bg-emerald-500/10' },
-        { id: 'blue', name: 'Cobalt', hex: '#3b82f6', grad: '#3b82f6', glow: 'rgba(59,130,246,0.28)', text: 'text-blue-500', border: 'border-blue-500/40', bg: 'bg-blue-500/10' },
-        { id: 'rose', name: 'Iris', hex: '#9333ea', grad: '#9333ea', glow: 'rgba(147,51,234,0.28)', text: 'text-purple-500', border: 'border-purple-500/40', bg: 'bg-purple-500/10' },
-        { id: 'amber', name: 'Ochre', hex: '#d97706', grad: '#d97706', glow: 'rgba(217,119,6,0.28)', text: 'text-amber-500', border: 'border-amber-500/40', bg: 'bg-amber-500/10' },
-        { id: 'cyan', name: 'Slate', hex: '#0891b2', grad: '#0891b2', glow: 'rgba(8,145,178,0.28)', text: 'text-cyan-500', border: 'border-cyan-500/40', bg: 'bg-cyan-500/10' }
+        { id: 'coral', name: 'Signal', hex: '#ff5a36', grad: 'linear-gradient(145deg, #2d1410 0%, #7d2817 48%, #ff5a36 115%)', glow: 'rgba(255,90,54,0.42)', text: 'text-orange-500', border: 'border-orange-500/40', bg: 'bg-orange-500/10' },
+        { id: 'emerald', name: 'Moss', hex: '#10b981', grad: 'linear-gradient(145deg, #0b241c 0%, #0f6848 50%, #10b981 118%)', glow: 'rgba(16,185,129,0.42)', text: 'text-emerald-500', border: 'border-emerald-500/40', bg: 'bg-emerald-500/10' },
+        { id: 'blue', name: 'Cobalt', hex: '#3b82f6', grad: 'linear-gradient(145deg, #0c1b36 0%, #1d4ed8 52%, #60a5fa 118%)', glow: 'rgba(59,130,246,0.42)', text: 'text-blue-500', border: 'border-blue-500/40', bg: 'bg-blue-500/10' },
+        { id: 'rose', name: 'Iris', hex: '#a855f7', grad: 'linear-gradient(145deg, #1e1036 0%, #6d28d9 52%, #c084fc 118%)', glow: 'rgba(168,85,247,0.44)', text: 'text-purple-500', border: 'border-purple-500/40', bg: 'bg-purple-500/10' },
+        { id: 'amber', name: 'Ochre', hex: '#f59e0b', grad: 'linear-gradient(145deg, #2a1a07 0%, #92400e 52%, #f59e0b 118%)', glow: 'rgba(245,158,11,0.42)', text: 'text-amber-500', border: 'border-amber-500/40', bg: 'bg-amber-500/10' },
+        { id: 'cyan', name: 'Slate', hex: '#06b6d4', grad: 'linear-gradient(145deg, #08232d 0%, #0e7490 52%, #22d3ee 118%)', glow: 'rgba(6,182,212,0.42)', text: 'text-cyan-500', border: 'border-cyan-500/40', bg: 'bg-cyan-500/10' }
       ];
 
       function formatDateKey(date) {
@@ -2968,7 +3044,29 @@
         document.getElementById('radialMapWrap').classList.toggle('hidden', mapViewStyle !== 'radial');
 
         const stage = document.getElementById('depthCarouselStage');
+        const dotsEl = document.getElementById('carouselDots');
+        const isNarrow = window.innerWidth < 640;
+        const spread = isNarrow ? 116 : 168;
         document.getElementById('carouselCounter').textContent = `${activeIdx + 1} / ${Math.max(1, state.pillars.length)}`;
+        if (dotsEl) {
+          dotsEl.innerHTML = state.pillars.map((p, idx) =>
+            `<button type="button" data-select-pillar="${p.id}" class="depth-card-dot ${idx === activeIdx ? 'is-active' : ''}" aria-label="${escapeHtml(p.title)}"></button>`
+          ).join('');
+        }
+
+        // Ambient stage glow matching active pillar color
+        const activePillar = state.pillars[activeIdx];
+        const activeColor = activePillar ? getColorMeta(activePillar.color) : null;
+        const stageCard = document.getElementById('focusMapStageCard');
+        if (stageCard && activeColor) {
+          stageCard.style.backgroundImage = `radial-gradient(62% 56% at 50% 48%, ${activeColor.glow.replace(/[\d.]+\)$/, '0.18)')}, transparent 74%), radial-gradient(color-mix(in srgb, var(--border-strong) 68%, transparent) 0.9px, transparent 0.9px)`;
+          stageCard.style.backgroundSize = '100% 100%, 24px 24px';
+        }
+        const detailCard = document.getElementById('pillarDetailCard');
+        if (detailCard && activeColor) {
+          detailCard.style.backgroundImage = `radial-gradient(75% 45% at 12% 0%, ${activeColor.glow.replace(/[\d.]+\)$/, '0.14)')}, transparent 70%)`;
+        }
+
         stage.innerHTML = state.pillars.map((p, idx) => {
           let offset = idx - activeIdx;
           const n = state.pillars.length;
@@ -2976,12 +3074,14 @@
           if (offset < -n / 2) offset += n;
 
           const abs = Math.abs(offset);
-          const tx = offset * 148;
-          const scale = abs === 0 ? 1.02 : abs === 1 ? 0.84 : 0.68;
-          const blur = abs === 0 ? 0 : abs === 1 ? 1.5 : 4;
-          const opacity = abs === 0 ? 1 : abs === 1 ? 0.72 : 0.28;
+          const tx = offset * spread;
+          const ty = abs === 0 ? -4 : abs * 8;
+          const scale = abs === 0 ? 1.0 : abs === 1 ? 0.83 : 0.68;
+          const blur = abs === 0 ? 0 : abs === 1 ? 1.2 : 3.5;
+          const opacity = abs === 0 ? 1 : abs === 1 ? 0.62 : 0.22;
           const zIndex = 20 - abs;
-          const rotY = offset * -12;
+          const rotY = offset * (isNarrow ? -16 : -14);
+          const rotZ = offset * (isNarrow ? 1.5 : 1);
 
           const color = getColorMeta(p.color);
           const scoped = pillarQuarterFilter === 'ALL' ? p.goals : p.goals.filter(g => (g.quarter || 'Q1') === pillarQuarterFilter);
@@ -2990,34 +3090,41 @@
 
           return `
             <div data-select-pillar="${p.id}"
-                 style="background:${color.grad}; transform: translateX(${tx}px) scale(${scale}) rotateY(${rotY}deg); filter: blur(${blur}px); opacity:${opacity}; z-index:${zIndex};"
+                 style="background:${color.grad}; border-color:${abs === 0 ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.14)'}; box-shadow:${abs === 0 ? `inset 0 1px 0 rgba(255,255,255,0.42), 0 28px 60px -14px rgba(0,0,0,0.68), 0 0 42px -12px ${color.glow}` : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 18px 34px -14px rgba(0,0,0,0.52)'}; transform: translate3d(${tx}px, ${ty}px, 0) scale(${scale}) rotateY(${rotY}deg) rotateZ(${rotZ}deg); filter: blur(${blur}px); opacity:${opacity}; z-index:${zIndex};"
                  class="depth-card">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-mono uppercase tracking-wider text-white/80">${pillarQuarterFilter === 'ALL' ? '2027' : pillarQuarterFilter}</span>
-                <div class="relative w-10 h-10 flex items-center justify-center">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-mono uppercase tracking-[0.14em] text-white/80">${pillarQuarterFilter === 'ALL' ? `0${idx + 1} · 2027` : pillarQuarterFilter}</span>
+                <div class="relative w-10 h-10 flex items-center justify-center shrink-0">
                   <svg class="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
-                    <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="3" />
-                    <circle cx="20" cy="20" r="16" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="${(100.53 * (1 - pct / 100)).toFixed(1)}" />
+                    <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.6" />
+                    <circle cx="20" cy="20" r="16" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="${(100.53 * (1 - pct / 100)).toFixed(1)}" />
                   </svg>
-                  <span class="absolute text-[10px] font-bold text-white tabular-nums">${pct}%</span>
+                  <span class="absolute text-[10px] font-mono font-bold text-white tabular-nums">${pct}%</span>
                 </div>
               </div>
-              <div>
-                <div class="text-lg font-bold tracking-tight leading-snug text-white">${escapeHtml(p.title)}</div>
-                <div class="text-xs text-white/80 mt-1 line-clamp-2">${escapeHtml(p.vision || '')}</div>
+              <div class="my-auto pt-1">
+                <div class="text-[19px] sm:text-[21px] font-display font-bold tracking-tight leading-[1.12] text-white line-clamp-2">${escapeHtml(p.title)}</div>
+                <div class="text-[11px] sm:text-xs text-white/75 mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml(p.vision || 'Define your direction for 2027.')}</div>
               </div>
-              <div class="flex items-center justify-between text-xs text-white/90 font-medium tabular-nums">
-                <span>${done}/${scoped.length} milestones</span>
+              <div class="space-y-2">
+                <div class="h-1 w-full rounded-full bg-white/20 overflow-hidden">
+                  <div class="h-full rounded-full bg-white transition-all duration-500" style="width:${pct}%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-white/85 font-mono tabular-nums">
+                  <span>${done}/${scoped.length} milestones</span>
+                  <span class="text-white/70">${abs === 0 ? 'Active' : 'Tap →'}</span>
+                </div>
               </div>
             </div>
           `;
         }).join('');
 
-        // Radial Map
+        // Orbital Radial Map — 1:1 square viewBox (400×400) so mobile & desktop NEVER overlap
         const svg = document.getElementById('mindMapSvg');
         const nodesContainer = document.getElementById('mindMapNodes');
-        const cx = 300, cy = 250, rx = 200, ry = 168;
+        const cx = 200, cy = 200;
         const count = state.pillars.length;
+        const orbitR = isNarrow ? 132 : 146;
         let totalGoals = 0, doneGoals = 0;
         state.pillars.forEach(p => {
           const filtered = pillarQuarterFilter === 'ALL' ? p.goals : p.goals.filter(g => (g.quarter || 'Q1') === pillarQuarterFilter);
@@ -3026,32 +3133,63 @@
         });
         const overallPct = totalGoals > 0 ? Math.round((doneGoals / totalGoals) * 100) : 0;
 
-        let svgParts = `<circle cx="${cx}" cy="${cy}" r="175" fill="none" stroke="var(--border-subtle)" stroke-dasharray="3 6" />`;
-        const owner = (state.settings.ownerName || '').trim() || 'Personal';
+        let svgParts = `
+          <defs>
+            ${activeColor ? `<radialGradient id="hubAmbient" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${activeColor.hex}" stop-opacity="0.22"/><stop offset="100%" stop-color="${activeColor.hex}" stop-opacity="0"/></radialGradient>` : ''}
+          </defs>
+          ${activeColor ? `<circle cx="${cx}" cy="${cy}" r="168" fill="url(#hubAmbient)" />` : ''}
+          <circle cx="${cx}" cy="${cy}" r="${orbitR}" fill="none" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="2 7" />
+          <circle cx="${cx}" cy="${cy}" r="${Math.round(orbitR * 0.56)}" fill="none" stroke="var(--border-subtle)" stroke-width="0.9" stroke-opacity="0.6" />
+        `;
+        const owner = (state.settings.ownerName || '').trim() || '2027';
+        const hubCirc = 263.89;
         let nodesHtml = `
-          <div style="left:50%;top:50%;transform:translate(-50%,-50%);background:var(--accent-1);"
-               class="absolute z-20 w-36 h-36 rounded-full flex flex-col items-center justify-center text-center px-3 text-white select-none shadow-lg">
-            <span class="text-[11px] font-medium opacity-90">${escapeHtml(owner)}</span>
-            <span class="text-base font-bold tracking-tight">2027 Focus</span>
-            <span class="mt-1 text-xs font-mono font-semibold tabular-nums opacity-90">${overallPct}%</span>
+          <div class="radial-hub">
+            <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border-subtle)" stroke-width="3.2" />
+              <circle cx="50" cy="50" r="42" fill="none" stroke="${activeColor ? activeColor.hex : 'var(--accent-1)'}" stroke-width="3.2" stroke-linecap="round"
+                      stroke-dasharray="${hubCirc}" stroke-dashoffset="${(hubCirc * (1 - overallPct / 100)).toFixed(1)}" style="transition:stroke-dashoffset 0.5s var(--ease-out);" />
+            </svg>
+            <span class="text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.12em] text-mute leading-none">${escapeHtml(owner)}</span>
+            <span class="text-lg sm:text-2xl font-mono font-bold text-main tabular-nums leading-tight mt-0.5">${overallPct}%</span>
+            <span class="text-[9px] sm:text-[10px] text-sub leading-none mt-0.5">${doneGoals}/${totalGoals} done</span>
           </div>
         `;
 
         state.pillars.forEach((p, idx) => {
           const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, count);
-          const nx = cx + rx * Math.cos(angle), ny = cy + ry * Math.sin(angle);
+          const nx = cx + orbitR * Math.cos(angle);
+          const ny = cy + orbitR * Math.sin(angle);
           const color = getColorMeta(p.color);
           const isSel = p.id === selectedPillarId;
           const scoped = pillarQuarterFilter === 'ALL' ? p.goals : p.goals.filter(g => (g.quarter || 'Q1') === pillarQuarterFilter);
           const pDone = scoped.filter(g => g.done).length;
+          const pPct = scoped.length > 0 ? Math.round((pDone / scoped.length) * 100) : 0;
+          const qx = (cx + nx) / 2 + (ny - cy) * 0.08;
+          const qy = (cy + ny) / 2 - (nx - cx) * 0.08;
 
-          svgParts += `<path d="M ${cx} ${cy} Q ${(cx + nx) / 2 + (ny - cy) * 0.08} ${(cy + ny) / 2 - (nx - cx) * 0.08} ${nx} ${ny}" fill="none" stroke="${color.hex}" stroke-width="${isSel ? 2.5 : 1.25}" stroke-opacity="${isSel ? 0.9 : 0.35}" />`;
+          svgParts += `
+            <path d="M ${cx} ${cy} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}" fill="none" stroke="${color.hex}" stroke-width="${isSel ? 2.4 : 1.1}" stroke-opacity="${isSel ? 0.92 : 0.28}" stroke-linecap="round" />
+            ${isSel ? `<path d="M ${cx} ${cy} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}" fill="none" stroke="${color.hex}" stroke-width="6" stroke-opacity="0.18" stroke-linecap="round" />` : ''}
+          `;
+
+          const shortTitle = isNarrow && p.title.length > 13 ? p.title.replace(/\s*\/\s*/g, '/').slice(0, 12) + '…' : p.title;
+          const nodeStyle = isSel
+            ? `left:${(nx / 400) * 100}%;top:${(ny / 400) * 100}%;background:${color.grad};color:#fff;border-color:rgba(255,255,255,0.34);box-shadow:inset 0 1px 0 rgba(255,255,255,0.38), 0 0 26px -4px ${color.glow}, 0 12px 24px -10px rgba(0,0,0,0.6);`
+            : `left:${(nx / 400) * 100}%;top:${(ny / 400) * 100}%;background:var(--glass-bg-strong);border-color:var(--glass-border-hover);box-shadow:inset 0 1px 0 var(--glass-spec), 0 10px 22px -12px rgba(0,0,0,0.45);`;
+
           nodesHtml += `
             <button data-select-pillar="${p.id}"
-                    style="left:${(nx / 600) * 100}%;top:${(ny / 500) * 100}%;transform:translate(-50%,-50%);${isSel ? `background:${color.grad};color:#fff;border-color:transparent;` : ''}"
-                    class="pillar-node ${isSel ? 'active z-20' : 'z-10 glass-card text-main'} absolute min-w-[116px] px-3 py-2 rounded-xl border text-center cursor-pointer">
-              <div class="text-xs font-semibold leading-tight">${escapeHtml(p.title)}</div>
-              <div class="text-[11px] font-mono opacity-80 mt-0.5 tabular-nums">${pDone}/${scoped.length} done</div>
+                    style="${nodeStyle}"
+                    class="pillar-node ${isSel ? 'active z-20' : 'z-10 text-main'} absolute w-[96px] sm:w-[132px] px-2 py-2 sm:px-3 sm:py-2.5 rounded-2xl border text-center cursor-pointer overflow-hidden">
+              <div class="flex items-center justify-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${isSel ? '#ffffff' : color.hex};"></span>
+                <span class="text-[10.5px] sm:text-xs font-semibold leading-tight truncate">${escapeHtml(shortTitle)}</span>
+              </div>
+              <div class="text-[9.5px] sm:text-[10.5px] font-mono ${isSel ? 'text-white/85' : 'text-sub'} mt-1 tabular-nums">${pDone}/${scoped.length} done</div>
+              <div class="mt-1.5 h-[2px] w-full rounded-full ${isSel ? 'bg-white/25' : 'bg-[var(--border-subtle)]'} overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pPct}%;background:${isSel ? '#ffffff' : color.hex};"></div>
+              </div>
             </button>
           `;
         });
@@ -3076,9 +3214,12 @@
         container.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <span style="color:${color.hex};" class="text-xs font-mono font-semibold">Focus Pillar · ${pct}%</span>
-              <h2 class="text-xl font-bold text-main mt-1 truncate">${escapeHtml(pillar.title)}</h2>
-              <p class="text-sm text-sub mt-0.5">${escapeHtml(pillar.vision || 'Define your 2027 direction for this area.')}</p>
+              <div class="flex items-center gap-1.5 text-xs font-mono font-semibold" style="color:${color.hex};">
+                <span class="w-1.5 h-1.5 rounded-full" style="background:${color.hex};"></span>
+                <span>Focus Pillar · ${pct}%</span>
+              </div>
+              <h2 class="text-xl font-display font-bold text-main mt-1.5 leading-tight">${escapeHtml(pillar.title)}</h2>
+              <p class="text-xs sm:text-sm text-sub mt-1 leading-relaxed">${escapeHtml(pillar.vision || 'Define your 2027 direction for this area.')}</p>
             </div>
             ${state.pillars.length > 1 ? `<button data-delete-pillar="${pillar.id}" class="text-xs text-mute hover:text-rose-500 px-2 py-1 rounded-lg transition-colors shrink-0">Remove</button>` : ''}
           </div>
@@ -3108,7 +3249,7 @@
                   </button>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button data-goal-cycle-q="${g.id}" class="text-[11px] font-mono px-1.5 py-0.5 rounded surface-pill text-sub" title="Change quarter">${escapeHtml(g.quarter || 'Q1')}</button>
-                    <button data-goal-delete="${g.id}" class="opacity-0 group-hover:opacity-100 text-mute hover:text-rose-500 transition-opacity" aria-label="Delete goal">
+                    <button data-goal-delete="${g.id}" class="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 text-mute hover:text-rose-500 p-1 transition-opacity" aria-label="Delete goal">
                       <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                   </div>
@@ -3125,6 +3266,12 @@
           </form>
         `;
       }
+      let _mapsResizeTimer = null;
+      window.addEventListener('resize', () => {
+        if (activeTab !== 'maps') return;
+        clearTimeout(_mapsResizeTimer);
+        _mapsResizeTimer = setTimeout(renderMaps, 120);
+      });
 
       // ==================== RENDER WEEK & YEAR ====================
       function renderWeek() {
