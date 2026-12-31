@@ -29,6 +29,9 @@ function ensureDataDir() {
 
 function getBaseUrl(req) {
   if (process.env.BASE_URL) return process.env.BASE_URL.replace(/\/$/, '');
+  if (IS_VERCEL && process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`.replace(/\/$/, '');
+  }
   if (req && req.headers && req.headers.host) {
     const proto = String(req.headers['x-forwarded-proto'] || (IS_PROD ? 'https' : 'http')).split(',')[0].trim();
     const host = String(req.headers['x-forwarded-host'] || req.headers.host).split(',')[0].trim();
