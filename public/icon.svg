@@ -1,14 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ff6b35"/>
-      <stop offset="55%" stop-color="#f72585"/>
-      <stop offset="100%" stop-color="#7c3aed"/>
+    <radialGradient id="obsidianGlow" cx="32%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#1b1b20"/>
+      <stop offset="55%" stop-color="#0f0f12"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </radialGradient>
+    <linearGradient id="ivoryRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#faf9f6"/>
+      <stop offset="100%" stop-color="#dfddd6"/>
     </linearGradient>
+    <linearGradient id="emberNeedle" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e04320"/>
+      <stop offset="60%" stop-color="#ff5a36"/>
+      <stop offset="100%" stop-color="#ff8362"/>
+    </linearGradient>
+    <radialGradient id="zenithDot" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ff997d"/>
+      <stop offset="48%" stop-color="#ff5a36"/>
+      <stop offset="100%" stop-color="#cc3818"/>
+    </radialGradient>
   </defs>
-  <rect width="512" height="512" rx="120" fill="#090812"/>
-  <circle cx="256" cy="256" r="168" fill="url(#g)" opacity="0.22"/>
-  <circle cx="256" cy="256" r="118" fill="url(#g)"/>
-  <circle cx="256" cy="256" r="46" fill="#090812"/>
-  <circle cx="256" cy="256" r="18" fill="#ffffff"/>
+  <!-- Full-bleed matte obsidian canvas for maskable & favicon clarity -->
+  <rect width="512" height="512" fill="url(#obsidianGlow)"/>
+  <!-- Precision subtle inner hairline dial ring -->
+  <circle cx="256" cy="256" r="204" stroke="#f5f4f0" stroke-opacity="0.06" stroke-width="2"/>
+  <!-- Open architectural horizon ring with clean diagonal + bottom cardinal gaps -->
+  <circle cx="256" cy="256" r="142" stroke="url(#ivoryRing)" stroke-width="26" stroke-linecap="butt"
+    stroke-dasharray="235 42 185 38 352 40" stroke-dashoffset="-145"/>
+  <!-- Tapered vermilion signal ember diagonal meridian needle -->
+  <polygon points="108,404 374,158 354,138" fill="url(#emberNeedle)"/>
+  <polygon points="108,404 364,148 354,138" fill="#ff9475" opacity="0.35"/>
+  <!-- Sculpted ember zenith node -->
+  <circle cx="386" cy="126" r="22" fill="url(#zenithDot)"/>
 </svg>

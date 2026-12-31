@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/app-icon-light.jpg" />
   <meta name="theme-color" content="#0a0a0c" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -112,6 +113,31 @@
     body[data-density="compact"] main { gap: 0.75rem; }
     body[data-density="compact"] .glass-card { padding: 1rem !important; }
     body[data-density="compact"] .density-space { gap: 0.75rem !important; }
+    /* Bespoke Orbital Meridian brand icon interactions */
+    .brand-mark-wrap {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-well);
+      border: 1px solid var(--border-strong);
+      transition: transform 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+    }
+    .brand-mark-wrap .brand-needle {
+      transform-origin: 12px 12px;
+      transition: transform 0.35s var(--ease-out);
+    }
+    #brandWordmarkLink:hover .brand-mark-wrap {
+      border-color: var(--accent-1);
+      transform: translateY(-0.5px);
+    }
+    #brandWordmarkLink:hover .brand-needle {
+      transform: rotate(10deg);
+    }
+    body[data-mode="light"] .app-icon-dark-only { display: none; }
+    body[data-mode="dark"] .app-icon-light-only { display: none; }
 
     /* Architectural Matte Ambient Canvas */
     #spatialBgCanvas {
@@ -681,9 +707,17 @@
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-30 os-topbar">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
-      <!-- Zone 1: Clean single-line brand wordmark -->
+      <!-- Zone 1: Custom Orbital Meridian logo mark + single-line brand wordmark -->
       <a href="#today" id="brandWordmarkLink" class="flex items-center gap-2.5 min-w-0 shrink-0 whitespace-nowrap group">
-        <span class="w-2.5 h-2.5 rounded-[3px] bg-[var(--accent-1)] shrink-0 transition-transform group-hover:rotate-45"></span>
+        <span class="brand-mark-wrap shrink-0" aria-hidden="true">
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="7.25" stroke="currentColor" stroke-width="2.15" stroke-dasharray="12 2.6 9.5 2.4 17.8 2.6" stroke-dashoffset="-7.2" class="text-main"/>
+            <g class="brand-needle">
+              <polygon points="4.6,19.4 17.6,7.4 16.4,6.2" fill="var(--accent-1)"/>
+              <circle cx="18.6" cy="5.4" r="1.75" fill="var(--accent-1)"/>
+            </g>
+          </svg>
+        </span>
         <span id="navBrandTitle" class="text-[15px] font-bold tracking-tight text-main font-display whitespace-nowrap">2027 OS</span>
       </a>
 
@@ -702,31 +736,48 @@
         </button>
 
         <button id="btnOpenInsights" title="Personal Brief &amp; Patterns" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[34px] rounded-lg accent-btn text-xs font-semibold whitespace-nowrap shrink-0 tap-spring">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h3.5l2.2-5.5 3.6 9 2.6-6.5L16.8 13H21"/></svg>
           <span>Insights</span>
         </button>
 
         <button id="btnToggleModeWipe" title="Switch Dark / Light Mode" aria-label="Switch Dark or Light Mode" class="w-9 h-9 rounded-lg text-sub hover:text-main hover:bg-[var(--bg-surface)] flex items-center justify-center tap-spring shrink-0">
           <span class="icon-morph-wrap">
-            <svg id="modeIconSun" class="w-4 h-4 icon-morph-item is-hidden-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
-            <svg id="modeIconMoon" class="w-4 h-4 icon-morph-item is-visible-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+            <svg id="modeIconSun" class="w-[17px] h-[17px] icon-morph-item is-hidden-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M18.54 5.46l-1.42 1.42M6.88 17.12l-1.42 1.42"/>
+            </svg>
+            <svg id="modeIconMoon" class="w-[17px] h-[17px] icon-morph-item is-visible-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19.5 14.5A8.2 8.2 0 019.5 4.5a8.2 8.2 0 1010 10z"/>
+              <circle cx="17.2" cy="6.4" r="1.15" fill="var(--accent-1)" stroke="none"/>
+            </svg>
           </span>
         </button>
 
         <button id="btnOpenCmd" title="Quick Command (Cmd+K)" aria-label="Quick Command" class="hidden sm:flex items-center justify-center w-9 h-9 rounded-lg text-sub hover:text-main hover:bg-[var(--bg-surface)] tap-spring shrink-0">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" stroke-opacity="0.35"/>
+            <path d="M8.5 9.25l3.1 2.75-3.1 2.75M12.6 15h3.2"/>
+          </svg>
         </button>
 
         <button id="btnOpenSettings" title="Preferences" aria-label="Preferences" class="w-9 h-9 rounded-lg text-sub hover:text-main hover:bg-[var(--bg-surface)] flex items-center justify-center tap-spring shrink-0">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 7h6.5M14.5 7H20M4 12h10M18 12h2M4 17h3.5M11.5 17H20"/>
+            <circle cx="12.5" cy="7" r="2"/>
+            <circle cx="16" cy="12" r="2" stroke="var(--accent-1)"/>
+            <circle cx="9.5" cy="17" r="2"/>
           </svg>
         </button>
 
         <button id="btnOpenAccount" title="Account &amp; Sync" aria-label="Account and Sync" class="flex items-center gap-2 p-1 rounded-lg hover:bg-[var(--bg-surface)] text-xs font-medium text-main tap-spring shrink-0">
           <span class="relative w-7 h-7 rounded-full flex items-center justify-center shrink-0 overflow-hidden bg-[var(--bg-well)] border border-[var(--border-strong)]">
             <img id="navAccountImg" src="" alt="" class="hidden w-7 h-7 rounded-full object-cover" referrerpolicy="no-referrer" />
-            <span id="navAccountAvatarFallback" class="w-7 h-7 text-main text-[11px] font-bold flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></span>
+            <span id="navAccountAvatarFallback" class="w-7 h-7 text-main text-[11px] font-bold flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                <circle cx="12" cy="8.4" r="3.4"/>
+                <path d="M5.5 19.2c1.4-3.1 3.9-4.7 6.5-4.7s5.1 1.6 6.5 4.7"/>
+              </svg>
+            </span>
             <span id="navAccountDot" class="hidden"></span>
           </span>
           <span id="navAccountLabel" class="hidden">Sign in</span>
@@ -768,7 +819,11 @@
 
           <!-- Daily Story Wrap trigger -->
           <button id="btnOpenStoryCard" title="Generate shareable daily wrap card" class="surface-pill px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-main inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 tap-spring">
-            <svg class="w-3.5 h-3.5 text-sub" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <svg class="w-3.5 h-3.5 text-sub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3.5" width="16" height="17" rx="3"/>
+              <path d="M8 14.5l2.5-3 2.5 2.5 3-4"/>
+              <circle cx="16.5" cy="7.5" r="1.15" fill="var(--accent-1)" stroke="none"/>
+            </svg>
             <span>Daily Wrap</span>
           </button>
 
@@ -814,8 +869,11 @@
             </button>
             <button id="btnFitbitQuickAddStep" class="px-3.5 py-1.5 min-h-[36px] rounded-lg accent-btn text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 tap-spring">
               <span class="icon-morph-wrap !w-3.5 !h-3.5">
-                <svg id="iconSyncSpin" class="w-3.5 h-3.5 icon-morph-item is-visible-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                <svg id="iconSyncCheck" class="w-3.5 h-3.5 icon-morph-item is-hidden-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <svg id="iconSyncSpin" class="w-3.5 h-3.5 icon-morph-item is-visible-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 12a8 8 0 01-13.66 5.66L4 15.5M4 12a8 8 0 0113.66-5.66L20 8.5"/>
+                  <path d="M4 19.5v-4h4M20 4.5v4h-4"/>
+                </svg>
+                <svg id="iconSyncCheck" class="w-3.5 h-3.5 icon-morph-item is-hidden-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
               </span>
               <span id="labelSyncLive">Sync Live</span>
             </button>
@@ -1417,23 +1475,46 @@
   <nav class="md:hidden mobile-dock-shell" aria-label="Mobile navigation">
     <div class="grid grid-cols-5 gap-1 items-center">
       <button data-tab="dashboard" class="mobile-nav-btn mobile-dock-btn">
-        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 16.5h17"/>
+          <path d="M7 16.5a5 5 0 0110 0"/>
+          <path d="M12 4.5v2.2M5.8 8.3l1.5 1.5M18.2 8.3l-1.5 1.5"/>
+        </svg>
         <span>Today</span>
       </button>
       <button data-tab="maps" class="mobile-nav-btn mobile-dock-btn">
-        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
+        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8" stroke-dasharray="14 3.5 12 3.5 14 3.5" stroke-dashoffset="-4"/>
+          <path d="M8.5 15.5l6.1-5.6" stroke="currentColor"/>
+          <circle cx="15.8" cy="8.4" r="1.4" fill="currentColor" stroke="none"/>
+        </svg>
         <span>Goals</span>
       </button>
       <button id="btnMobileDockBrief" class="mobile-dock-btn mobile-dock-center" aria-label="Open Insights Brief">
-        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 13h3.2l2.1-5.5 3.4 9.2 2.4-6.4L15.9 13H21"/>
+        </svg>
         <span>Brief</span>
       </button>
       <button data-tab="week" class="mobile-nav-btn mobile-dock-btn">
-        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="5" width="17" height="15" rx="3.2"/>
+          <path d="M7.5 15.5v-4M10.5 15.5v-6.5M13.5 15.5v-3M16.5 15.5v-5.2"/>
+        </svg>
         <span>Week</span>
       </button>
       <button data-tab="year" class="mobile-nav-btn mobile-dock-btn">
-        <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="6.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="12" cy="6.5" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none" opacity="0.45"/>
+          <circle cx="6.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="12" cy="12" r="2" fill="var(--accent-1)" stroke="none"/>
+          <circle cx="17.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="6.5" cy="17.5" r="1.5" fill="currentColor" stroke="none" opacity="0.45"/>
+          <circle cx="12" cy="17.5" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="17.5" cy="17.5" r="1.5" fill="currentColor" stroke="none" opacity="0.45"/>
+        </svg>
         <span>Year</span>
       </button>
     </div>
@@ -1443,7 +1524,11 @@
   <div id="modalAccount" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
     <div class="glass-card rounded-2xl w-full max-w-md p-5 sm:p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-main">Account &amp; Sync</h2>
+        <div class="flex items-center gap-2.5">
+          <img src="/assets/app-icon-dark.jpg" alt="2027 OS" class="app-icon-dark-only w-8 h-8 rounded-[9px] object-cover shrink-0 border border-[var(--border-subtle)]" referrerpolicy="no-referrer" />
+          <img src="/assets/app-icon-light.jpg" alt="2027 OS" class="app-icon-light-only w-8 h-8 rounded-[9px] object-cover shrink-0 border border-[var(--border-subtle)]" referrerpolicy="no-referrer" />
+          <h2 class="text-base font-bold text-main">Account &amp; Sync</h2>
+        </div>
         <button id="btnCloseAccount" class="p-1.5 rounded-lg surface-pill text-sub hover:text-main" aria-label="Close">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
@@ -1582,7 +1667,11 @@
   <div id="modalSettings" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
     <div class="glass-card rounded-2xl w-full max-w-md p-5 sm:p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-main">Preferences &amp; Palette</h2>
+        <div class="flex items-center gap-2.5">
+          <img src="/assets/app-icon-dark.jpg" alt="2027 OS" class="app-icon-dark-only w-8 h-8 rounded-[9px] object-cover shrink-0 border border-[var(--border-subtle)]" referrerpolicy="no-referrer" />
+          <img src="/assets/app-icon-light.jpg" alt="2027 OS" class="app-icon-light-only w-8 h-8 rounded-[9px] object-cover shrink-0 border border-[var(--border-subtle)]" referrerpolicy="no-referrer" />
+          <h2 class="text-base font-bold text-main">Preferences &amp; Palette</h2>
+        </div>
         <button id="btnCloseSettings" class="p-1.5 rounded-lg surface-pill text-sub hover:text-main" aria-label="Close">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
@@ -1727,7 +1816,10 @@
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btnSyncHistory45" title="Sync last 45 days of Fitbit Air history" class="px-2.5 py-1.5 rounded-lg surface-pill text-main hover:bg-[var(--surface-hover)] text-xs font-medium transition-colors inline-flex items-center gap-1.5 whitespace-nowrap">
-            <svg id="iconHistSpin" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <svg id="iconHistSpin" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 12a8 8 0 01-13.66 5.66L4 15.5M4 12a8 8 0 0113.66-5.66L20 8.5"/>
+              <path d="M4 19.5v-4h4M20 4.5v4h-4"/>
+            </svg>
             <span id="labelHist45">45d Sync</span>
           </button>
           <button id="btnCloseInsights" class="p-1.5 rounded-lg surface-pill text-sub hover:text-main" aria-label="Close">
