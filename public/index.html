@@ -25,6 +25,10 @@
       --bg-row-solid: #151519;
       --bg-surface: rgba(255, 255, 255, 0.04);
       --bg-surface-hover: rgba(255, 255, 255, 0.08);
+      --surface-hover: var(--bg-surface-hover);
+      --heat-bg-0: rgba(255, 255, 255, 0.09);
+      --heat-border-0: rgba(255, 255, 255, 0.11);
+      --heat-mix-base: #18181f;
       --bg-well: #19191e;
       --text-primary: #f5f4f0;
       --text-secondary: #a1a09a;
@@ -55,6 +59,10 @@
       --bg-row-solid: rgba(255, 255, 255, 0.88);
       --bg-surface: rgba(255, 255, 255, 0.54);
       --bg-surface-hover: rgba(255, 255, 255, 0.82);
+      --surface-hover: rgba(20, 20, 19, 0.065);
+      --heat-bg-0: rgba(20, 20, 19, 0.09);
+      --heat-border-0: rgba(20, 20, 19, 0.13);
+      --heat-mix-base: #ffffff;
       --bg-well: rgba(235, 233, 226, 0.78);
       --text-primary: #141413;
       --text-secondary: #4e4d48;
@@ -573,14 +581,94 @@
     }
     .pillar-node:hover { transform: translate(-50%, -50%) scale(1.045); }
     .pillar-node.active { transform: translate(-50%, -50%) scale(1.07); }
+    .heat-grid {
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, 12px);
+      grid-auto-columns: 12px;
+      gap: 4px;
+    }
+    .heat-months {
+      display: grid;
+      grid-auto-flow: row;
+      gap: 4px;
+      height: 14px;
+      align-items: end;
+      font-size: 10px;
+      line-height: 1;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      color: var(--text-muted);
+      overflow: visible;
+    }
+    .heat-weekdays {
+      display: grid;
+      grid-template-rows: repeat(7, 12px);
+      gap: 4px;
+      font-size: 9px;
+      line-height: 12px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      color: var(--text-muted);
+      padding-top: 20px;
+      user-select: none;
+    }
+    .heat-spacer {
+      width: 12px;
+      height: 12px;
+    }
     .heat-cell {
-      width: 11px;
-      height: 11px;
-      border-radius: 2.5px;
-      transition: transform 0.12s ease;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      position: relative;
+      box-sizing: border-box;
+      background: var(--heat-bg-0);
+      border: 1px solid var(--heat-border-0);
+      transition: transform 0.14s var(--ease-out), box-shadow 0.14s ease, border-color 0.14s ease;
       cursor: pointer;
     }
-    .heat-cell:hover { transform: scale(1.38); outline: 1.5px solid var(--accent-1); z-index: 10; }
+    .heat-cell[data-heat-lvl="1"],
+    .heat-legend-swatch[data-heat-lvl="1"] {
+      background: color-mix(in srgb, var(--accent-1) 34%, var(--heat-mix-base));
+      border-color: color-mix(in srgb, var(--accent-1) 32%, transparent);
+    }
+    .heat-cell[data-heat-lvl="2"],
+    .heat-legend-swatch[data-heat-lvl="2"] {
+      background: color-mix(in srgb, var(--accent-1) 58%, var(--heat-mix-base));
+      border-color: color-mix(in srgb, var(--accent-1) 46%, transparent);
+    }
+    .heat-cell[data-heat-lvl="3"],
+    .heat-legend-swatch[data-heat-lvl="3"] {
+      background: color-mix(in srgb, var(--accent-1) 80%, var(--heat-mix-base));
+      border-color: color-mix(in srgb, var(--accent-1) 60%, transparent);
+    }
+    .heat-cell[data-heat-lvl="4"],
+    .heat-legend-swatch[data-heat-lvl="4"] {
+      background: var(--accent-1);
+      border-color: color-mix(in srgb, var(--accent-2) 60%, #ffffff 18%);
+    }
+    .heat-cell:hover,
+    .heat-cell.is-previewed {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 1.5px var(--bg-base), 0 0 0 3px var(--accent-1);
+      z-index: 20;
+    }
+    .heat-legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      box-sizing: border-box;
+      background: var(--heat-bg-0);
+      border: 1px solid var(--heat-border-0);
+    }
+    select option {
+      background: #16161b;
+      color: #f5f4f0;
+    }
+    body[data-mode="light"] select option {
+      background: #ffffff;
+      color: #141413;
+    }
     .drop-zone-active { border-color: var(--accent-1) !important; background: var(--accent-soft) !important; }
 
     /* Clean Scrollbars */
@@ -1709,31 +1797,45 @@
         <div id="yearRecordsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
       </div>
 
-      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div data-no-tilt class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span id="heatmapSummaryText" class="text-xs text-sub tabular-nums">0 active days logged</span>
           <div class="flex items-center gap-1.5 text-[11px] text-mute">
             <span>Less</span>
-            <span class="w-2.5 h-2.5 rounded-[3px] bg-[var(--surface-hover)] border border-[var(--border-subtle)]"></span>
-            <span class="w-2.5 h-2.5 rounded-[3px]" style="background:color-mix(in srgb, var(--accent-1) 28%, transparent)"></span>
-            <span class="w-2.5 h-2.5 rounded-[3px]" style="background:color-mix(in srgb, var(--accent-1) 52%, transparent)"></span>
-            <span class="w-2.5 h-2.5 rounded-[3px]" style="background:color-mix(in srgb, var(--accent-1) 76%, transparent)"></span>
-            <span class="w-2.5 h-2.5 rounded-[3px]" style="background:var(--accent-1)"></span>
+            <span class="heat-legend-swatch" data-heat-lvl="0"></span>
+            <span class="heat-legend-swatch" data-heat-lvl="1"></span>
+            <span class="heat-legend-swatch" data-heat-lvl="2"></span>
+            <span class="heat-legend-swatch" data-heat-lvl="3"></span>
+            <span class="heat-legend-swatch" data-heat-lvl="4"></span>
             <span>More</span>
           </div>
         </div>
-        <div class="overflow-x-auto pb-2 no-scrollbar">
-          <div id="yearMonthLabels" class="flex items-center justify-between text-[10px] font-mono text-mute mb-1.5 min-w-max gap-6 pr-2"></div>
-          <div id="yearHeatmapGrid" class="inline-grid grid-flow-col grid-rows-7 gap-1 min-w-max"></div>
+        <div class="overflow-x-auto no-scrollbar -mx-2 px-2 py-1.5">
+          <div class="inline-flex items-start gap-2 min-w-max pr-3">
+            <div class="heat-weekdays shrink-0" aria-hidden="true">
+              <span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span>
+            </div>
+            <div class="space-y-1.5">
+              <div id="yearMonthLabels" class="heat-months"></div>
+              <div id="yearHeatmapGrid" class="heat-grid"></div>
+            </div>
+          </div>
         </div>
-        <div id="heatmapHoverInfo" class="flex flex-wrap items-center justify-between gap-2 text-xs text-sub min-h-[24px] tabular-nums">Tap or hover any square to preview a day.</div>
+        <div id="heatmapHoverInfo" class="flex flex-wrap items-center justify-between gap-2 text-xs text-sub min-h-[26px] pt-0.5 tabular-nums border-t border-[var(--border-subtle)]">Tap or hover any square to preview a day.</div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-8 glass-card rounded-2xl p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-main">Last 14 Days — Sleep, Move &amp; Steps</span>
-            <span class="text-xs text-mute">Fitbit Air &amp; Daily Logs</span>
+        <div data-no-tilt class="lg:col-span-8 glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span id="trendChartTitle" class="text-xs font-semibold text-main">Last 14 Days — Sleep, Move &amp; Steps</span>
+              <span id="trendChartSubtitle" class="block text-[11px] text-mute">Fitbit Air &amp; Daily Logs</span>
+            </div>
+            <div id="trendRangeBtns" class="flex items-center surface-pill rounded-xl p-0.5 text-[11px]">
+              <button type="button" data-trend-range="14d" class="trend-range-btn seg-btn is-active !py-1 !px-2.5 whitespace-nowrap">14d</button>
+              <button type="button" data-trend-range="90d" class="trend-range-btn seg-btn !py-1 !px-2.5 whitespace-nowrap">90d</button>
+              <button type="button" data-trend-range="year" class="trend-range-btn seg-btn !py-1 !px-2.5 whitespace-nowrap">Year</button>
+            </div>
           </div>
           <div class="relative h-56">
             <canvas id="trendChartCanvas"></canvas>
@@ -2426,6 +2528,7 @@
       let pillarQuarterFilter = 'ALL';
       let selectedYear = new Date().getFullYear() >= 2027 ? 2027 : new Date().getFullYear();
       let heatmapMetric = 'momentum';
+      let trendRange = '14d';
       let journalSearch = '';
       let newPillarColor = 'coral';
       let resetConfirmPending = false;
@@ -3723,48 +3826,93 @@
       }
 
       function getHeatColor(level) {
-        if (level <= 0) return 'var(--surface-hover)';
-        if (level === 1) return 'color-mix(in srgb, var(--accent-1) 28%, transparent)';
-        if (level === 2) return 'color-mix(in srgb, var(--accent-1) 52%, transparent)';
-        if (level === 3) return 'color-mix(in srgb, var(--accent-1) 76%, transparent)';
+        if (level <= 0) return 'var(--heat-bg-0)';
+        if (level === 1) return 'color-mix(in srgb, var(--accent-1) 34%, var(--heat-mix-base))';
+        if (level === 2) return 'color-mix(in srgb, var(--accent-1) 58%, var(--heat-mix-base))';
+        if (level === 3) return 'color-mix(in srgb, var(--accent-1) 80%, var(--heat-mix-base))';
         return 'var(--accent-1)';
+      }
+
+      function formatHeatPreview(k) {
+        const d = state.days[k];
+        if (!d) return `<span><strong class="text-main font-mono">${k}</strong> — No logs yet</span>`;
+        const mom = computeDayMomentum(k);
+        const steps = Number(d.fitbit?.steps) || 0;
+        const slp = Number(d.sleep) || 0;
+        const mv = Number(d.move) || 0;
+        const pg = Number(d.reading) || 0;
+        const doneH = (state.habits || []).filter(h => d.habits?.[h.id] === 'done').length;
+        const totH = (state.habits || []).length;
+        let highlight = `Score ${mom}%`;
+        if (heatmapMetric === 'steps') highlight = `${steps.toLocaleString()} steps`;
+        else if (heatmapMetric === 'habits') highlight = `${doneH}/${totH} habits`;
+        else if (heatmapMetric === 'move') highlight = `${mv}m move`;
+        else if (heatmapMetric === 'sleep') highlight = `${slp.toFixed(1)}h sleep`;
+        else if (heatmapMetric === 'reading') highlight = `${pg} pages`;
+        return `<span class="flex flex-wrap items-center gap-x-2 gap-y-0.5"><strong class="text-main font-mono">${k}</strong><span class="font-semibold accent-text">${highlight}</span><span class="text-mute">· ${steps.toLocaleString()} steps · ${slp ? slp + 'h' : '0h'} · ${mv}m</span></span>`;
       }
 
       function renderYear() {
         document.querySelectorAll('.year-pick-btn').forEach(btn => {
           btn.classList.toggle('is-active', Number(btn.dataset.yearPick) === selectedYear);
         });
+        document.querySelectorAll('.trend-range-btn').forEach(btn => {
+          btn.classList.toggle('is-active', btn.dataset.trendRange === trendRange);
+        });
         document.getElementById('heatmapMetricSelect').value = heatmapMetric;
 
         const grid = document.getElementById('yearHeatmapGrid');
+        const mLabels = document.getElementById('yearMonthLabels');
         const startPad = (new Date(selectedYear, 0, 1).getDay() + 6) % 7;
         const totalDays = ((selectedYear % 4 === 0 && selectedYear % 100 !== 0) || selectedYear % 400 === 0) ? 366 : 365;
+        const totalCols = Math.ceil((startPad + totalDays) / 7);
         let cellsHtml = '';
-        for (let p = 0; p < startPad; p++) cellsHtml += `<div class="w-[11px] h-[11px]"></div>`;
+        for (let p = 0; p < startPad; p++) cellsHtml += `<div class="heat-spacer" aria-hidden="true"></div>`;
 
         let activeDaysCount = 0;
         const stepsGoal = Number(state.settings.stepsGoal) || 10000;
+        const moveGoal = Number(state.settings.moveGoal) || 30;
+        const sleepGoal = Number(state.settings.sleepGoal) || 8;
+        const readGoal = Number(state.settings.readGoal) || 20;
+        const habCount = (state.habits || []).length;
         for (let i = 0; i < totalDays; i++) {
           const key = formatDateKey(new Date(selectedYear, 0, 1 + i));
-          const d = state.days[key]; let ratio = 0;
+          const d = state.days[key]; let rawRatio = 0;
           if (d) {
-            if (heatmapMetric === 'momentum') ratio = computeDayMomentum(key) / 100;
-            else if (heatmapMetric === 'steps') ratio = Math.min(1, (d.fitbit?.steps || 0) / stepsGoal);
-            else if (heatmapMetric === 'habits') ratio = state.habits.length > 0 ? state.habits.filter(h => d.habits?.[h.id] === 'done').length / state.habits.length : 0;
-            else if (heatmapMetric === 'move') ratio = Math.min(1, (d.move || 0) / (state.settings.moveGoal || 30));
-            else if (heatmapMetric === 'sleep') ratio = Math.min(1, (d.sleep || 0) / (state.settings.sleepGoal || 8));
-            else if (heatmapMetric === 'reading') ratio = Math.min(1, (d.reading || 0) / (state.settings.readGoal || 20));
+            if (heatmapMetric === 'momentum') rawRatio = computeDayMomentum(key) / 100;
+            else if (heatmapMetric === 'steps') rawRatio = (Number(d.fitbit?.steps) || 0) / stepsGoal;
+            else if (heatmapMetric === 'habits') rawRatio = habCount > 0 ? state.habits.filter(h => d.habits?.[h.id] === 'done').length / habCount : 0;
+            else if (heatmapMetric === 'move') rawRatio = (Number(d.move) || 0) / moveGoal;
+            else if (heatmapMetric === 'sleep') rawRatio = (Number(d.sleep) || 0) / sleepGoal;
+            else if (heatmapMetric === 'reading') rawRatio = (Number(d.reading) || 0) / readGoal;
           }
+          const ratio = Math.max(0, Math.min(1, Number.isFinite(rawRatio) ? rawRatio : 0));
           if (ratio > 0) activeDaysCount++;
-          const level = ratio === 0 ? 0 : ratio < 0.3 ? 1 : ratio < 0.6 ? 2 : ratio < 0.85 ? 3 : 4;
-          cellsHtml += `<div data-heat-date="${key}" class="heat-cell" style="background:${getHeatColor(level)};" title="${key}"></div>`;
+          const level = ratio <= 0 ? 0 : ratio < 0.28 ? 1 : ratio < 0.56 ? 2 : ratio < 0.82 ? 3 : 4;
+          const prevCls = window._lastHeatPreview === key ? ' is-previewed' : '';
+          cellsHtml += `<div data-heat-date="${key}" data-heat-lvl="${level}" class="heat-cell${prevCls}" title="${key}"></div>`;
         }
         grid.innerHTML = cellsHtml;
-        document.getElementById('heatmapSummaryText').textContent = `${activeDaysCount} active days in ${selectedYear}`;
-        const mLabels = document.getElementById('yearMonthLabels');
+        const metricNames = { momentum: 'Momentum', steps: 'Steps', habits: 'Habits', move: 'Move', sleep: 'Sleep', reading: 'Reading' };
+        document.getElementById('heatmapSummaryText').textContent = `${activeDaysCount} active days in ${selectedYear} · ${metricNames[heatmapMetric] || 'Activity'}`;
         if (mLabels) {
-          mLabels.innerHTML = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map(m => `<span>${m}</span>`).join('');
+          mLabels.style.gridTemplateColumns = `repeat(${totalCols}, 12px)`;
+          const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          const jan1 = new Date(selectedYear, 0, 1);
+          let labelsHtml = '';
+          for (let m = 0; m < 12; m++) {
+            const firstOfMonth = new Date(selectedYear, m, 1);
+            const dayIdx = Math.round((firstOfMonth - jan1) / 86400000);
+            const col = Math.floor((startPad + dayIdx) / 7) + 1;
+            labelsHtml += `<span style="grid-column:${col};grid-row:1;white-space:nowrap;">${monthNames[m]}</span>`;
+          }
+          mLabels.innerHTML = labelsHtml;
         }
+
+        // Scope all Year view totals, averages, records & mood to selectedYear
+        const yearPrefix = `${selectedYear}-`;
+        const yearEntries = Object.entries(state.days || {}).filter(([k, dy]) => dy && k.startsWith(yearPrefix));
+
         // YTD Pace & Personal Records Trophy Shelf
         const now = new Date();
         const isCurrentYr = now.getFullYear() === selectedYear;
@@ -3776,12 +3924,14 @@
         if (paceBar) paceBar.style.width = `${pacePct}%`;
         const recGrid = document.getElementById('yearRecordsGrid');
         if (recGrid) {
-          let bestSteps = 0, bestStepsDay = '', bestSleepScore = 0, bestMove = 0, bestStreak = 0;
-          Object.entries(state.days || {}).forEach(([k, dy]) => {
-            if (!dy) return;
-            if ((dy.fitbit?.steps || 0) > bestSteps) { bestSteps = dy.fitbit.steps; bestStepsDay = k; }
-            if ((dy.fitbit?.sleepScore || 0) > bestSleepScore) bestSleepScore = dy.fitbit.sleepScore;
-            if ((dy.move || 0) > bestMove) bestMove = dy.move;
+          let bestSteps = 0, bestStepsDay = '', bestSleepScore = 0, bestSleepDay = '', bestMove = 0, bestStreak = 0;
+          yearEntries.forEach(([k, dy]) => {
+            const st = Number(dy.fitbit?.steps) || 0;
+            const ss = Number(dy.fitbit?.sleepScore) || 0;
+            const mv = Number(dy.move) || 0;
+            if (st > bestSteps) { bestSteps = st; bestStepsDay = k; }
+            if (ss > bestSleepScore) { bestSleepScore = ss; bestSleepDay = k; }
+            if (mv > bestMove) bestMove = mv;
           });
           (state.habits || []).forEach(h => {
             const s = computeHabitStreak(h.id, getTodayKey());
@@ -3791,67 +3941,120 @@
             <div class="surface-pill rounded-xl p-3">
               <div class="text-[10.5px] text-mute">Best Step Day</div>
               <div class="text-base font-mono font-bold text-main tabular-nums mt-0.5">${bestSteps > 0 ? bestSteps.toLocaleString() : '—'}</div>
-              <div class="text-[10px] text-sub truncate">${bestStepsDay || 'Sync history'}</div>
+              <div class="text-[10px] text-sub truncate">${bestStepsDay || `No ${selectedYear} logs`}</div>
             </div>
             <div class="surface-pill rounded-xl p-3">
               <div class="text-[10.5px] text-mute">Active Streak</div>
               <div class="text-base font-mono font-bold text-emerald-400 tabular-nums mt-0.5">${bestStreak > 0 ? `${bestStreak}d` : '—'}</div>
-              <div class="text-[10px] text-sub">Top habit chain</div>
+              <div class="text-[10px] text-sub">Current habit chain</div>
             </div>
             <div class="surface-pill rounded-xl p-3">
               <div class="text-[10.5px] text-mute">Peak Sleep Score</div>
               <div class="text-base font-mono font-bold text-indigo-400 tabular-nums mt-0.5">${bestSleepScore > 0 ? `${bestSleepScore}/100` : '—'}</div>
-              <div class="text-[10px] text-sub">All-time high</div>
+              <div class="text-[10px] text-sub">${bestSleepDay || `Best in ${selectedYear}`}</div>
             </div>
             <div class="surface-pill rounded-xl p-3">
               <div class="text-[10.5px] text-mute">Books Finished</div>
               <div class="text-base font-mono font-bold text-amber-400 tabular-nums mt-0.5">${state.settings.booksFinished || 0}</div>
-              <div class="text-[10px] text-sub">${bestMove > 0 ? `Top workout ${bestMove}m` : 'Keep logging'}</div>
+              <div class="text-[10px] text-sub">${bestMove > 0 ? `Top workout ${bestMove}m (${selectedYear})` : `Keep logging ${selectedYear}`}</div>
             </div>`;
         }
         const yearStrip = document.getElementById('yearTelemetryStrip');
         if (yearStrip) {
           let totSteps = 0, stepN = 0, totWorkMin = 0, totWorkSess = 0, totSleep = 0, slpN = 0, rhrSum = 0, rhrN = 0;
-          Object.values(state.days || {}).forEach(dy => {
-            if (!dy) return;
-            if (dy.fitbit?.steps > 0) { totSteps += dy.fitbit.steps; stepN++; }
-            if (dy.move > 0) totWorkMin += dy.move;
+          yearEntries.forEach(([, dy]) => {
+            const st = Number(dy.fitbit?.steps) || 0;
+            const mv = Number(dy.move) || 0;
+            const slp = Number(dy.sleep) || 0;
+            const rhr = Number(dy.fitbit?.rhr) || 0;
+            if (st > 0) { totSteps += st; stepN++; }
+            if (mv > 0) totWorkMin += mv;
             if (Array.isArray(dy.fitbit?.exercises)) totWorkSess += dy.fitbit.exercises.length;
-            if (dy.sleep > 0) { totSleep += dy.sleep; slpN++; }
-            if (dy.fitbit?.rhr > 0) { rhrSum += dy.fitbit.rhr; rhrN++; }
+            if (slp > 0) { totSleep += slp; slpN++; }
+            if (rhr > 0) { rhrSum += rhr; rhrN++; }
           });
           yearStrip.innerHTML = `
             <div class="glass-card rounded-2xl p-4">
-              <div class="text-xs text-sub font-medium">Total Steps</div>
+              <div class="text-xs text-sub font-medium">Total Steps · ${selectedYear}</div>
               <div class="text-2xl font-bold text-main mt-1 tabular-nums">${totSteps >= 1000 ? (totSteps / 1000).toFixed(1) + 'k' : totSteps}</div>
-              <div class="text-xs text-mute mt-0.5 tabular-nums">${stepN ? Math.round(totSteps / stepN).toLocaleString() + '/day avg' : 'Sync 45d history'}</div>
+              <div class="text-xs text-mute mt-0.5 tabular-nums">${stepN ? Math.round(totSteps / stepN).toLocaleString() + '/day avg (' + stepN + 'd)' : `No ${selectedYear} step logs`}</div>
             </div>
             <div class="glass-card rounded-2xl p-4">
-              <div class="text-xs text-sub font-medium">Workouts Logged</div>
+              <div class="text-xs text-sub font-medium">Workouts Logged · ${selectedYear}</div>
               <div class="text-2xl font-bold text-main mt-1 tabular-nums">${(totWorkMin / 60).toFixed(1)}h</div>
               <div class="text-xs text-mute mt-0.5 tabular-nums">${totWorkSess ? totWorkSess + ' sessions' : totWorkMin + ' active mins'}</div>
             </div>
             <div class="glass-card rounded-2xl p-4">
-              <div class="text-xs text-sub font-medium">Avg Sleep</div>
+              <div class="text-xs text-sub font-medium">Avg Sleep · ${selectedYear}</div>
               <div class="text-2xl font-bold text-main mt-1 tabular-nums">${slpN ? (totSleep / slpN).toFixed(1) + 'h' : '—'}</div>
               <div class="text-xs text-mute mt-0.5 tabular-nums">${slpN} nights tracked</div>
             </div>
             <div class="glass-card rounded-2xl p-4">
-              <div class="text-xs text-sub font-medium">Avg Resting HR</div>
+              <div class="text-xs text-sub font-medium">Avg Resting HR · ${selectedYear}</div>
               <div class="text-2xl font-bold text-main mt-1 tabular-nums">${rhrN ? Math.round(rhrSum / rhrN) + ' bpm' : '—'}</div>
               <div class="text-xs text-mute mt-0.5 tabular-nums">${rhrN ? rhrN + 'd baseline' : 'Awaiting sync'}</div>
             </div>
           `;
         }
 
+        // Trend chart series: 14d (daily), 90d (weekly buckets), or full selectedYear (monthly Jan-Dec)
         const labels = [], sleepSeries = [], moveSeries = [], stepsSeries = [];
+        let moveLabel = 'Move (min)';
         const ref = getTodayKey();
-        for (let i = 13; i >= 0; i--) {
-          const k = addDays(ref, -i);
-          labels.push(parseDateKey(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
-          sleepSeries.push(state.days[k]?.sleep || 0);
-          moveSeries.push(state.days[k]?.move || 0);
-          stepsSeries.push(Math.round((state.days[k]?.fitbit?.steps || 0) / 100) / 10);
+        const titleEl = document.getElementById('trendChartTitle');
+        const subEl = document.getElementById('trendChartSubtitle');
+        if (trendRange === '90d') {
+          if (titleEl) titleEl.textContent = 'Last 90 Days — Weekly Averages';
+          if (subEl) subEl.textContent = 'Avg Sleep, Avg Steps (k) & Weekly Move (min)';
+          for (let w = 12; w >= 0; w--) {
+            const endOff = -w * 7;
+            const startKey = addDays(ref, endOff - 6);
+            labels.push(parseDateKey(startKey).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+            let slpSum = 0, slpN = 0, stpSum = 0, stpN = 0, mvSum = 0;
+            for (let dIdx = 0; dIdx < 7; dIdx++) {
+              const dk = addDays(startKey, dIdx);
+              const dy = state.days[dk];
+              if (!dy) continue;
+              const sl = Number(dy.sleep) || 0, st = Number(dy.fitbit?.steps) || 0, mv = Number(dy.move) || 0;
+              if (sl > 0) { slpSum += sl; slpN++; }
+              if (st > 0) { stpSum += st; stpN++; }
+              mvSum += mv;
+            }
+            sleepSeries.push(slpN ? Math.round((slpSum / slpN) * 10) / 10 : 0);
+            stepsSeries.push(stpN ? Math.round((stpSum / stpN) / 100) / 10 : 0);
+            moveSeries.push(mvSum);
+          }
+        } else if (trendRange === 'year') {
+          if (titleEl) titleEl.textContent = `${selectedYear} Monthly Overview`;
+          if (subEl) subEl.textContent = 'Avg Sleep, Avg Steps (k) & Total Move (hrs)';
+          moveLabel = 'Move (hrs)';
+          const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          for (let m = 0; m < 12; m++) {
+            const mm = String(m + 1).padStart(2, '0');
+            const mPrefix = `${selectedYear}-${mm}-`;
+            labels.push(monthNames[m]);
+            let slpSum = 0, slpN = 0, stpSum = 0, stpN = 0, mvMin = 0;
+            yearEntries.forEach(([k, dy]) => {
+              if (!k.startsWith(mPrefix)) return;
+              const sl = Number(dy.sleep) || 0, st = Number(dy.fitbit?.steps) || 0, mv = Number(dy.move) || 0;
+              if (sl > 0) { slpSum += sl; slpN++; }
+              if (st > 0) { stpSum += st; stpN++; }
+              mvMin += mv;
+            });
+            sleepSeries.push(slpN ? Math.round((slpSum / slpN) * 10) / 10 : 0);
+            stepsSeries.push(stpN ? Math.round((stpSum / stpN) / 100) / 10 : 0);
+            moveSeries.push(Math.round((mvMin / 60) * 10) / 10);
+          }
+        } else {
+          if (titleEl) titleEl.textContent = 'Last 14 Days — Sleep, Move & Steps';
+          if (subEl) subEl.textContent = 'Fitbit Air & Daily Logs';
+          for (let i = 13; i >= 0; i--) {
+            const k = addDays(ref, -i);
+            labels.push(parseDateKey(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+            sleepSeries.push(Number(state.days[k]?.sleep) || 0);
+            moveSeries.push(Number(state.days[k]?.move) || 0);
+            stepsSeries.push(Math.round(((Number(state.days[k]?.fitbit?.steps) || 0) / 100)) / 10);
+          }
         }
 
         const canvas = document.getElementById('trendChartCanvas');
@@ -3870,7 +4073,7 @@
               datasets: [
                 { type: 'line', label: 'Sleep (hrs)', data: sleepSeries, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.10)', borderWidth: 2, tension: 0.32, fill: true, yAxisID: 'yLeft' },
                 { type: 'line', label: 'Steps (k)', data: stepsSeries, borderColor: isLight ? '#18181b' : '#f4f4f5', borderWidth: 1.75, borderDash: [4, 3], tension: 0.32, yAxisID: 'yLeft' },
-                { type: 'bar', label: 'Move (min)', data: moveSeries, backgroundColor: accent, borderRadius: 5, yAxisID: 'yRight' }
+                { type: 'bar', label: moveLabel, data: moveSeries, backgroundColor: accent, borderRadius: 5, yAxisID: 'yRight' }
               ]
             },
             options: {
@@ -3878,7 +4081,7 @@
               interaction: { mode: 'index', intersect: false },
               plugins: { legend: { labels: { color: textSub, boxWidth: 10, font: { size: 11 } } } },
               scales: {
-                x: { ticks: { color: textMute, font: { size: 10 } }, grid: { display: false } },
+                x: { ticks: { color: textMute, font: { size: 10 }, maxRotation: 0, autoSkip: true }, grid: { display: false } },
                 yLeft: { position: 'left', min: 0, ticks: { color: textSub, font: { size: 10 } }, grid: { color: gridCol } },
                 yRight: { position: 'right', min: 0, ticks: { color: accent, font: { size: 10 } }, grid: { display: false } }
               }
@@ -3887,12 +4090,12 @@
         }
 
         const moodCounts = {}; MOODS.forEach(m => { moodCounts[m] = 0; });
-        let totalMoodDays = 0, allLogged = 0;
-        Object.values(state.days).forEach(d => {
-          if (d && (d.sleep || d.move || d.reading || d.mood || d.oneLine || d.fitbit?.steps || Object.values(d.habits || {}).some(Boolean))) allLogged++;
+        let totalMoodDays = 0, yearLogged = 0;
+        yearEntries.forEach(([, d]) => {
+          if (d && (d.sleep || d.move || d.reading || d.mood || d.oneLine || d.fitbit?.steps || Object.values(d.habits || {}).some(Boolean))) yearLogged++;
           if (d && d.mood && moodCounts[d.mood] !== undefined) { moodCounts[d.mood]++; totalMoodDays++; }
         });
-        document.getElementById('allTimeDaysLogged').textContent = `${allLogged} days logged`;
+        document.getElementById('allTimeDaysLogged').textContent = `${yearLogged} days in ${selectedYear}`;
         document.getElementById('yearMoodBreakdown').innerHTML = MOODS.slice().reverse().map(m => {
           const c = moodCounts[m], pct = totalMoodDays > 0 ? Math.round((c / totalMoodDays) * 100) : 0;
           return `
@@ -4658,24 +4861,39 @@
           }
         });
       })();
-      document.querySelectorAll('.year-pick-btn').forEach(btn => btn.addEventListener('click', () => { selectedYear = Number(btn.dataset.yearPick); renderYear(); }));
-      document.getElementById('heatmapMetricSelect').addEventListener('change', (e) => { heatmapMetric = e.target.value; renderYear(); });
+      document.querySelectorAll('.year-pick-btn').forEach(btn => btn.addEventListener('click', () => {
+        selectedYear = Number(btn.dataset.yearPick);
+        window._lastHeatPreview = null;
+        haptic(6);
+        renderYear();
+      }));
+      document.querySelectorAll('.trend-range-btn').forEach(btn => btn.addEventListener('click', () => {
+        trendRange = btn.dataset.trendRange || '14d';
+        haptic(6);
+        renderYear();
+      }));
+      document.getElementById('heatmapMetricSelect').addEventListener('change', (e) => {
+        heatmapMetric = e.target.value;
+        renderYear();
+        if (window._lastHeatPreview) {
+          const infoEl = document.getElementById('heatmapHoverInfo');
+          if (infoEl) infoEl.innerHTML = `${formatHeatPreview(window._lastHeatPreview)}<button type="button" data-open-heat-day="${window._lastHeatPreview}" class="px-2.5 py-1 rounded-lg accent-btn text-[11px] font-semibold">Open day</button>`;
+        }
+      });
       document.getElementById('yearHeatmapGrid').addEventListener('mouseover', (e) => {
         const cell = e.target.closest('[data-heat-date]'); if (!cell) return;
-        const k = cell.dataset.heatDate, d = state.days[k];
-        document.getElementById('heatmapHoverInfo').innerHTML = !d
-          ? `<span>${k} — No logs yet</span><button type="button" data-open-heat-day="${k}" class="font-semibold accent-text hover:underline">Open →</button>`
-          : `<span>${k} · Score ${computeDayMomentum(k)}% · ${(d.fitbit?.steps || 0).toLocaleString()} steps · ${d.sleep || 0}h · ${d.move || 0}m</span><button type="button" data-open-heat-day="${k}" class="font-semibold accent-text hover:underline">Open →</button>`;
+        const k = cell.dataset.heatDate;
+        document.getElementById('heatmapHoverInfo').innerHTML = `${formatHeatPreview(k)}<button type="button" data-open-heat-day="${k}" class="font-semibold accent-text hover:underline whitespace-nowrap">Open →</button>`;
       });
       document.getElementById('yearHeatmapGrid').addEventListener('click', (e) => {
         const cell = e.target.closest('[data-heat-date]'); if (!cell) return;
-        const k = cell.dataset.heatDate, d = state.days[k];
+        const k = cell.dataset.heatDate;
         if (window.innerWidth < 640 && window._lastHeatPreview !== k) {
           window._lastHeatPreview = k;
+          document.querySelectorAll('#yearHeatmapGrid .heat-cell.is-previewed').forEach(el => el.classList.remove('is-previewed'));
+          cell.classList.add('is-previewed');
           haptic(6);
-          document.getElementById('heatmapHoverInfo').innerHTML = !d
-            ? `<span>${k} — No logs yet</span><button type="button" data-open-heat-day="${k}" class="px-2.5 py-1 rounded-lg accent-btn text-[11px] font-semibold">Open day</button>`
-            : `<span>${k} · ${computeDayMomentum(k)}% · ${(d.fitbit?.steps || 0).toLocaleString()} steps · ${d.sleep || 0}h</span><button type="button" data-open-heat-day="${k}" class="px-2.5 py-1 rounded-lg accent-btn text-[11px] font-semibold">Open day</button>`;
+          document.getElementById('heatmapHoverInfo').innerHTML = `${formatHeatPreview(k)}<button type="button" data-open-heat-day="${k}" class="px-2.5 py-1 rounded-lg accent-btn text-[11px] font-semibold whitespace-nowrap">Open day</button>`;
           return;
         }
         selectedDate = k; activeTab = 'dashboard'; renderAll();
