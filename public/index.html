@@ -685,10 +685,44 @@
       background: var(--glass-control);
       border: 1px solid var(--border-subtle);
     }
-    /* Smooth frosted blur on modal overlays */
-    #modalSettings, #modalAddPillar, #modalCmd, #modalFitbit, #modalAccount, #modalStoryCard {
+    /* Smooth frosted blur on modal overlays + native mobile bottom sheets */
+    #modalSettings, #modalAddPillar, #modalCmd, #modalFitbit, #modalAccount, #modalStoryCard, #modalQuickAdd, #modalMetricDetail, #modalEditPillar {
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+    }
+    @keyframes sheetSlideUp {
+      from { transform: translateY(28px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-modal > div {
+      position: relative;
+      animation: sheetSlideUp 0.24s var(--ease-out);
+    }
+    @media (max-width: 639px) {
+      .sheet-modal {
+        align-items: flex-end !important;
+        padding: 0 !important;
+      }
+      .sheet-modal > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        border-radius: 26px 26px 0 0 !important;
+        border-bottom: none !important;
+        padding-top: 26px !important;
+        padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+        max-height: 90dvh !important;
+      }
+      .sheet-modal > div::before {
+        content: '';
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 38px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border-strong);
+      }
     }
 
     /* High-contrast Light Mode adjustments for utility classes used in JS strings */
@@ -727,7 +761,10 @@
     body[data-mode="light"] #modalCmd,
     body[data-mode="light"] #modalFitbit,
     body[data-mode="light"] #modalAccount,
-    body[data-mode="light"] #modalStoryCard {
+    body[data-mode="light"] #modalStoryCard,
+    body[data-mode="light"] #modalQuickAdd,
+    body[data-mode="light"] #modalMetricDetail,
+    body[data-mode="light"] #modalEditPillar {
       background-color: rgba(20, 20, 19, 0.28) !important;
     }
 
@@ -908,6 +945,10 @@
           </span>
         </button>
 
+        <button id="btnOpenQuickAdd" title="Quick Add" aria-label="Quick Add" class="md:hidden w-9 h-9 rounded-lg surface-pill text-main flex items-center justify-center tap-spring shrink-0">
+          <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+
         <button id="btnOpenCmd" title="Quick Command (Cmd+K)" aria-label="Quick Command" class="hidden sm:flex items-center justify-center w-9 h-9 rounded-lg text-sub hover:text-main hover:bg-[var(--bg-surface)] tap-spring shrink-0">
           <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" stroke-opacity="0.35"/>
@@ -963,12 +1004,17 @@
           <span id="navMobileSub" class="hidden"></span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <!-- Quiet tactile water counter -->
-          <div class="flex items-center gap-2.5 pr-3 border-r border-[var(--border-subtle)]">
-            <span class="text-xs font-medium text-sub">Water</span>
-            <div id="waterDrops" class="flex items-center gap-1"></div>
-            <span id="waterCountLabel" class="text-xs font-mono text-main tabular-nums">0/8</span>
+        <div class="flex items-center justify-between sm:justify-start flex-wrap gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
+          <!-- Tactile water counter (compact chip on mobile, 8-dot strip on desktop) -->
+          <div class="flex items-center gap-2 sm:gap-2.5 sm:pr-3 sm:border-r border-[var(--border-subtle)]">
+            <span class="hidden sm:inline text-xs font-medium text-sub">Water</span>
+            <div id="waterDrops" class="hidden sm:flex items-center gap-1"></div>
+            <div class="sm:hidden flex items-center surface-pill rounded-xl p-0.5 gap-0.5">
+              <button type="button" id="btnWaterMinusMobile" class="w-8 h-8 rounded-lg flex items-center justify-center text-sub hover:text-main font-mono text-sm tap-spring" aria-label="Remove glass of water">−</button>
+              <span id="waterCountMobile" class="px-1.5 text-xs font-mono font-semibold text-main tabular-nums">0/8</span>
+              <button type="button" id="btnWaterPlusMobile" class="w-8 h-8 rounded-lg accent-btn flex items-center justify-center font-mono text-sm font-bold tap-spring" aria-label="Add glass of water">+</button>
+            </div>
+            <span id="waterCountLabel" class="hidden sm:inline text-xs font-mono text-main tabular-nums">0/8</span>
             <span id="waterSyncedHint" class="hidden text-[11px] font-mono text-sub tabular-nums"></span>
           </div>
 
@@ -1035,93 +1081,101 @@
           </div>
         </div>
 
-        <!-- Primary 4 Metrics with inline 7-day sparklines -->
+        <!-- Primary 4 Metrics with inline 7-day sparklines (tap any to inspect 14d trend) -->
         <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border-subtle)] -mx-5 sm:-mx-6">
-          <div class="px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5">
-            <div class="flex items-center justify-between text-xs text-sub">
+          <button type="button" data-metric-inspect="steps" class="text-left px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5 hover:bg-[var(--bg-surface)]/60 transition-colors tap-spring">
+            <div class="flex items-center justify-between text-xs text-sub w-full">
               <span>Steps</span>
               <span id="fbStepsGoalLabel" class="font-mono text-[11px] text-mute tabular-nums">/ 10k</span>
             </div>
-            <div class="flex items-end justify-between gap-2">
+            <div class="flex items-end justify-between gap-2 w-full">
               <div id="fbStepsValue" class="text-2xl sm:text-[28px] font-bold text-main odometer">0</div>
               <div id="sparkSteps" class="shrink-0 opacity-85"></div>
             </div>
             <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden">
               <div id="fbStepsBar" class="h-full rounded-full bg-[var(--accent-1)] transition-all duration-500" style="width:0%"></div>
             </div>
-          </div>
+          </button>
 
-          <div class="px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5 border-l border-[var(--border-subtle)] lg:border-l-0">
-            <div class="flex items-center justify-between text-xs text-sub">
+          <button type="button" data-metric-inspect="rhr" class="text-left px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5 border-l border-[var(--border-subtle)] lg:border-l-0 hover:bg-[var(--bg-surface)]/60 transition-colors tap-spring">
+            <div class="flex items-center justify-between text-xs text-sub w-full">
               <span>Resting HR</span>
               <span class="font-mono text-[11px] text-mute">bpm</span>
             </div>
-            <div class="flex items-end justify-between gap-2">
+            <div class="flex items-end justify-between gap-2 w-full">
               <div id="fbRhrValue" class="text-2xl sm:text-[28px] font-bold text-main odometer">—</div>
               <div id="sparkRhr" class="shrink-0 opacity-85"></div>
             </div>
             <div id="fbRhrStatus" class="text-xs text-mute">Sync or log</div>
-          </div>
+          </button>
 
-          <div class="px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5">
-            <div class="flex items-center justify-between text-xs text-sub">
+          <button type="button" data-metric-inspect="azm" class="text-left px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5 hover:bg-[var(--bg-surface)]/60 transition-colors tap-spring">
+            <div class="flex items-center justify-between text-xs text-sub w-full">
               <span>Active Zone</span>
               <span class="font-mono text-[11px] text-mute">AZM</span>
             </div>
-            <div class="flex items-end justify-between gap-2">
+            <div class="flex items-end justify-between gap-2 w-full">
               <div id="fbAzmValue" class="text-2xl sm:text-[28px] font-bold text-main odometer">0 min</div>
               <div id="sparkAzm" class="shrink-0 opacity-85"></div>
             </div>
             <div id="fbAzmSub" class="text-xs text-mute">Fat burn, cardio &amp; peak</div>
-          </div>
+          </button>
 
-          <div class="px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5 border-l border-[var(--border-subtle)] lg:border-l-0">
-            <div class="flex items-center justify-between text-xs text-sub">
+          <button type="button" data-metric-inspect="sleepScore" class="text-left px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5 border-l border-[var(--border-subtle)] lg:border-l-0 hover:bg-[var(--bg-surface)]/60 transition-colors tap-spring">
+            <div class="flex items-center justify-between text-xs text-sub w-full">
               <span>Sleep Score</span>
               <span id="fbCalValue" class="font-mono text-[11px] text-mute tabular-nums">— kcal</span>
             </div>
-            <div class="flex items-end justify-between gap-2">
+            <div class="flex items-end justify-between gap-2 w-full">
               <div id="fbSleepScoreValue" class="text-2xl sm:text-[28px] font-bold text-main odometer">—</div>
               <div id="sparkSleep" class="shrink-0 opacity-85"></div>
             </div>
             <div id="fbSleepScoreLabel" class="text-xs text-mute">Out of 100</div>
-          </div>
+          </button>
         </div>
 
-        <!-- Secondary Vitals Strip (Unboxed hairline row) -->
-        <div class="pt-3.5 border-t border-[var(--border-subtle)] grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-4 gap-y-3 text-left">
-          <div>
-            <div class="text-[11px] text-mute" title="Plews et al. ln(RMSSD) z-score + NSF Sleep + RHR z-score + SpO2/Resp/Temp + ACWR overload adjustment">Readiness (est.)</div>
-            <div id="fbReadinessVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-mute" title="Edwards (1993) HR-Zone TRIMP scaled 0–21 (logarithmic) with 7d:28d ACWR">Load (est.)</div>
-            <div id="fbLoadVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-mute" title="Autonomic sympathetic z-score proxy from HRV, RHR, Resp Rate & Skin Temp (non-EDA)">Stress (est.)</div>
-            <div id="fbStressVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-mute">HRV</div>
-            <div id="fbHrvVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-mute">SpO2</div>
-            <div id="fbSpo2Val" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
-          <div>
-            <div id="fbVo2Label" class="text-[11px] text-mute">VO2 Max</div>
-            <div id="fbVo2Val" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-mute">Resp Rate</div>
-            <div id="fbRespVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-mute">Dist / Floors</div>
-            <div id="fbDistFloorsVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
-          </div>
+        <!-- Secondary Vitals Strip (Frosted Baseline Micro-Gauge Cards — tap any to inspect) -->
+        <div class="pt-4 border-t border-[var(--border-subtle)] grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-left">
+          <button type="button" data-metric-inspect="readiness" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div class="text-[10.5px] text-mute leading-tight">Readiness</div>
+            <div id="fbReadinessVal" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbReadinessBar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width:0%"></div></div>
+          </button>
+          <button type="button" data-metric-inspect="load" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div class="text-[10.5px] text-mute leading-tight">Cardio Load</div>
+            <div id="fbLoadVal" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbLoadBar" class="h-full rounded-full bg-[var(--accent-1)] transition-all duration-500" style="width:0%"></div></div>
+          </button>
+          <button type="button" data-metric-inspect="stress" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div class="text-[10.5px] text-mute leading-tight">Stress Proxy</div>
+            <div id="fbStressVal" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbStressBar" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width:0%"></div></div>
+          </button>
+          <button type="button" data-metric-inspect="hrv" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div class="text-[10.5px] text-mute leading-tight">HRV</div>
+            <div id="fbHrvVal" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbHrvBar" class="h-full rounded-full bg-teal-400 transition-all duration-500" style="width:0%"></div></div>
+          </button>
+          <button type="button" data-metric-inspect="spo2" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div class="text-[10.5px] text-mute leading-tight">SpO2</div>
+            <div id="fbSpo2Val" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbSpo2Bar" class="h-full rounded-full bg-sky-400 transition-all duration-500" style="width:0%"></div></div>
+          </button>
+          <button type="button" data-metric-inspect="vo2" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div id="fbVo2Label" class="text-[10.5px] text-mute leading-tight">VO2 Max</div>
+            <div id="fbVo2Val" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbVo2Bar" class="h-full rounded-full bg-indigo-400 transition-all duration-500" style="width:0%"></div></div>
+          </button>
+          <button type="button" data-metric-inspect="resp" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div class="text-[10.5px] text-mute leading-tight">Resp Rate</div>
+            <div id="fbRespVal" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbRespBar" class="h-full rounded-full bg-cyan-400 transition-all duration-500" style="width:0%"></div></div>
+          </button>
+          <button type="button" data-metric-inspect="dist" class="surface-pill rounded-xl p-2.5 text-left hover:border-[var(--border-strong)] transition-colors tap-spring flex flex-col justify-between gap-1.5">
+            <div class="text-[10.5px] text-mute leading-tight">Dist / Floors</div>
+            <div id="fbDistFloorsVal" class="text-sm font-mono font-semibold text-main tabular-nums">—</div>
+            <div class="h-1 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div id="fbDistBar" class="h-full rounded-full bg-violet-400 transition-all duration-500" style="width:0%"></div></div>
+          </button>
         </div>
 
         <!-- Quiet Reconnect Notice (only shown when new optional Google Health scopes returned 403) -->
@@ -1431,6 +1485,10 @@
                 <span class="text-xs font-medium text-sub w-16 shrink-0">Energy</span>
                 <div id="energyButtons" class="grid grid-cols-5 gap-1.5 flex-1"></div>
               </div>
+              <div class="flex flex-col sm:flex-row sm:items-start gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                <span class="text-xs font-medium text-sub w-16 shrink-0 sm:pt-1">Tags</span>
+                <div id="contextTagButtons" class="flex flex-wrap gap-1.5 flex-1"></div>
+              </div>
             </div>
           </div>
 
@@ -1453,6 +1511,9 @@
             <div id="journalLinePanel" class="space-y-3">
               <form id="formOneLine" class="flex items-center gap-2">
                 <input id="inputOneLine" type="text" maxlength="160" placeholder="One line worth remembering about today..." class="flex-1 surface-pill rounded-xl px-3.5 py-2.5 min-h-[42px] text-sm text-main placeholder-[var(--text-muted)]" />
+                <button id="btnVoiceMemory" type="button" title="Dictate memory" aria-label="Dictate memory" class="hidden w-[42px] h-[42px] rounded-xl surface-pill text-sub hover:text-main flex items-center justify-center shrink-0 tap-spring">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+                </button>
                 <button id="btnSaveOneLine" type="submit" class="px-4 py-2.5 min-h-[42px] rounded-xl accent-btn text-xs sm:text-sm font-semibold shrink-0 tap-spring">Save</button>
               </form>
               <div class="flex items-center justify-between gap-2">
@@ -1466,7 +1527,7 @@
             <div id="journalScratchPanel" class="hidden space-y-2">
               <textarea id="inputDailyScratchpad" rows="5" placeholder="Freeform brain dump, meeting notes, shower thoughts, tomorrow's loose ends..." class="w-full surface-pill rounded-xl p-3.5 text-sm text-main placeholder-[var(--text-muted)] resize-none leading-relaxed"></textarea>
               <div class="flex items-center justify-between text-[11px] text-mute">
-                <span>Autosaved per day to your browser &amp; cloud</span>
+                <span id="scratchStorageHint">Autosaved per day locally</span>
                 <span id="scratchSavedHint" class="text-emerald-400 opacity-0 transition-opacity font-medium">Saved</span>
               </div>
             </div>
@@ -1554,6 +1615,17 @@
       </div>
 
       <div id="weekSummaryCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <div id="weekRhythmCard" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-main">7-Day Rhythm</span>
+          <div class="flex items-center surface-pill rounded-lg p-0.5 text-[11px]">
+            <button type="button" data-rhythm-metric="momentum" class="rhythm-metric-btn seg-btn is-active !py-1 !px-2">Score</button>
+            <button type="button" data-rhythm-metric="steps" class="rhythm-metric-btn seg-btn !py-1 !px-2">Steps</button>
+            <button type="button" data-rhythm-metric="sleep" class="rhythm-metric-btn seg-btn !py-1 !px-2">Sleep</button>
+          </div>
+        </div>
+        <div id="weekRhythmBars" class="grid grid-cols-7 gap-2 items-end h-28 pt-2"></div>
+      </div>
       <div id="weekDaysGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3"></div>
 
       <div class="glass-card rounded-2xl p-5 space-y-3">
@@ -1590,6 +1662,18 @@
 
       <div id="yearTelemetryStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
+      <!-- Personal Records Trophy Shelf & YTD Pace -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-main">Personal Records &amp; Pace</span>
+          <span id="yearPaceLabel" class="text-[11px] font-mono text-mute tabular-nums">Day 1 / 365</span>
+        </div>
+        <div class="h-1.5 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden">
+          <div id="yearPaceBar" class="h-full rounded-full bg-[var(--accent-1)] transition-all duration-500" style="width:0%"></div>
+        </div>
+        <div id="yearRecordsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
       <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span id="heatmapSummaryText" class="text-xs text-sub tabular-nums">0 active days logged</span>
@@ -1603,10 +1687,11 @@
             <span>More</span>
           </div>
         </div>
-        <div class="overflow-x-auto pb-2">
+        <div class="overflow-x-auto pb-2 no-scrollbar">
+          <div id="yearMonthLabels" class="flex items-center justify-between text-[10px] font-mono text-mute mb-1.5 min-w-max gap-6 pr-2"></div>
           <div id="yearHeatmapGrid" class="inline-grid grid-flow-col grid-rows-7 gap-1 min-w-max"></div>
         </div>
-        <div id="heatmapHoverInfo" class="text-xs text-sub h-4 tabular-nums">Hover over any square to preview a day.</div>
+        <div id="heatmapHoverInfo" class="flex flex-wrap items-center justify-between gap-2 text-xs text-sub min-h-[24px] tabular-nums">Tap or hover any square to preview a day.</div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1681,7 +1766,7 @@
   </nav>
 
   <!-- ==================== GOOGLE ACCOUNT & AUTO-SYNC MODAL ==================== -->
-  <div id="modalAccount" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+  <div id="modalAccount" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
     <div class="glass-card rounded-2xl w-full max-w-md p-5 sm:p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
@@ -1751,7 +1836,7 @@
   </div>
 
   <!-- ==================== FITBIT AIR SYNC MODAL ==================== -->
-  <div id="modalFitbit" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+  <div id="modalFitbit" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
     <div class="glass-card rounded-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-main">Fitbit Air Sync</h2>
@@ -1824,7 +1909,7 @@
   </div>
 
   <!-- ==================== SETTINGS & THEME MODAL ==================== -->
-  <div id="modalSettings" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+  <div id="modalSettings" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
     <div class="glass-card rounded-2xl w-full max-w-md p-5 sm:p-6 space-y-5 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
@@ -1902,7 +1987,7 @@
   </div>
 
   <!-- ==================== ADD PILLAR MODAL ==================== -->
-  <div id="modalAddPillar" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+  <div id="modalAddPillar" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
     <div class="glass-card rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-main">Add 2027 Focus Pillar</h2>
@@ -1931,7 +2016,7 @@
   </div>
 
   <!-- ==================== DAILY WRAP 9:16 STORY CARD MODAL ==================== -->
-  <div id="modalStoryCard" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+  <div id="modalStoryCard" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
     <div class="glass-card rounded-2xl w-full max-w-sm p-4 sm:p-5 space-y-4 border border-[var(--border-strong)] shadow-2xl max-h-[92dvh] overflow-y-auto elastic-scroll">
       <div class="flex items-center justify-between gap-2">
         <div>
@@ -1960,6 +2045,112 @@
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
         <span>Download Story PNG</span>
       </button>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE QUICK-ADD ACTION SHEET ==================== -->
+  <div id="modalQuickAdd" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+    <div class="glass-card rounded-2xl w-full max-w-sm p-5 space-y-4 border border-[var(--border-strong)] shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-main">Quick Action</h2>
+          <p class="text-xs text-sub">Log or jump from anywhere</p>
+        </div>
+        <button id="btnCloseQuickAdd" class="p-1.5 rounded-lg surface-pill text-sub hover:text-main" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-quick-action="water" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
+          <div class="text-sm font-bold text-main">+1 Water</div>
+          <div class="text-[11px] text-sub">Log a glass now</div>
+        </button>
+        <button type="button" data-quick-action="steps" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
+          <div class="text-sm font-bold text-main">Quick Log</div>
+          <div class="text-[11px] text-sub">Biometrics &amp; sleep</div>
+        </button>
+        <button type="button" data-quick-action="memory" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
+          <div class="text-sm font-bold text-main">One-Line Memory</div>
+          <div class="text-[11px] text-sub">Capture a moment</div>
+        </button>
+        <button type="button" data-quick-action="task" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
+          <div class="text-sm font-bold text-main">Add Priority</div>
+          <div class="text-[11px] text-sub">Focus for today</div>
+        </button>
+        <button type="button" data-quick-action="timer" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
+          <div class="text-sm font-bold text-main">Start 25m Sprint</div>
+          <div class="text-[11px] text-sub">Deep work timer</div>
+        </button>
+        <button type="button" data-quick-action="breathe" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
+          <div class="text-sm font-bold text-main">Calm Breathwork</div>
+          <div class="text-[11px] text-sub">4-7-8 downshift</div>
+        </button>
+      </div>
+      <button type="button" data-quick-action="wrap" class="w-full py-2.5 rounded-xl accent-btn text-xs font-semibold flex items-center justify-center gap-1.5 tap-spring">
+        <span>Open Daily Story Wrap</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== METRIC DETAIL 14D TREND SHEET ==================== -->
+  <div id="modalMetricDetail" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+    <div class="glass-card rounded-2xl w-full max-w-md p-5 sm:p-6 space-y-4 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div id="metricDetailKicker" class="text-[11px] font-mono uppercase tracking-wider text-mute">14-Day Trend</div>
+          <h2 id="metricDetailTitle" class="text-lg font-bold text-main mt-0.5">Metric</h2>
+        </div>
+        <button id="btnCloseMetricDetail" class="p-1.5 rounded-lg surface-pill text-sub hover:text-main" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex items-baseline justify-between gap-2">
+        <div id="metricDetailValue" class="text-3xl font-mono font-bold text-main tabular-nums">—</div>
+        <div id="metricDetailBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg surface-pill text-sub">—</div>
+      </div>
+      <div id="metricDetailChart" class="surface-pill rounded-2xl p-3.5 h-40 flex items-center justify-center"></div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="surface-pill rounded-xl p-2.5 text-center">
+          <div class="text-[10.5px] text-mute">14d Avg</div>
+          <div id="metricDetailAvg" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="surface-pill rounded-xl p-2.5 text-center">
+          <div class="text-[10.5px] text-mute">Low</div>
+          <div id="metricDetailMin" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
+        </div>
+        <div class="surface-pill rounded-xl p-2.5 text-center">
+          <div class="text-[10.5px] text-mute">Peak</div>
+          <div id="metricDetailMax" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
+        </div>
+      </div>
+      <p id="metricDetailNote" class="text-xs text-sub leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT PILLAR BOTTOM SHEET ==================== -->
+  <div id="modalEditPillar" class="sheet-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+    <div class="glass-card rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 border border-[var(--border-strong)] shadow-2xl max-h-[88dvh] overflow-y-auto elastic-scroll">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-main">Edit Focus Pillar</h2>
+        <button id="btnCloseEditPillar" class="p-1.5 rounded-lg surface-pill text-sub hover:text-main" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="formEditPillar" class="space-y-3.5">
+        <div>
+          <label for="inputEditPillarTitle" class="block text-xs font-semibold text-sub mb-1">Pillar Name</label>
+          <input id="inputEditPillarTitle" type="text" maxlength="28" required class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main focus:outline-none focus:border-[var(--accent-1)]" />
+        </div>
+        <div>
+          <label for="inputEditPillarVision" class="block text-xs font-semibold text-sub mb-1">2027 Vision</label>
+          <input id="inputEditPillarVision" type="text" maxlength="90" placeholder="Why this matters this year..." class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main focus:outline-none focus:border-[var(--accent-1)]" />
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-sub mb-1.5">Pillar Accent</span>
+          <div id="editPillarColorPicker" class="flex items-center gap-2"></div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl accent-btn text-sm font-semibold">Save Changes</button>
+      </form>
     </div>
   </div>
 
@@ -2677,6 +2868,10 @@
           }" title="${idx + 1} glass${idx === 0 ? '' : 'es'}"></button>`;
         }).join('');
         document.getElementById('waterCountLabel').textContent = `${dayData.water}/8`;
+        const wMob = document.getElementById('waterCountMobile');
+        if (wMob) wMob.textContent = `${dayData.water}/8`;
+        const scratchHint = document.getElementById('scratchStorageHint');
+        if (scratchHint) scratchHint.textContent = state.account?.email ? 'Autosaved to browser & cloud' : 'Autosaved per day locally';
         const waterHintEl = document.getElementById('waterSyncedHint');
         if (waterHintEl) {
           const hydMl = dayData.fitbit?.hydrationMl || 0;
@@ -2730,56 +2925,70 @@
         const rEl = document.getElementById('fbReadinessVal');
         if (rEl) {
           rEl.textContent = rVal > 0 ? `${rVal}/100` : '—';
-          rEl.className = `text-sm font-mono font-semibold tabular-nums mt-0.5 ${rVal >= 80 ? 'text-emerald-500' : rVal >= 60 ? 'text-amber-500' : rVal > 0 ? 'text-rose-500' : 'text-mute'}`;
+          rEl.className = `text-sm font-mono font-semibold tabular-nums ${rVal >= 80 ? 'text-emerald-500' : rVal >= 60 ? 'text-amber-500' : rVal > 0 ? 'text-rose-500' : 'text-mute'}`;
+        }
+        const rBar = document.getElementById('fbReadinessBar');
+        if (rBar) {
+          rBar.style.width = `${Math.min(100, Math.max(0, rVal))}%`;
+          rBar.className = `h-full rounded-full transition-all duration-500 ${rVal >= 80 ? 'bg-emerald-400' : rVal >= 60 ? 'bg-amber-400' : 'bg-rose-400'}`;
         }
         const loadEl = document.getElementById('fbLoadVal');
+        const stVal = quickIntel ? quickIntel.strain : (fb.strain || 0);
+        const acVal = quickIntel ? quickIntel.acwr : (fb.acwr || 0);
         if (loadEl) {
-          const st = quickIntel ? quickIntel.strain : (fb.strain || 0);
-          const tr = quickIntel ? quickIntel.trimp : (fb.trimp || 0);
-          const ac = quickIntel ? quickIntel.acwr : (fb.acwr || 0);
-          loadEl.textContent = st > 0 ? `${st}/21` : '—';
-          loadEl.title = tr > 0 ? `Edwards TRIMP: ${tr}${ac > 0 ? ` · ACWR ${ac}` : ''}` : 'Edwards HR-Zone TRIMP';
-          loadEl.className = `text-sm font-mono font-semibold tabular-nums mt-0.5 ${ac > 1.5 ? 'text-rose-500' : ac > 1.3 ? 'text-amber-500' : st > 0 ? 'text-main' : 'text-mute'}`;
+          loadEl.textContent = stVal > 0 ? `${stVal}/21` : '—';
+          loadEl.className = `text-sm font-mono font-semibold tabular-nums ${acVal > 1.5 ? 'text-rose-500' : acVal > 1.3 ? 'text-amber-500' : stVal > 0 ? 'text-main' : 'text-mute'}`;
+        }
+        const loadBar = document.getElementById('fbLoadBar');
+        if (loadBar) {
+          loadBar.style.width = `${Math.min(100, (stVal / 21) * 100)}%`;
+          loadBar.className = `h-full rounded-full transition-all duration-500 ${acVal > 1.5 ? 'bg-rose-400' : acVal > 1.3 ? 'bg-amber-400' : 'bg-[var(--accent-1)]'}`;
         }
         const stressEl = document.getElementById('fbStressVal');
+        const siVal = quickIntel ? quickIntel.stressIndex : (fb.stressIndex || 0);
         if (stressEl) {
-          const si = quickIntel ? quickIntel.stressIndex : (fb.stressIndex || 0);
-          stressEl.textContent = si > 0 ? `${si}/100` : '—';
-          stressEl.className = `text-sm font-mono font-semibold tabular-nums mt-0.5 ${si >= 65 ? 'text-rose-500' : si >= 45 ? 'text-amber-500' : si > 0 ? 'text-emerald-500' : 'text-mute'}`;
+          stressEl.textContent = siVal > 0 ? `${siVal}/100` : '—';
+          stressEl.className = `text-sm font-mono font-semibold tabular-nums ${siVal >= 65 ? 'text-rose-500' : siVal >= 45 ? 'text-amber-500' : siVal > 0 ? 'text-emerald-500' : 'text-mute'}`;
+        }
+        const stressBar = document.getElementById('fbStressBar');
+        if (stressBar) {
+          stressBar.style.width = `${Math.min(100, siVal)}%`;
+          stressBar.className = `h-full rounded-full transition-all duration-500 ${siVal >= 65 ? 'bg-rose-400' : siVal >= 45 ? 'bg-amber-400' : 'bg-emerald-400'}`;
         }
         const hrvEl = document.getElementById('fbHrvVal');
-        if (hrvEl) {
-          hrvEl.textContent = fb.hrv > 0 ? `${fb.hrv} ms` : '—';
-          hrvEl.title = fb.deepHrv > 0 ? `Deep-sleep HRV (RMSSD): ${fb.deepHrv} ms` : '';
-        }
+        if (hrvEl) hrvEl.textContent = fb.hrv > 0 ? `${fb.hrv} ms` : '—';
+        const hrvBar = document.getElementById('fbHrvBar');
+        if (hrvBar) hrvBar.style.width = `${fb.hrv > 0 ? Math.min(100, Math.round((fb.hrv / 95) * 100)) : 0}%`;
         const spo2El = document.getElementById('fbSpo2Val');
-        if (spo2El) {
-          spo2El.textContent = fb.spo2 > 0 ? `${fb.spo2}%` : '—';
-          spo2El.title = (fb.spo2Lower > 0 && fb.spo2Upper > 0) ? `Overnight range: ${fb.spo2Lower}%–${fb.spo2Upper}%` : '';
-        }
+        if (spo2El) spo2El.textContent = fb.spo2 > 0 ? `${fb.spo2}%` : '—';
+        const spo2Bar = document.getElementById('fbSpo2Bar');
+        if (spo2Bar) spo2Bar.style.width = `${fb.spo2 > 0 ? Math.max(8, Math.min(100, Math.round(((fb.spo2 - 88) / 12) * 100))) : 0}%`;
         const vo2Lbl = document.getElementById('fbVo2Label');
         const vo2El = document.getElementById('fbVo2Val');
+        const vo2Bar = document.getElementById('fbVo2Bar');
         if (vo2El) {
           if (fb.vo2Max > 0) {
             if (vo2Lbl) vo2Lbl.textContent = 'VO2 Max';
             vo2El.textContent = `${fb.vo2Max}`;
-            const lvl = fb.cardioFitnessLevel ? `Fitness: ${fb.cardioFitnessLevel.replace(/_/g, ' ')}` : '';
-            const rvo2 = fb.runVo2Max > 0 ? `Run VO2: ${fb.runVo2Max}` : '';
-            vo2El.title = [lvl, rvo2].filter(Boolean).join(' · ');
+            if (vo2Bar) vo2Bar.style.width = `${Math.min(100, Math.round((fb.vo2Max / 65) * 100))}%`;
           } else if (fb.tempDelta !== null && fb.tempDelta !== undefined) {
             if (vo2Lbl) vo2Lbl.textContent = 'Skin Temp';
             vo2El.textContent = `${fb.tempDelta >= 0 ? '+' : ''}${fb.tempDelta}°C`;
-            vo2El.title = fb.tempStddev30d ? `30d variability SD: ±${fb.tempStddev30d}°C` : '';
+            if (vo2Bar) vo2Bar.style.width = `${Math.min(100, Math.max(10, Math.round(50 + fb.tempDelta * 25)))}%`;
           } else {
             if (vo2Lbl) vo2Lbl.textContent = 'VO2 Max';
             vo2El.textContent = '—';
-            vo2El.title = '';
+            if (vo2Bar) vo2Bar.style.width = '0%';
           }
         }
         const respEl = document.getElementById('fbRespVal');
         if (respEl) respEl.textContent = fb.respRate > 0 ? `${fb.respRate}/m` : '—';
+        const respBar = document.getElementById('fbRespBar');
+        if (respBar) respBar.style.width = `${fb.respRate > 0 ? Math.min(100, Math.max(15, Math.round(((fb.respRate - 10) / 12) * 100))) : 0}%`;
         const distEl = document.getElementById('fbDistFloorsVal');
         if (distEl) distEl.textContent = (fb.distanceKm > 0 || fb.floors > 0) ? `${fb.distanceKm || 0}km · ${fb.floors || 0}f` : '—';
+        const distBar = document.getElementById('fbDistBar');
+        if (distBar) distBar.style.width = `${Math.min(100, Math.round(((fb.distanceKm || 0) / 8) * 100))}%`;
 
         const reconsentRow = document.getElementById('healthReconsentRow');
         const reconsentText = document.getElementById('healthReconsentText');
@@ -2819,7 +3028,8 @@
                 ${fb.awakeMin > 0 ? `<span>Awake ${fmtM(fb.awakeMin)}</span>` : ''}
                 ${fb.latencyMin > 0 ? `<span>Latency ${fb.latencyMin}m</span>` : ''}
                 ${fb.sleepEfficiency > 0 ? `<span>Eff ${fb.sleepEfficiency}%</span>` : ''}
-              </div>`;
+              </div>
+              ${quickIntel && quickIntel.sleepDebt7 > 0.3 ? `<div class="pt-1 text-[11px] font-mono text-amber-400">Sleep debt: ${quickIntel.sleepDebt7}h · Target +${quickIntel.sleepDebtCatchup || 0.5}h tonight</div>` : ''}`;
           } else {
             stagesBox.classList.add('hidden');
           }
@@ -2945,7 +3155,7 @@
                   <span class="text-sm truncate ${t.done ? 'line-through text-mute' : 'text-main font-medium'}">${escapeHtml(t.text)}</span>
                 </button>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button data-task-delete="${t.id}" class="opacity-0 group-hover:opacity-100 text-mute hover:text-rose-500 transition-opacity p-1" aria-label="Delete task">
+                  <button data-task-delete="${t.id}" class="opacity-55 sm:opacity-0 sm:group-hover:opacity-100 text-mute hover:text-rose-500 transition-opacity p-1.5" aria-label="Delete task">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                   </button>
                   <span class="text-mute text-xs select-none px-0.5" title="Drag to reorder">⋮⋮</span>
@@ -3000,12 +3210,26 @@
             dayData.energy === en ? 'bg-[var(--text-primary)] text-[var(--bg-base)] border-transparent font-semibold' : 'surface-pill text-sub hover:text-main'
           }">${en}</button>
         `).join('');
+        const CONTEXT_TAGS = ['Strength', 'Clean diet', 'Late caffeine', 'Social', 'Travel', 'High stress'];
+        const activeTags = Array.isArray(dayData.tags) ? dayData.tags : [];
+        const tagWrap = document.getElementById('contextTagButtons');
+        if (tagWrap) {
+          tagWrap.innerHTML = CONTEXT_TAGS.map(tg => {
+            const on = activeTags.includes(tg);
+            return `<button type="button" data-context-tag="${tg}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors tap-spring ${
+              on ? 'accent-btn border-transparent' : 'surface-pill text-sub hover:text-main'
+            }">${tg}</button>`;
+          }).join('');
+        }
         const checkinStatus = document.getElementById('checkinStatus');
         checkinStatus.textContent = (dayData.mood || dayData.energy) ? [dayData.mood, dayData.energy].filter(Boolean).join(' · ') : 'Tap to log';
         checkinStatus.className = (dayData.mood || dayData.energy) ? 'text-xs text-main font-medium' : 'text-xs text-mute';
 
         // Journal & Scratchpad
-        document.getElementById('inputOneLine').value = dayData.oneLine || '';
+        const lineInput = document.getElementById('inputOneLine');
+        lineInput.value = dayData.oneLine || '';
+        const prompts = ['Best small win today?', 'One moment worth keeping?', 'What energized you today?', 'What did you learn today?', 'One thing you are grateful for?'];
+        lineInput.placeholder = prompts[new Date().getDate() % prompts.length];
         const scratchEl = document.getElementById('inputDailyScratchpad');
         if (scratchEl && document.activeElement !== scratchEl) {
           scratchEl.value = dayData.scratchpad || '';
@@ -3221,7 +3445,10 @@
               <h2 class="text-xl font-display font-bold text-main mt-1.5 leading-tight">${escapeHtml(pillar.title)}</h2>
               <p class="text-xs sm:text-sm text-sub mt-1 leading-relaxed">${escapeHtml(pillar.vision || 'Define your 2027 direction for this area.')}</p>
             </div>
-            ${state.pillars.length > 1 ? `<button data-delete-pillar="${pillar.id}" class="text-xs text-mute hover:text-rose-500 px-2 py-1 rounded-lg transition-colors shrink-0">Remove</button>` : ''}
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-edit-pillar="${pillar.id}" class="text-xs text-sub hover:text-main px-2 py-1 rounded-lg surface-pill transition-colors">Edit</button>
+              ${state.pillars.length > 1 ? `<button data-delete-pillar="${pillar.id}" class="text-xs text-mute hover:text-rose-500 px-2 py-1 rounded-lg transition-colors">Remove</button>` : ''}
+            </div>
           </div>
           <div class="space-y-1.5">
             <div class="flex justify-between text-xs text-sub tabular-nums">
@@ -3348,6 +3575,32 @@
         }).join('');
 
         document.getElementById('inputWeekReflection').value = state.weeklyNotes[selectedWeekMonday] || '';
+
+        // 7-Day Rhythm Mini Bar Chart
+        const rBars = document.getElementById('weekRhythmBars');
+        if (rBars) {
+          const metric = window._weekRhythmMetric || 'momentum';
+          document.querySelectorAll('.rhythm-metric-btn').forEach(b => b.classList.toggle('is-active', b.dataset.rhythmMetric === metric));
+          const maxSteps = Math.max(Number(state.settings.stepsGoal) || 10000, ...dayKeys.map(k => state.days[k]?.fitbit?.steps || 0));
+          const maxSleep = Math.max(10, ...dayKeys.map(k => state.days[k]?.sleep || 0));
+          rBars.innerHTML = dayKeys.map(k => {
+            const dt = parseDateKey(k), dy = state.days[k] || {};
+            const isTod = k === todayKey;
+            let raw = 0, pct = 0, lbl = '—';
+            if (metric === 'momentum') { raw = computeDayMomentum(k); pct = raw; lbl = raw > 0 ? `${raw}%` : '—'; }
+            else if (metric === 'steps') { raw = dy.fitbit?.steps || 0; pct = maxSteps > 0 ? (raw / maxSteps) * 100 : 0; lbl = raw > 0 ? `${(raw / 1000).toFixed(1)}k` : '—'; }
+            else { raw = dy.sleep || 0; pct = maxSleep > 0 ? (raw / maxSleep) * 100 : 0; lbl = raw > 0 ? `${raw.toFixed(1)}h` : '—'; }
+            const barH = Math.max(raw > 0 ? 12 : 4, Math.min(100, Math.round(pct)));
+            return `
+              <button type="button" data-week-open-day="${k}" class="flex flex-col items-center gap-1.5 h-full justify-end group tap-spring">
+                <span class="text-[10px] font-mono tabular-nums ${raw > 0 ? 'text-sub' : 'text-mute'}">${lbl}</span>
+                <div class="w-full max-w-[34px] h-16 rounded-lg bg-[var(--surface-hover)] flex items-end overflow-hidden p-0.5">
+                  <div class="w-full rounded-[6px] transition-all duration-500 ${isTod ? 'bg-[var(--accent-1)]' : raw > 0 ? 'bg-[color-mix(in_srgb,var(--accent-1)_72%,transparent)] group-hover:bg-[var(--accent-1)]' : 'bg-transparent'}" style="height:${barH}%"></div>
+                </div>
+                <span class="text-[10px] font-semibold ${isTod ? 'accent-text' : 'text-sub'}">${dt.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</span>
+              </button>`;
+          }).join('');
+        }
       }
 
       function getHeatColor(level) {
@@ -3389,6 +3642,54 @@
         }
         grid.innerHTML = cellsHtml;
         document.getElementById('heatmapSummaryText').textContent = `${activeDaysCount} active days in ${selectedYear}`;
+        const mLabels = document.getElementById('yearMonthLabels');
+        if (mLabels) {
+          mLabels.innerHTML = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map(m => `<span>${m}</span>`).join('');
+        }
+        // YTD Pace & Personal Records Trophy Shelf
+        const now = new Date();
+        const isCurrentYr = now.getFullYear() === selectedYear;
+        const dayOfYr = isCurrentYr ? Math.max(1, Math.floor((now - new Date(selectedYear, 0, 0)) / 86400000)) : (selectedYear < now.getFullYear() ? totalDays : 0);
+        const pacePct = Math.round((dayOfYr / totalDays) * 100);
+        const paceLbl = document.getElementById('yearPaceLabel');
+        const paceBar = document.getElementById('yearPaceBar');
+        if (paceLbl) paceLbl.textContent = `Day ${dayOfYr} / ${totalDays} · ${pacePct}% of ${selectedYear}`;
+        if (paceBar) paceBar.style.width = `${pacePct}%`;
+        const recGrid = document.getElementById('yearRecordsGrid');
+        if (recGrid) {
+          let bestSteps = 0, bestStepsDay = '', bestSleepScore = 0, bestMove = 0, bestStreak = 0;
+          Object.entries(state.days || {}).forEach(([k, dy]) => {
+            if (!dy) return;
+            if ((dy.fitbit?.steps || 0) > bestSteps) { bestSteps = dy.fitbit.steps; bestStepsDay = k; }
+            if ((dy.fitbit?.sleepScore || 0) > bestSleepScore) bestSleepScore = dy.fitbit.sleepScore;
+            if ((dy.move || 0) > bestMove) bestMove = dy.move;
+          });
+          (state.habits || []).forEach(h => {
+            const s = computeHabitStreak(h.id, getTodayKey());
+            if (s > bestStreak) bestStreak = s;
+          });
+          recGrid.innerHTML = `
+            <div class="surface-pill rounded-xl p-3">
+              <div class="text-[10.5px] text-mute">Best Step Day</div>
+              <div class="text-base font-mono font-bold text-main tabular-nums mt-0.5">${bestSteps > 0 ? bestSteps.toLocaleString() : '—'}</div>
+              <div class="text-[10px] text-sub truncate">${bestStepsDay || 'Sync history'}</div>
+            </div>
+            <div class="surface-pill rounded-xl p-3">
+              <div class="text-[10.5px] text-mute">Active Streak</div>
+              <div class="text-base font-mono font-bold text-emerald-400 tabular-nums mt-0.5">${bestStreak > 0 ? `${bestStreak}d` : '—'}</div>
+              <div class="text-[10px] text-sub">Top habit chain</div>
+            </div>
+            <div class="surface-pill rounded-xl p-3">
+              <div class="text-[10.5px] text-mute">Peak Sleep Score</div>
+              <div class="text-base font-mono font-bold text-indigo-400 tabular-nums mt-0.5">${bestSleepScore > 0 ? `${bestSleepScore}/100` : '—'}</div>
+              <div class="text-[10px] text-sub">All-time high</div>
+            </div>
+            <div class="surface-pill rounded-xl p-3">
+              <div class="text-[10.5px] text-mute">Books Finished</div>
+              <div class="text-base font-mono font-bold text-amber-400 tabular-nums mt-0.5">${state.settings.booksFinished || 0}</div>
+              <div class="text-[10px] text-sub">${bestMove > 0 ? `Top workout ${bestMove}m` : 'Keep logging'}</div>
+            </div>`;
+        }
         const yearStrip = document.getElementById('yearTelemetryStrip');
         if (yearStrip) {
           let totSteps = 0, stepN = 0, totWorkMin = 0, totWorkSess = 0, totSleep = 0, slpN = 0, rhrSum = 0, rhrN = 0;
@@ -3803,7 +4104,7 @@
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdModal(); }
         else if (e.key === 'Escape') {
           closeCmdModal();
-          ['modalSettings', 'modalAddPillar', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          ['modalSettings', 'modalAddPillar', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard', 'modalQuickAdd', 'modalMetricDetail', 'modalEditPillar'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
         }
       });
       document.getElementById('btnOpenCmd').addEventListener('click', openCmdModal);
@@ -4145,14 +4446,103 @@
       document.getElementById('yearHeatmapGrid').addEventListener('mouseover', (e) => {
         const cell = e.target.closest('[data-heat-date]'); if (!cell) return;
         const k = cell.dataset.heatDate, d = state.days[k];
-        document.getElementById('heatmapHoverInfo').textContent = !d
-          ? `${k} — No logs yet (click to open)`
-          : `${k} — Momentum ${computeDayMomentum(k)}% · Steps ${(d.fitbit?.steps || 0).toLocaleString()} · Sleep ${d.sleep || 0}h · Move ${d.move || 0}m`;
+        document.getElementById('heatmapHoverInfo').innerHTML = !d
+          ? `<span>${k} — No logs yet</span><button type="button" data-open-heat-day="${k}" class="font-semibold accent-text hover:underline">Open →</button>`
+          : `<span>${k} · Score ${computeDayMomentum(k)}% · ${(d.fitbit?.steps || 0).toLocaleString()} steps · ${d.sleep || 0}h · ${d.move || 0}m</span><button type="button" data-open-heat-day="${k}" class="font-semibold accent-text hover:underline">Open →</button>`;
       });
       document.getElementById('yearHeatmapGrid').addEventListener('click', (e) => {
         const cell = e.target.closest('[data-heat-date]'); if (!cell) return;
-        selectedDate = cell.dataset.heatDate; activeTab = 'dashboard'; renderAll();
+        const k = cell.dataset.heatDate, d = state.days[k];
+        if (window.innerWidth < 640 && window._lastHeatPreview !== k) {
+          window._lastHeatPreview = k;
+          haptic(6);
+          document.getElementById('heatmapHoverInfo').innerHTML = !d
+            ? `<span>${k} — No logs yet</span><button type="button" data-open-heat-day="${k}" class="px-2.5 py-1 rounded-lg accent-btn text-[11px] font-semibold">Open day</button>`
+            : `<span>${k} · ${computeDayMomentum(k)}% · ${(d.fitbit?.steps || 0).toLocaleString()} steps · ${d.sleep || 0}h</span><button type="button" data-open-heat-day="${k}" class="px-2.5 py-1 rounded-lg accent-btn text-[11px] font-semibold">Open day</button>`;
+          return;
+        }
+        selectedDate = k; activeTab = 'dashboard'; renderAll();
       });
+      document.getElementById('heatmapHoverInfo')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-heat-day]'); if (!btn) return;
+        selectedDate = btn.dataset.openHeatDay; activeTab = 'dashboard'; renderAll();
+      });
+      // Context tags, Week rhythm switcher, Edit Pillar & Voice-to-Memory
+      document.addEventListener('click', (e) => {
+        const tBtn = e.target.closest('[data-context-tag]');
+        if (tBtn) {
+          const d = getDayData(selectedDate);
+          if (!Array.isArray(d.tags)) d.tags = [];
+          const tg = tBtn.dataset.contextTag;
+          d.tags = d.tags.includes(tg) ? d.tags.filter(x => x !== tg) : [...d.tags, tg];
+          haptic(6); saveState(); renderDashboard(); return;
+        }
+        const rmBtn = e.target.closest('[data-rhythm-metric]');
+        if (rmBtn) {
+          window._weekRhythmMetric = rmBtn.dataset.rhythmMetric;
+          renderWeek(); return;
+        }
+        const epBtn = e.target.closest('[data-edit-pillar]');
+        if (epBtn) {
+          const p = state.pillars.find(x => x.id === epBtn.dataset.editPillar);
+          if (!p) return;
+          window._editPillarId = p.id;
+          window._editPillarColor = p.color;
+          document.getElementById('inputEditPillarTitle').value = p.title || '';
+          document.getElementById('inputEditPillarVision').value = p.vision || '';
+          document.getElementById('editPillarColorPicker').innerHTML = PILLAR_COLORS.map(c => `
+            <button type="button" data-edit-pcolor="${c.id}" class="w-7 h-7 rounded-full border-2 transition-transform ${window._editPillarColor === c.id ? 'border-white scale-110' : 'border-transparent opacity-75'}" style="background:${c.hex};"></button>
+          `).join('');
+          document.getElementById('modalEditPillar')?.classList.remove('hidden');
+          return;
+        }
+        const ecBtn = e.target.closest('[data-edit-pcolor]');
+        if (ecBtn) {
+          window._editPillarColor = ecBtn.dataset.editPcolor;
+          document.querySelectorAll('[data-edit-pcolor]').forEach(el => {
+            const on = el.dataset.editPcolor === window._editPillarColor;
+            el.className = `w-7 h-7 rounded-full border-2 transition-transform ${on ? 'border-white scale-110' : 'border-transparent opacity-75'}`;
+          });
+        }
+      });
+      document.getElementById('btnCloseEditPillar')?.addEventListener('click', () => document.getElementById('modalEditPillar')?.classList.add('hidden'));
+      document.getElementById('formEditPillar')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const p = state.pillars.find(x => x.id === window._editPillarId);
+        if (!p) return;
+        const t = document.getElementById('inputEditPillarTitle').value.trim();
+        if (!t) return;
+        p.title = t;
+        p.vision = document.getElementById('inputEditPillarVision').value.trim();
+        p.color = window._editPillarColor || p.color;
+        document.getElementById('modalEditPillar').classList.add('hidden');
+        saveState(); renderMaps();
+        showToast('Pillar Updated', `${p.title} saved.`);
+      });
+      // Voice-to-Memory (Web Speech API)
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const micBtn = document.getElementById('btnVoiceMemory');
+      if (SpeechRec && micBtn) {
+        micBtn.classList.remove('hidden');
+        micBtn.addEventListener('click', () => {
+          try {
+            const rec = new SpeechRec();
+            rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+            micBtn.classList.add('accent-btn');
+            rec.onresult = (ev) => {
+              const txt = ev.results?.[0]?.[0]?.transcript || '';
+              if (txt) {
+                const inp = document.getElementById('inputOneLine');
+                inp.value = (inp.value ? inp.value + ' ' : '') + txt;
+                inp.focus();
+              }
+            };
+            rec.onend = () => micBtn.classList.remove('accent-btn');
+            rec.onerror = () => micBtn.classList.remove('accent-btn');
+            rec.start();
+          } catch (_) { micBtn.classList.remove('accent-btn'); }
+        });
+      }
 
       // Settings
       document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
@@ -5169,28 +5559,37 @@
         const showLoadGrid = intel.trimp > 0 || intel.stressIndex > 0 || intel.sleepDebt7 > 0 || intel.sleepAvg7 > 0;
         const loadGridHtml = showLoadGrid ? `
           <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2.5">
-            <div class="text-xs font-semibold text-main">Calculated Load &amp; Recovery</div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <div class="text-[11px] text-mute">Cardio Load (TRIMP)</div>
-                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.strain > 0 ? `${intel.strain}/21 · ${intel.trimp}` : '—'}</div>
-                ${intel.acwr > 0 ? `<div class="text-[11px] font-mono ${acwrTone} mt-0.5">ACWR ${intel.acwr} · ${acwrBand}</div>` : '<div class="text-[11px] text-sub mt-0.5">Edwards (1993) scale</div>'}
+            <div class="text-xs font-semibold text-main">Recovery &amp; Strain Gauges</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="surface-pill rounded-xl p-2.5 space-y-1.5">
+                <div class="text-[10.5px] text-mute">Cardio Load</div>
+                <div class="text-sm font-mono font-bold text-main tabular-nums">${intel.strain > 0 ? `${intel.strain}<span class="text-[11px] font-normal text-mute">/21</span>` : '—'}</div>
+                <div class="h-1.5 rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div class="h-full rounded-full ${intel.acwr > 1.5 ? 'bg-rose-400' : intel.acwr > 1.3 ? 'bg-amber-400' : 'bg-[var(--accent-1)]'}" style="width:${Math.min(100, Math.round(((intel.strain || 0) / 21) * 100))}%"></div></div>
+                <div class="text-[10.5px] font-mono ${acwrTone}">${intel.acwr > 0 ? `ACWR ${intel.acwr} · ${acwrBand}` : `TRIMP ${intel.trimp || 0}`}</div>
               </div>
-              <div>
-                <div class="text-[11px] text-mute">Stress Index (est.)</div>
-                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.stressIndex > 0 ? `${intel.stressIndex}/100` : '—'}</div>
-                <div class="text-[11px] text-sub mt-0.5">HRV/RHR/Resp z-score (non-EDA)</div>
+              <div class="surface-pill rounded-xl p-2.5 space-y-1.5">
+                <div class="text-[10.5px] text-mute">Stress Index</div>
+                <div class="text-sm font-mono font-bold text-main tabular-nums">${intel.stressIndex > 0 ? `${intel.stressIndex}<span class="text-[11px] font-normal text-mute">/100</span>` : '—'}</div>
+                <div class="h-1.5 rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div class="h-full rounded-full ${intel.stressIndex >= 65 ? 'bg-rose-400' : intel.stressIndex >= 45 ? 'bg-amber-400' : 'bg-emerald-400'}" style="width:${Math.min(100, intel.stressIndex || 0)}%"></div></div>
+                <div class="text-[10.5px] text-sub">${intel.stressIndex >= 65 ? 'High load · Downshift' : intel.stressIndex >= 45 ? 'Moderate · Pace well' : 'Balanced autonomic'}</div>
               </div>
-              <div>
-                <div class="text-[11px] text-mute">14d Sleep Debt (est.)</div>
-                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.sleepDebt7 > 0 ? `${intel.sleepDebt7}h unpaid` : '0.0h · Banked'}</div>
-                <div class="text-[11px] text-sub mt-0.5">${intel.sleepDebtCatchup > 0 ? `Add +${intel.sleepDebtCatchup}h tonight (0.85 decay)` : `7d avg ${intel.sleepAvg7 || '—'}h`}</div>
+              <div class="surface-pill rounded-xl p-2.5 space-y-1.5">
+                <div class="text-[10.5px] text-mute">14d Sleep Debt</div>
+                <div class="text-sm font-mono font-bold text-main tabular-nums">${intel.sleepDebt7 > 0 ? `${intel.sleepDebt7}h` : 'Banked'}</div>
+                <div class="h-1.5 rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div class="h-full rounded-full ${intel.sleepDebt7 > 3 ? 'bg-rose-400' : intel.sleepDebt7 > 1 ? 'bg-amber-400' : 'bg-emerald-400'}" style="width:${intel.sleepDebt7 > 0 ? Math.min(100, Math.round((intel.sleepDebt7 / 6) * 100)) : 100}%"></div></div>
+                <div class="text-[10.5px] text-sub">${intel.sleepDebtCatchup > 0 ? `+${intel.sleepDebtCatchup}h tonight helps` : `Avg ${intel.sleepAvg7 || '—'}h/night`}</div>
               </div>
-              <div>
-                <div class="text-[11px] text-mute">NSF Sleep Score (est.)</div>
-                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.effSleepScore > 0 ? `${intel.effSleepScore}/100` : '—'}</div>
-                <div class="text-[11px] text-sub mt-0.5">${fb.latencyMin > 0 ? `Latency ${fb.latencyMin}m · ` : ''}${fb.sleepEfficiency > 0 ? `Eff ${fb.sleepEfficiency}%` : 'Duration + stages'}</div>
+              <div class="surface-pill rounded-xl p-2.5 space-y-1.5">
+                <div class="text-[10.5px] text-mute">NSF Sleep Score</div>
+                <div class="text-sm font-mono font-bold text-main tabular-nums">${intel.effSleepScore > 0 ? `${intel.effSleepScore}<span class="text-[11px] font-normal text-mute">/100</span>` : '—'}</div>
+                <div class="h-1.5 rounded-full bg-[var(--bg-surface-hover)] overflow-hidden"><div class="h-full rounded-full bg-indigo-400" style="width:${Math.min(100, intel.effSleepScore || 0)}%"></div></div>
+                <div class="text-[10.5px] text-sub">${fb.sleepEfficiency > 0 ? `Eff ${fb.sleepEfficiency}%` : 'Duration + stages'}</div>
               </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-brief-act="breathe" class="px-2.5 py-1.5 rounded-lg surface-pill text-[11px] font-semibold text-main tap-spring">Calm 4-7-8</button>
+              <button type="button" data-brief-act="timer" class="px-2.5 py-1.5 rounded-lg surface-pill text-[11px] font-semibold text-main tap-spring">25m Sprint</button>
+              <button type="button" data-brief-act="water" class="px-2.5 py-1.5 rounded-lg surface-pill text-[11px] font-semibold text-main tap-spring">+1 Water</button>
             </div>
           </div>` : '';
 
@@ -5321,8 +5720,184 @@
         showToast('Habit Completed', 'Checked off from your Fitbit Air activity!');
       });
 
-      ['modalSettings', 'modalAddPillar', 'modalCmd', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard'].forEach(id => {
-        document.getElementById(id)?.addEventListener('click', (e) => { if (e.target.id === id) e.target.classList.add('hidden'); });
+      ['modalSettings', 'modalAddPillar', 'modalCmd', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard', 'modalQuickAdd', 'modalMetricDetail', 'modalEditPillar'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('click', (e) => { if (e.target.id === id) e.target.classList.add('hidden'); });
+        // Swipe-down to dismiss mobile bottom sheets
+        if (el.classList.contains('sheet-modal')) {
+          const panel = el.firstElementChild;
+          let startY = 0, dy = 0, dragging = false;
+          panel?.addEventListener('touchstart', (e) => {
+            if (window.innerWidth >= 640 || panel.scrollTop > 2) return;
+            startY = e.touches[0].clientY; dy = 0; dragging = true;
+          }, { passive: true });
+          panel?.addEventListener('touchmove', (e) => {
+            if (!dragging) return;
+            dy = Math.max(0, e.touches[0].clientY - startY);
+            if (dy > 8) panel.style.transform = `translateY(${dy}px)`;
+          }, { passive: true });
+          panel?.addEventListener('touchend', () => {
+            if (!dragging) return;
+            dragging = false;
+            panel.style.transform = '';
+            if (dy > 90) { el.classList.add('hidden'); if (navigator.vibrate) navigator.vibrate(6); }
+          });
+        }
+      });
+
+      // Subtle tactile haptic helper
+      function haptic(ms = 8) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+      }
+
+      // Mobile water +/− controls & Quick Action Sheet
+      document.getElementById('btnWaterPlusMobile')?.addEventListener('click', () => {
+        const d = getDayData(selectedDate);
+        if (d.water < 8) { d.water++; haptic(8); saveState(); renderDashboard(); }
+      });
+      document.getElementById('btnWaterMinusMobile')?.addEventListener('click', () => {
+        const d = getDayData(selectedDate);
+        if (d.water > 0) { d.water--; haptic(6); saveState(); renderDashboard(); }
+      });
+      document.getElementById('btnOpenQuickAdd')?.addEventListener('click', () => {
+        haptic(6);
+        document.getElementById('modalQuickAdd')?.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseQuickAdd')?.addEventListener('click', () => {
+        document.getElementById('modalQuickAdd')?.classList.add('hidden');
+      });
+      document.getElementById('modalQuickAdd')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-quick-action]');
+        if (!btn) return;
+        const act = btn.dataset.quickAction;
+        document.getElementById('modalQuickAdd').classList.add('hidden');
+        haptic(10);
+        if (act === 'water') {
+          const d = getDayData(selectedDate);
+          d.water = Math.min(8, (d.water || 0) + 1);
+          saveState(); renderDashboard();
+          showToast('Hydration Logged', `${d.water}/8 glasses today.`);
+        } else if (act === 'steps') {
+          document.getElementById('btnOpenFitbitFromCard')?.click();
+        } else if (act === 'memory') {
+          switchTab('dashboard');
+          setTimeout(() => { document.getElementById('inputOneLine')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('inputOneLine')?.focus(); }, 180);
+        } else if (act === 'task') {
+          switchTab('dashboard');
+          setTimeout(() => { document.getElementById('inputNewTask')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('inputNewTask')?.focus(); }, 180);
+        } else if (act === 'timer') {
+          switchTab('dashboard');
+          document.querySelector('[data-studio-mode="timer"]')?.click();
+          document.querySelector('[data-timer-preset="25"]')?.click();
+          setTimeout(() => { document.getElementById('focusTimerCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!timerInterval) document.getElementById('btnTimerToggle')?.click(); }, 180);
+        } else if (act === 'breathe') {
+          switchTab('dashboard');
+          document.querySelector('[data-studio-mode="breathe"]')?.click();
+          document.querySelector('[data-breath-pattern="calm"]')?.click();
+          setTimeout(() => { document.getElementById('focusTimerCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('btnBreathToggle')?.click(); }, 180);
+        } else if (act === 'wrap') {
+          document.getElementById('btnOpenStoryCard')?.click();
+        }
+      });
+
+      // Tap-to-inspect Metric Detail 14-day Trend Sheet
+      const METRIC_META = {
+        steps: { title: 'Daily Steps', unit: '', get: (d) => d?.fitbit?.steps || 0, fmt: (v) => Math.round(v).toLocaleString(), note: 'Total daily step count synced via Fitbit / Google Health. Consistency across the week matters more than isolated spikes.' },
+        rhr: { title: 'Resting Heart Rate', unit: ' bpm', get: (d) => d?.fitbit?.rhr || 0, fmt: (v) => `${Math.round(v)} bpm`, note: 'Lower resting HR relative to your 14-day baseline typically reflects strong recovery and lower autonomic strain.' },
+        azm: { title: 'Active Zone Minutes', unit: ' min', get: (d) => d?.fitbit?.azm || 0, fmt: (v) => `${Math.round(v)} min`, note: 'Combined Fat Burn (1×), Cardio, and Peak (2×) zone minutes. WHO recommends 150–300 weekly minutes.' },
+        sleepScore: { title: 'Sleep Score (NSF/AASM)', unit: '/100', get: (d, k) => (computePersonalIntelligence(k)?.effSleepScore || d?.fitbit?.sleepScore || 0), fmt: (v) => `${Math.round(v)}/100`, note: 'Composite score weighing duration, restorative stages (Deep + REM), sleep efficiency, and onset latency.' },
+        readiness: { title: 'Readiness Index', unit: '/100', get: (d, k) => (computePersonalIntelligence(k)?.recovery || d?.fitbit?.readiness || 0), fmt: (v) => `${Math.round(v)}/100`, note: 'Built using Plews et al. ln(RMSSD) z-score, RHR delta, NSF Sleep Score, SpO2/Resp/Temp deviations, and ACWR fatigue adjustment.' },
+        load: { title: 'Cardio Load (Strain)', unit: '/21', get: (d, k) => (computePersonalIntelligence(k)?.strain || d?.fitbit?.strain || 0), fmt: (v) => `${Number(v).toFixed(1)}/21`, note: 'Edwards (1993) HR-Zone TRIMP scaled logarithmically onto a 0–21 daily strain curve with 7d:28d Acute:Chronic ratio.' },
+        stress: { title: 'Autonomic Stress Proxy', unit: '/100', get: (d, k) => (computePersonalIntelligence(k)?.stressIndex || d?.fitbit?.stressIndex || 0), fmt: (v) => `${Math.round(v)}/100`, note: 'Non-EDA sympathetic proxy derived from HRV drop, elevated RHR, respiratory rate, and skin temp deviations vs your baseline.' },
+        hrv: { title: 'HRV (RMSSD)', unit: ' ms', get: (d) => d?.fitbit?.hrv || 0, fmt: (v) => `${Math.round(v)} ms`, note: 'Higher overnight RMSSD indicates stronger parasympathetic recovery. Compare against your own 14-day average rather than generic norms.' },
+        spo2: { title: 'Overnight SpO2', unit: '%', get: (d) => d?.fitbit?.spo2 || 0, fmt: (v) => `${Number(v).toFixed(1)}%`, note: 'Estimated blood oxygen saturation during sleep. Typical healthy overnight range is 95%–100%.' },
+        vo2: { title: 'VO2 Max / Skin Temp', unit: '', get: (d) => d?.fitbit?.vo2Max || 0, fmt: (v) => v ? String(Number(v).toFixed(1)) : '—', note: 'Cardiorespiratory fitness estimate synced from Google Health. Falls back to skin temperature variation when VO2 Max is not yet logged.' },
+        resp: { title: 'Respiratory Rate', unit: '/m', get: (d) => d?.fitbit?.respRate || 0, fmt: (v) => `${Number(v).toFixed(1)}/m`, note: 'Average breaths per minute during sleep. Sustained increases of +2/m above your baseline can signal fatigue or early illness.' },
+        dist: { title: 'Distance', unit: ' km', get: (d) => d?.fitbit?.distanceKm || 0, fmt: (v) => `${Number(v).toFixed(2)} km`, note: 'Daily total distance traveled across walks, runs, and ambient steps.' }
+      };
+      function openMetricDetail(key) {
+        const meta = METRIC_META[key];
+        if (!meta) return;
+        haptic(6);
+        const series = [];
+        for (let i = 13; i >= 0; i--) {
+          const k = addDays(selectedDate, -i);
+          const v = Number(meta.get(state.days[k], k)) || 0;
+          series.push({ k, v });
+        }
+        const valid = series.filter(x => x.v > 0).map(x => x.v);
+        const cur = series[series.length - 1].v;
+        const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : 0;
+        const mn = valid.length ? Math.min(...valid) : 0;
+        const mx = valid.length ? Math.max(...valid) : 0;
+
+        document.getElementById('metricDetailTitle').textContent = meta.title;
+        document.getElementById('metricDetailValue').textContent = cur > 0 ? meta.fmt(cur) : '—';
+        document.getElementById('metricDetailAvg').textContent = avg > 0 ? meta.fmt(avg) : '—';
+        document.getElementById('metricDetailMin').textContent = mn > 0 ? meta.fmt(mn) : '—';
+        document.getElementById('metricDetailMax').textContent = mx > 0 ? meta.fmt(mx) : '—';
+        document.getElementById('metricDetailNote').textContent = meta.note;
+        const badge = document.getElementById('metricDetailBadge');
+        if (cur > 0 && avg > 0) {
+          const deltaPct = Math.round(((cur - avg) / avg) * 100);
+          badge.textContent = `${deltaPct >= 0 ? '+' : ''}${deltaPct}% vs 14d`;
+          badge.className = `text-xs font-mono font-semibold px-2.5 py-1 rounded-lg surface-pill ${deltaPct === 0 ? 'text-sub' : Math.abs(deltaPct) <= 10 ? 'text-emerald-400' : 'text-amber-400'}`;
+        } else {
+          badge.textContent = valid.length ? `${valid.length}d logged` : 'No data yet';
+          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg surface-pill text-sub';
+        }
+        const chartEl = document.getElementById('metricDetailChart');
+        if (valid.length >= 2) {
+          const W = 320, H = 112, pad = 10;
+          const lo = Math.min(...valid) * 0.94;
+          const hi = Math.max(...valid) * 1.06 || 1;
+          const span = Math.max(0.01, hi - lo);
+          const pts = series.map((pt, idx) => {
+            if (pt.v <= 0) return null;
+            const x = pad + (idx / 13) * (W - pad * 2);
+            const y = H - pad - ((pt.v - lo) / span) * (H - pad * 2);
+            return { x, y, v: pt.v };
+          }).filter(Boolean);
+          const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+          const avgY = H - pad - ((avg - lo) / span) * (H - pad * 2);
+          chartEl.innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
+              <line x1="${pad}" y1="${avgY.toFixed(1)}" x2="${W - pad}" y2="${avgY.toFixed(1)}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 4" />
+              <path d="${pathD}" fill="none" stroke="var(--accent-1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              ${pts.map((p, i) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${i === pts.length - 1 ? 4.2 : 2.2}" fill="${i === pts.length - 1 ? 'var(--accent-1)' : 'var(--bg-surface)'}" stroke="var(--accent-1)" stroke-width="1.6" />`).join('')}
+            </svg>`;
+        } else {
+          chartEl.innerHTML = `<div class="text-xs text-mute">Sync 45d history or log more days to render your 14-day trend line.</div>`;
+        }
+        document.getElementById('modalMetricDetail')?.classList.remove('hidden');
+      }
+      document.addEventListener('click', (e) => {
+        const mBtn = e.target.closest('[data-metric-inspect]');
+        if (mBtn) { openMetricDetail(mBtn.dataset.metricInspect); return; }
+        const bAct = e.target.closest('[data-brief-act]');
+        if (bAct) {
+          document.getElementById('modalInsights')?.classList.add('hidden');
+          const act = bAct.dataset.briefAct;
+          if (act === 'breathe') {
+            switchTab('dashboard');
+            document.querySelector('[data-studio-mode="breathe"]')?.click();
+            document.querySelector('[data-breath-pattern="calm"]')?.click();
+            setTimeout(() => { document.getElementById('focusTimerCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('btnBreathToggle')?.click(); }, 180);
+          } else if (act === 'timer') {
+            switchTab('dashboard');
+            document.querySelector('[data-studio-mode="timer"]')?.click();
+            setTimeout(() => { document.getElementById('focusTimerCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!timerInterval) document.getElementById('btnTimerToggle')?.click(); }, 180);
+          } else if (act === 'water') {
+            const d = getDayData(selectedDate);
+            d.water = Math.min(8, (d.water || 0) + 1);
+            saveState(); renderDashboard();
+            showToast('Hydration Logged', `${d.water}/8 glasses today.`);
+          }
+        }
+      });
+      document.getElementById('btnCloseMetricDetail')?.addEventListener('click', () => {
+        document.getElementById('modalMetricDetail')?.classList.add('hidden');
       });
 
 
