@@ -946,7 +946,7 @@ handler.getApp = getApp;
 if (require.main === module) {
   getApp().then((configuredApp) => {
     configuredApp.listen(PORT, '0.0.0.0', () => {
-      console.log(`Ajay's 2027 OS Cloud running on ${DEFAULT_BASE_URL} (storage: ${pgReady ? 'PostgreSQL' : 'local JSON'})`);
+      console.log(`2027 OS Cloud running on ${DEFAULT_BASE_URL} (storage: ${pgReady ? 'PostgreSQL' : 'local JSON'})`);
     });
   });
 }
