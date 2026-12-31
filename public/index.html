@@ -763,6 +763,7 @@
             <span class="text-xs font-medium text-sub">Water</span>
             <div id="waterDrops" class="flex items-center gap-1"></div>
             <span id="waterCountLabel" class="text-xs font-mono text-main tabular-nums">0/8</span>
+            <span id="waterSyncedHint" class="hidden text-[11px] font-mono text-sub tabular-nums"></span>
           </div>
 
           <!-- Daily Story Wrap trigger -->
@@ -846,7 +847,7 @@
               <div id="fbRhrValue" class="text-2xl sm:text-[28px] font-bold text-main odometer">—</div>
               <div id="sparkRhr" class="shrink-0 opacity-85"></div>
             </div>
-            <div id="fbRhrStatus" class="text-xs text-mute">Log or import</div>
+            <div id="fbRhrStatus" class="text-xs text-mute">Sync or log</div>
           </div>
 
           <div class="px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5">
@@ -858,7 +859,7 @@
               <div id="fbAzmValue" class="text-2xl sm:text-[28px] font-bold text-main odometer">0 min</div>
               <div id="sparkAzm" class="shrink-0 opacity-85"></div>
             </div>
-            <div class="text-xs text-mute">Fat burn, cardio &amp; peak</div>
+            <div id="fbAzmSub" class="text-xs text-mute">Fat burn, cardio &amp; peak</div>
           </div>
 
           <div class="px-5 sm:px-6 py-4 flex flex-col justify-between gap-2.5 border-l border-[var(--border-subtle)] lg:border-l-0">
@@ -875,10 +876,18 @@
         </div>
 
         <!-- Secondary Vitals Strip (Unboxed hairline row) -->
-        <div class="pt-3.5 border-t border-[var(--border-subtle)] grid grid-cols-3 sm:grid-cols-6 gap-x-4 gap-y-3 text-left">
+        <div class="pt-3.5 border-t border-[var(--border-subtle)] grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-4 gap-y-3 text-left">
           <div>
-            <div class="text-[11px] text-mute">Readiness</div>
+            <div class="text-[11px] text-mute" title="Plews et al. ln(RMSSD) z-score + NSF Sleep + RHR z-score + SpO2/Resp/Temp + ACWR overload adjustment">Readiness (est.)</div>
             <div id="fbReadinessVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-mute" title="Edwards (1993) HR-Zone TRIMP scaled 0–21 (logarithmic) with 7d:28d ACWR">Load (est.)</div>
+            <div id="fbLoadVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-mute" title="Autonomic sympathetic z-score proxy from HRV, RHR, Resp Rate & Skin Temp (non-EDA)">Stress (est.)</div>
+            <div id="fbStressVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
           </div>
           <div>
             <div class="text-[11px] text-mute">HRV</div>
@@ -889,7 +898,7 @@
             <div id="fbSpo2Val" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
           </div>
           <div>
-            <div class="text-[11px] text-mute">VO2 Max</div>
+            <div id="fbVo2Label" class="text-[11px] text-mute">VO2 Max</div>
             <div id="fbVo2Val" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
           </div>
           <div>
@@ -900,6 +909,12 @@
             <div class="text-[11px] text-mute">Dist / Floors</div>
             <div id="fbDistFloorsVal" class="text-sm font-mono font-semibold text-main tabular-nums mt-0.5">—</div>
           </div>
+        </div>
+
+        <!-- Quiet Reconnect Notice (only shown when new optional Google Health scopes returned 403) -->
+        <div id="healthReconsentRow" class="hidden mt-3 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="healthReconsentText" class="text-sub"></span>
+          <a href="/auth/fitbit" class="font-semibold accent-text hover:underline whitespace-nowrap shrink-0">Reconnect Health →</a>
         </div>
 
         <!-- Quiet Inline Insight Row -->
@@ -2410,19 +2425,45 @@
           }" title="${idx + 1} glass${idx === 0 ? '' : 'es'}"></button>`;
         }).join('');
         document.getElementById('waterCountLabel').textContent = `${dayData.water}/8`;
+        const waterHintEl = document.getElementById('waterSyncedHint');
+        if (waterHintEl) {
+          const hydMl = dayData.fitbit?.hydrationMl || 0;
+          if (hydMl > 0) {
+            waterHintEl.textContent = `· ${(hydMl / 1000).toFixed(1)}L synced`;
+            waterHintEl.classList.remove('hidden');
+          } else {
+            waterHintEl.classList.add('hidden');
+          }
+        }
 
         // Fitbit Air Strip + 7-Day Inline Sparklines
-        const fb = dayData.fitbit;
+        const fb = dayData.fitbit || {};
         const stepsGoal = Number(state.settings.stepsGoal) || 10000;
         document.getElementById('fbStepsGoalLabel').textContent = `/ ${(stepsGoal / 1000).toFixed(stepsGoal % 1000 === 0 ? 0 : 1)}k`;
         renderOdometer(document.getElementById('fbStepsValue'), (fb.steps || 0).toLocaleString());
         document.getElementById('fbStepsBar').style.width = `${Math.min(100, ((fb.steps || 0) / stepsGoal) * 100)}%`;
         renderOdometer(document.getElementById('fbRhrValue'), fb.rhr > 0 ? String(fb.rhr) : '—');
-        document.getElementById('fbRhrStatus').textContent = fb.rhr > 0 ? (fb.rhr < 60 ? 'Athletic recovery' : fb.rhr <= 72 ? 'Healthy baseline' : 'Elevated') : 'Sync or log';
+        const rhrBaseLbl = fb.rhr > 0 ? (fb.rhr < 60 ? 'Athletic recovery' : fb.rhr <= 72 ? 'Healthy baseline' : 'Elevated') : 'Sync or log';
+        const rhrRangeLbl = (fb.hrMin > 0 && fb.hrMax > 0) ? ` · ${fb.hrMin}–${fb.hrMax}` : '';
+        document.getElementById('fbRhrStatus').textContent = `${rhrBaseLbl}${rhrRangeLbl}`;
+        document.getElementById('fbRhrStatus').title = fb.hrAvg > 0 ? `All-day HR avg ${fb.hrAvg} bpm (${fb.hrMin || '—'}–${fb.hrMax || '—'})` : '';
         renderOdometer(document.getElementById('fbAzmValue'), `${fb.azm || 0} min`);
-        renderOdometer(document.getElementById('fbSleepScoreValue'), fb.sleepScore > 0 ? String(fb.sleepScore) : '—');
-        document.getElementById('fbSleepScoreLabel').textContent = fb.sleepScore >= 85 ? 'Optimal' : fb.sleepScore >= 70 ? 'Good' : fb.sleepScore > 0 ? 'Fair' : 'Out of 100';
-        document.getElementById('fbCalValue').textContent = fb.calories > 0 ? `${fb.calories.toLocaleString()} kcal` : '— kcal';
+        const azmSubEl = document.getElementById('fbAzmSub');
+        if (azmSubEl) {
+          azmSubEl.textContent = fb.sedentaryMin > 0
+            ? `Sedentary ${Math.floor(fb.sedentaryMin / 60)}h ${fb.sedentaryMin % 60}m`
+            : 'Fat burn, cardio & peak';
+        }
+        // Unified Intelligence (matches Personal Brief drawer verbatim)
+        const quickIntel = typeof computePersonalIntelligence === 'function' ? computePersonalIntelligence(selectedDate) : null;
+        const dispSleepScore = quickIntel && quickIntel.effSleepScore > 0 ? quickIntel.effSleepScore : (fb.sleepScore || 0);
+        renderOdometer(document.getElementById('fbSleepScoreValue'), dispSleepScore > 0 ? String(dispSleepScore) : '—');
+        document.getElementById('fbSleepScoreLabel').textContent = fb.sleepEfficiency > 0
+          ? `Eff. ${fb.sleepEfficiency}% · ${dispSleepScore >= 85 ? 'Optimal' : dispSleepScore >= 70 ? 'Good' : 'Fair'}`
+          : (dispSleepScore >= 85 ? 'Optimal' : dispSleepScore >= 70 ? 'Good' : dispSleepScore > 0 ? 'Fair' : 'Est. out of 100');
+        const calEl = document.getElementById('fbCalValue');
+        calEl.textContent = fb.calories > 0 ? `${fb.calories.toLocaleString()} kcal` : '— kcal';
+        calEl.title = fb.activeCalories > 0 ? `Active burn: ${fb.activeCalories.toLocaleString()} kcal · Total: ${(fb.calories || 0).toLocaleString()} kcal` : '';
 
         const last7Keys = Array.from({ length: 7 }, (_, i) => addDays(selectedDate, i - 6));
         renderSparkline('sparkSteps', last7Keys.map(k => state.days[k]?.fitbit?.steps || 0), 'var(--accent-1)', stepsGoal);
@@ -2433,35 +2474,72 @@
         const srcBadge = document.getElementById('fitbitSyncSourceBadge');
         srcBadge.textContent = fb.source || 'Ready to sync';
 
-        // Extended Fitbit Air Recovery Vitals
-        let rVal = fb.readiness || 0;
-        if (!rVal && (fb.sleepScore > 0 || dayData.sleep > 0 || fb.rhr > 0 || fb.hrv > 0)) {
-          let sSum = 0, sW = 0;
-          if (fb.sleepScore > 0) { sSum += Math.min(100, fb.sleepScore) * 0.45; sW += 0.45; }
-          else if (dayData.sleep > 0) { sSum += Math.min(100, (dayData.sleep / 8) * 100) * 0.45; sW += 0.45; }
-          if (fb.hrv > 0) { sSum += Math.min(100, Math.max(30, (fb.hrv / 70) * 90)) * 0.3; sW += 0.3; }
-          if (fb.rhr > 0) { sSum += Math.min(100, Math.max(40, 130 - fb.rhr)) * 0.25; sW += 0.25; }
-          if (sW > 0) rVal = Math.round(sSum / sW);
-        }
+        const rVal = quickIntel ? (quickIntel.recovery || 0) : (fb.readiness || 0);
         const rEl = document.getElementById('fbReadinessVal');
         if (rEl) {
           rEl.textContent = rVal > 0 ? `${rVal}/100` : '—';
-          rEl.className = `text-sm font-bold tabular-nums mt-0.5 ${rVal >= 80 ? 'text-emerald-500' : rVal >= 60 ? 'text-amber-500' : rVal > 0 ? 'text-rose-500' : 'text-mute'}`;
+          rEl.className = `text-sm font-mono font-semibold tabular-nums mt-0.5 ${rVal >= 80 ? 'text-emerald-500' : rVal >= 60 ? 'text-amber-500' : rVal > 0 ? 'text-rose-500' : 'text-mute'}`;
+        }
+        const loadEl = document.getElementById('fbLoadVal');
+        if (loadEl) {
+          const st = quickIntel ? quickIntel.strain : (fb.strain || 0);
+          const tr = quickIntel ? quickIntel.trimp : (fb.trimp || 0);
+          const ac = quickIntel ? quickIntel.acwr : (fb.acwr || 0);
+          loadEl.textContent = st > 0 ? `${st}/21` : '—';
+          loadEl.title = tr > 0 ? `Edwards TRIMP: ${tr}${ac > 0 ? ` · ACWR ${ac}` : ''}` : 'Edwards HR-Zone TRIMP';
+          loadEl.className = `text-sm font-mono font-semibold tabular-nums mt-0.5 ${ac > 1.5 ? 'text-rose-500' : ac > 1.3 ? 'text-amber-500' : st > 0 ? 'text-main' : 'text-mute'}`;
+        }
+        const stressEl = document.getElementById('fbStressVal');
+        if (stressEl) {
+          const si = quickIntel ? quickIntel.stressIndex : (fb.stressIndex || 0);
+          stressEl.textContent = si > 0 ? `${si}/100` : '—';
+          stressEl.className = `text-sm font-mono font-semibold tabular-nums mt-0.5 ${si >= 65 ? 'text-rose-500' : si >= 45 ? 'text-amber-500' : si > 0 ? 'text-emerald-500' : 'text-mute'}`;
         }
         const hrvEl = document.getElementById('fbHrvVal');
-        if (hrvEl) hrvEl.textContent = fb.hrv > 0 ? `${fb.hrv} ms` : '—';
+        if (hrvEl) {
+          hrvEl.textContent = fb.hrv > 0 ? `${fb.hrv} ms` : '—';
+          hrvEl.title = fb.deepHrv > 0 ? `Deep-sleep HRV (RMSSD): ${fb.deepHrv} ms` : '';
+        }
         const spo2El = document.getElementById('fbSpo2Val');
-        if (spo2El) spo2El.textContent = fb.spo2 > 0 ? `${fb.spo2}%` : '—';
+        if (spo2El) {
+          spo2El.textContent = fb.spo2 > 0 ? `${fb.spo2}%` : '—';
+          spo2El.title = (fb.spo2Lower > 0 && fb.spo2Upper > 0) ? `Overnight range: ${fb.spo2Lower}%–${fb.spo2Upper}%` : '';
+        }
+        const vo2Lbl = document.getElementById('fbVo2Label');
         const vo2El = document.getElementById('fbVo2Val');
         if (vo2El) {
-          if (fb.vo2Max > 0) vo2El.textContent = `${fb.vo2Max}`;
-          else if (fb.tempDelta !== null && fb.tempDelta !== undefined) vo2El.textContent = `${fb.tempDelta >= 0 ? '+' : ''}${fb.tempDelta}°C`;
-          else vo2El.textContent = '—';
+          if (fb.vo2Max > 0) {
+            if (vo2Lbl) vo2Lbl.textContent = 'VO2 Max';
+            vo2El.textContent = `${fb.vo2Max}`;
+            const lvl = fb.cardioFitnessLevel ? `Fitness: ${fb.cardioFitnessLevel.replace(/_/g, ' ')}` : '';
+            const rvo2 = fb.runVo2Max > 0 ? `Run VO2: ${fb.runVo2Max}` : '';
+            vo2El.title = [lvl, rvo2].filter(Boolean).join(' · ');
+          } else if (fb.tempDelta !== null && fb.tempDelta !== undefined) {
+            if (vo2Lbl) vo2Lbl.textContent = 'Skin Temp';
+            vo2El.textContent = `${fb.tempDelta >= 0 ? '+' : ''}${fb.tempDelta}°C`;
+            vo2El.title = fb.tempStddev30d ? `30d variability SD: ±${fb.tempStddev30d}°C` : '';
+          } else {
+            if (vo2Lbl) vo2Lbl.textContent = 'VO2 Max';
+            vo2El.textContent = '—';
+            vo2El.title = '';
+          }
         }
         const respEl = document.getElementById('fbRespVal');
         if (respEl) respEl.textContent = fb.respRate > 0 ? `${fb.respRate}/m` : '—';
         const distEl = document.getElementById('fbDistFloorsVal');
         if (distEl) distEl.textContent = (fb.distanceKm > 0 || fb.floors > 0) ? `${fb.distanceKm || 0}km · ${fb.floors || 0}f` : '—';
+
+        const reconsentRow = document.getElementById('healthReconsentRow');
+        const reconsentText = document.getElementById('healthReconsentText');
+        const missingScopes = Array.isArray(state.settings.healthMissingScopes) ? state.settings.healthMissingScopes : [];
+        if (reconsentRow && reconsentText) {
+          if (missingScopes.length) {
+            reconsentText.textContent = `Reconnect once to unlock ${missingScopes.join(', ')}.`;
+            reconsentRow.classList.remove('hidden');
+          } else {
+            reconsentRow.classList.add('hidden');
+          }
+        }
 
         // Sleep Stages Stacked Bar
         const stagesBox = document.getElementById('sleepStagesBox');
@@ -2486,6 +2564,9 @@
                 <span>Deep ${fmtM(fb.deepMin || 0)}</span>
                 <span>REM ${fmtM(fb.remMin || 0)}</span>
                 <span>Light ${fmtM(fb.lightMin || 0)}</span>
+                ${fb.awakeMin > 0 ? `<span>Awake ${fmtM(fb.awakeMin)}</span>` : ''}
+                ${fb.latencyMin > 0 ? `<span>Latency ${fb.latencyMin}m</span>` : ''}
+                ${fb.sleepEfficiency > 0 ? `<span>Eff ${fb.sleepEfficiency}%</span>` : ''}
               </div>`;
           } else {
             stagesBox.classList.add('hidden');
@@ -2499,10 +2580,16 @@
           if (exs.length) {
             wkStrip.classList.remove('hidden');
             wkStrip.classList.add('flex');
-            wkStrip.innerHTML = exs.map(ex => `
-              <span class="text-xs text-main font-medium tabular-nums pr-2.5 border-r border-[var(--border-subtle)] last:border-r-0">
-                ${escapeHtml(ex.type)} · ${ex.durationMin}m${ex.calories ? ` · ${ex.calories} kcal` : ''}
-              </span>`).join('');
+            wkStrip.innerHTML = exs.map(ex => {
+              const parts = [`${escapeHtml(ex.type)} · ${ex.durationMin}m`];
+              if (ex.distanceKm > 0) parts.push(`${ex.distanceKm}km`);
+              if (ex.avgHr > 0) parts.push(`${ex.avgHr} bpm`);
+              if (ex.elevationGainM > 0) parts.push(`↑${ex.elevationGainM}m`);
+              if (ex.avgSpeedKmh > 0) parts.push(`${ex.avgSpeedKmh} km/h`);
+              if (ex.azm > 0) parts.push(`${ex.azm} AZM`);
+              if (ex.calories > 0) parts.push(`${ex.calories} kcal`);
+              return `<span class="text-xs text-main font-medium tabular-nums pr-2.5 border-r border-[var(--border-subtle)] last:border-r-0">${parts.join(' · ')}</span>`;
+            }).join('');
           } else {
             wkStrip.classList.add('hidden');
             wkStrip.classList.remove('flex');
@@ -2510,8 +2597,7 @@
         }
 
         const insightEl = document.getElementById('fbAutoInsight');
-        if (insightEl && typeof computePersonalIntelligence === 'function') {
-          const quickIntel = computePersonalIntelligence(selectedDate);
+        if (insightEl && quickIntel) {
           insightEl.textContent = quickIntel.stripSummary;
         }
         if (typeof vitalityCore !== 'undefined') vitalityCore.syncFromBiometrics();
@@ -3294,31 +3380,10 @@
           const d = getDayData(dateKey);
           const exList = Array.isArray(data.exercises) ? data.exercises : [];
           const exTotalMin = Number(data.workoutMinutes || exList.reduce((acc, e) => acc + (e.durationMin || 0), 0));
-          d.fitbit = {
-            steps: data.steps || 0,
-            rhr: data.rhr || 0,
-            azm: data.azm || 0,
-            calories: data.calories || 0,
-            sleepScore: data.sleepScore || 0,
-            deepMin: data.deepMin || 0,
-            remMin: data.remMin || 0,
-            lightMin: data.lightMin || 0,
-            awakeMin: data.awakeMin || 0,
-            awakenings: data.awakenings || 0,
-            bedtime: data.bedtime || '',
-            wakeTime: data.wakeTime || '',
-            hrv: data.hrv || 0,
-            spo2: data.spo2 || 0,
-            respRate: data.respRate || 0,
-            vo2Max: data.vo2Max || 0,
-            tempDelta: data.tempDelta !== undefined ? data.tempDelta : null,
-            distanceKm: data.distanceKm || 0,
-            floors: data.floors || 0,
-            readiness: data.readiness || 0,
-            exercises: exList,
-            workoutMinutes: exTotalMin,
-            source: data.source || 'Fitbit Air · Google Health'
-          };
+          d.fitbit = mergeFitbitRecord(d.fitbit, Object.assign({}, data, { workoutMinutes: exTotalMin }));
+          if (Array.isArray(data.missingScopes)) {
+            state.settings.healthMissingScopes = data.missingScopes;
+          }
           if (data.sleepHours > 0) d.sleep = data.sleepHours;
           // Workouts card now tracks ONLY logged Fitbit workouts (separate from all-day Active Zone Minutes)
           if (exTotalMin > 0) d.move = exTotalMin;
@@ -3801,14 +3866,258 @@
         renderAll(); showToast('Planner Reset');
       });
 
-            // ==================== TIME-AWARE PERSONAL INTELLIGENCE & 45-DAY PATTERN ENGINE ====================
+      // ==================== STANDARDIZED PHYSIOLOGICAL SCORING ENGINE (Mirrors server.js) ====================
+      function clampScore(v, min = 0, max = 100) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function computeStdStats(values, minSd = 1) {
+        const clean = (values || []).filter(v => Number.isFinite(v) && v > 0);
+        if (!clean.length) return { mean: 0, sd: minSd, n: 0 };
+        const mean = clean.reduce((a, b) => a + b, 0) / clean.length;
+        if (clean.length < 3) return { mean, sd: minSd, n: clean.length };
+        const variance = clean.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (clean.length - 1);
+        return { mean, sd: Math.max(Math.sqrt(variance), minSd), n: clean.length };
+      }
+
+      // 1. NSF / AASM / PSQI-Aligned Sleep Quality Score (0-100)
+      function computeCalibratedSleepScore({ totalSleepMin, sleepEfficiency, deepMin, remMin, lightMin, awakeMin = 0, latencyMin = 0 }) {
+        if (!totalSleepMin || totalSleepMin <= 0) return 0;
+        let durationPts = 40;
+        if (totalSleepMin < 420) {
+          durationPts = clampScore(((totalSleepMin - 180) / (420 - 180)) * 40, 0, 40);
+        } else if (totalSleepMin > 540) {
+          durationPts = clampScore(40 - ((totalSleepMin - 540) / 180) * 10, 28, 40);
+        }
+        let effPts = 18;
+        if (sleepEfficiency > 0) {
+          if (sleepEfficiency >= 85) effPts = 25;
+          else if (sleepEfficiency >= 75) effPts = 16 + ((sleepEfficiency - 75) / 10) * 8;
+          else if (sleepEfficiency >= 65) effPts = 8 + ((sleepEfficiency - 65) / 10) * 7;
+          else effPts = clampScore((sleepEfficiency / 65) * 7, 0, 7);
+        }
+        const stageSum = (deepMin || 0) + (remMin || 0) + (lightMin || 0);
+        let archPts = 0;
+        if (stageSum > 0) {
+          const deepPct = ((deepMin || 0) / stageSum) * 100;
+          const remPct = ((remMin || 0) / stageSum) * 100;
+          const deepScore = deepPct >= 13 && deepPct <= 25
+            ? 12.5
+            : (deepPct < 13 ? clampScore((deepPct / 13) * 12.5, 0, 12.5) : clampScore(12.5 - (deepPct - 25) * 0.4, 8, 12.5));
+          const remScore = remPct >= 20 && remPct <= 28
+            ? 12.5
+            : (remPct < 20 ? clampScore((remPct / 20) * 12.5, 0, 12.5) : clampScore(12.5 - (remPct - 28) * 0.4, 8, 12.5));
+          archPts = deepScore + remScore;
+        } else if (sleepEfficiency > 0) {
+          archPts = clampScore(((sleepEfficiency - 50) / 45) * 20, 4, 20);
+        } else {
+          archPts = 13;
+        }
+        const latPts = latencyMin > 0
+          ? (latencyMin <= 20 ? 5 : clampScore(5 - ((latencyMin - 20) / 40) * 5, 0, 5))
+          : 4;
+        const wasoPts = awakeMin > 0
+          ? (awakeMin <= 30 ? 5 : clampScore(5 - ((awakeMin - 30) / 60) * 5, 0, 5))
+          : 4;
+        return Math.round(clampScore(durationPts + effPts + archPts + latPts + wasoPts, 1, 100));
+      }
+
+      // 2. Edwards (1993) HR-Zone TRIMP -> Logarithmic 0-21 Strain
+      function computeEdwardsTrimp({ hrZoneMin, azm, exercises, rhr = 62, hrMax = 190 }) {
+        let trimp = 0;
+        if (hrZoneMin && typeof hrZoneMin === 'object') {
+          const l = Number(hrZoneMin.light || 0);
+          const fb = Number(hrZoneMin.fatBurn || 0);
+          const ca = Number(hrZoneMin.cardio || 0);
+          const pk = Number(hrZoneMin.peak || 0);
+          if (l + fb + ca + pk > 0) {
+            trimp = l * 1 + fb * 2 + ca * 3.5 + pk * 5;
+          }
+        }
+        if (trimp === 0 && Array.isArray(exercises) && exercises.length) {
+          const hrRange = Math.max(40, hrMax - Math.max(40, rhr || 60));
+          for (const ex of exercises) {
+            const dur = Number(ex.durationMin || 0);
+            const avgHr = Number(ex.avgHr || 0);
+            if (dur > 0 && avgHr > (rhr || 60)) {
+              const hrr = Math.min(1, Math.max(0.1, (avgHr - (rhr || 60)) / hrRange));
+              trimp += dur * hrr * 0.64 * Math.exp(1.92 * hrr) * 1.4;
+            } else if (dur > 0) {
+              trimp += dur * 1.5;
+            }
+          }
+        }
+        if (trimp === 0 && azm > 0) trimp = azm * 1.9;
+        trimp = Math.round(trimp * 10) / 10;
+        const strain = trimp > 0 ? Math.min(21, Math.round((Math.log1p(trimp / 18) / Math.log1p(600 / 18)) * 20.5 * 10) / 10) : 0;
+        return { trimp, strain };
+      }
+
+      // 3. Autonomic Stress Index (0-100, non-EDA physiological proxy)
+      function computeStressIndex({ hrv, rhr, respRate, tempDelta, base = {} }) {
+        let zSum = 0, wSum = 0;
+        if (hrv > 0 && base.lnHrv && base.lnHrv.n >= 3) {
+          const zLnHrv = (Math.log(hrv) - base.lnHrv.mean) / base.lnHrv.sd;
+          zSum += (-zLnHrv) * 0.35; wSum += 0.35;
+        }
+        if (rhr > 0 && base.rhr && base.rhr.n >= 3) {
+          const zRhr = (rhr - base.rhr.mean) / base.rhr.sd;
+          zSum += zRhr * 0.35; wSum += 0.35;
+        }
+        if (respRate > 0 && base.resp && base.resp.n >= 3) {
+          const zResp = (respRate - base.resp.mean) / base.resp.sd;
+          zSum += zResp * 0.15; wSum += 0.15;
+        }
+        if (tempDelta !== null && tempDelta !== undefined) {
+          const tSd = base.temp && base.temp.n >= 3 ? Math.max(0.25, base.temp.sd) : 0.3;
+          const zTemp = Math.abs(Number(tempDelta)) / tSd;
+          zSum += Math.max(0, zTemp - 0.5) * 0.15; wSum += 0.15;
+        }
+        if (wSum <= 0) return 0;
+        const normZ = zSum / wSum;
+        return Math.round(clampScore(35 + normZ * 20, 5, 100));
+      }
+
+      // 4. Standardized Readiness (Plews ln(RMSSD) z-score + NSF Sleep + RHR z + Stability + Gabbett ACWR)
+      function computeCalibratedReadiness({ sleepScore, sleepHours, hrv, rhr, spo2, respRate, tempDelta, base = {}, acwr = 0 }) {
+        let scoreSum = 0, scoreWeight = 0;
+        if (sleepScore > 0) {
+          scoreSum += clampScore(sleepScore, 0, 100) * 0.35;
+          scoreWeight += 0.35;
+        } else if (sleepHours > 0) {
+          scoreSum += clampScore((sleepHours / 8) * 90, 0, 100) * 0.35;
+          scoreWeight += 0.35;
+        }
+        if (hrv > 0) {
+          const hasHrvBase = base.lnHrv && base.lnHrv.n >= 3;
+          const zHrv = hasHrvBase
+            ? (Math.log(hrv) - base.lnHrv.mean) / base.lnHrv.sd
+            : (Math.log(hrv) - Math.log(50)) / 0.32;
+          scoreSum += clampScore(70 + zHrv * 15, 10, 100) * 0.30;
+          scoreWeight += 0.30;
+        }
+        if (rhr > 0) {
+          const hasRhrBase = base.rhr && base.rhr.n >= 3;
+          const zRhr = hasRhrBase
+            ? (rhr - base.rhr.mean) / base.rhr.sd
+            : (rhr - 62) / 6;
+          scoreSum += clampScore(70 - zRhr * 15, 10, 100) * 0.20;
+          scoreWeight += 0.20;
+        }
+        if (spo2 > 0 || respRate > 0 || (tempDelta !== null && tempDelta !== undefined)) {
+          let stab = 75;
+          if (spo2 > 0) {
+            if (spo2 < 92) stab -= 40;
+            else if (spo2 < 95) stab -= 22;
+            else if (spo2 >= 97) stab += 3;
+          }
+          if (respRate > 0 && base.resp && base.resp.n >= 3) {
+            const zResp = (respRate - base.resp.mean) / base.resp.sd;
+            if (zResp > 1.0) stab -= Math.min(25, (zResp - 0.5) * 14);
+          }
+          if (tempDelta !== null && tempDelta !== undefined) {
+            const tSd = base.temp && base.temp.n >= 3 ? Math.max(0.25, base.temp.sd) : 0.3;
+            const absZ = Math.abs(Number(tempDelta)) / tSd;
+            if (absZ > 1.5) stab -= Math.min(30, (absZ - 1.0) * 15);
+          }
+          scoreSum += clampScore(stab, 10, 95) * 0.15;
+          scoreWeight += 0.15;
+        }
+        if (scoreWeight <= 0) return 0;
+        let total = scoreSum / scoreWeight;
+        if (acwr > 1.5) total -= Math.min(10, (acwr - 1.5) * 16);
+        else if (acwr > 1.3) total -= (acwr - 1.3) * 10;
+        return Math.round(clampScore(total, 1, 100));
+      }
+
+      // 5. 14-Day Exponentially Decayed Sleep Debt (0.85/night decay, Van Dongen et al. 2003)
+      function computeDecayedSleepDebt14(hist, todaySleep, sleepGoal) {
+        let debt = 0;
+        let count = 0;
+        if (todaySleep > 0) {
+          debt += (sleepGoal - todaySleep);
+          count++;
+        }
+        for (const h of (hist || [])) {
+          if (h.daysAgo >= 1 && h.daysAgo <= 14 && h.sleep > 0) {
+            debt += (sleepGoal - h.sleep) * Math.pow(0.85, h.daysAgo);
+            count++;
+          }
+        }
+        const netDebt = Math.max(0, Math.round(debt * 10) / 10);
+        const catchupAdd = Math.min(1.5, Math.round(netDebt * 0.25 * 2) / 2);
+        return { netDebt, catchupAdd, count };
+      }
+
       function computeStrainScore(fb, moveMin = 0) {
-        const azm = (fb && fb.azm) || moveMin || 0;
-        const steps = (fb && fb.steps) || 0;
-        const cal = (fb && fb.calories) || 0;
-        if (!azm && !steps && !cal) return 0;
-        const rawLoad = (azm * 0.085) + (steps / 2200) + (cal > 2000 ? (cal - 2000) / 450 : 0);
-        return Math.min(21, Math.round(Math.log1p(rawLoad) * 6.8 * 10) / 10);
+        const res = computeEdwardsTrimp({
+          hrZoneMin: fb && fb.hrZoneMin,
+          azm: (fb && fb.azm) || moveMin || 0,
+          exercises: (fb && Array.isArray(fb.exercises)) ? fb.exercises : [],
+          rhr: (fb && fb.rhr) || 62
+        });
+        return res.strain;
+      }
+
+      function mergeFitbitRecord(existing, data) {
+        const prev = existing && typeof existing === 'object' ? existing : {};
+        const exList = Array.isArray(data.exercises) ? data.exercises : (Array.isArray(prev.exercises) ? prev.exercises : []);
+        const exTotalMin = Number(data.workoutMinutes || exList.reduce((acc, e) => acc + (e.durationMin || 0), 0));
+        return Object.assign({}, prev, {
+          steps: data.steps || 0,
+          rhr: data.rhr || 0,
+          azm: data.azm || 0,
+          calories: data.calories || 0,
+          activeCalories: data.activeCalories !== undefined ? data.activeCalories : (prev.activeCalories || 0),
+          hrAvg: data.hrAvg !== undefined ? data.hrAvg : (prev.hrAvg || 0),
+          hrMin: data.hrMin !== undefined ? data.hrMin : (prev.hrMin || 0),
+          hrMax: data.hrMax !== undefined ? data.hrMax : (prev.hrMax || 0),
+          hrZoneMin: data.hrZoneMin && typeof data.hrZoneMin === 'object' ? data.hrZoneMin : (prev.hrZoneMin || null),
+          hrZoneKcal: data.hrZoneKcal && typeof data.hrZoneKcal === 'object' ? data.hrZoneKcal : (prev.hrZoneKcal || null),
+          sedentaryMin: data.sedentaryMin !== undefined ? data.sedentaryMin : (prev.sedentaryMin || 0),
+          trimp: data.trimp !== undefined ? data.trimp : (prev.trimp || 0),
+          strain: data.strain !== undefined ? data.strain : (prev.strain || 0),
+          acwr: data.acwr !== undefined ? data.acwr : (prev.acwr || 0),
+          stressIndex: data.stressIndex !== undefined ? data.stressIndex : (prev.stressIndex || 0),
+          sleepScore: data.sleepScore || 0,
+          sleepEfficiency: data.sleepEfficiency || 0,
+          deepMin: data.deepMin || 0,
+          remMin: data.remMin || 0,
+          lightMin: data.lightMin || 0,
+          awakeMin: data.awakeMin || 0,
+          latencyMin: data.latencyMin !== undefined ? data.latencyMin : (prev.latencyMin || 0),
+          afterWakeMin: data.afterWakeMin !== undefined ? data.afterWakeMin : (prev.afterWakeMin || 0),
+          awakenings: data.awakenings || 0,
+          bedtime: data.bedtime || '',
+          wakeTime: data.wakeTime || '',
+          bedtimeHour: data.bedtimeHour !== undefined ? data.bedtimeHour : parseClockToHourFloat(data.bedtime),
+          hrv: data.hrv || 0,
+          deepHrv: data.deepHrv !== undefined ? data.deepHrv : (prev.deepHrv || 0),
+          spo2: data.spo2 || 0,
+          spo2Lower: data.spo2Lower !== undefined ? data.spo2Lower : (prev.spo2Lower || 0),
+          spo2Upper: data.spo2Upper !== undefined ? data.spo2Upper : (prev.spo2Upper || 0),
+          respRate: data.respRate || 0,
+          vo2Max: data.vo2Max || 0,
+          cardioFitnessLevel: data.cardioFitnessLevel || prev.cardioFitnessLevel || '',
+          runVo2Max: data.runVo2Max !== undefined ? data.runVo2Max : (prev.runVo2Max || 0),
+          tempDelta: data.tempDelta !== undefined ? data.tempDelta : null,
+          tempStddev30d: data.tempStddev30d !== undefined && data.tempStddev30d !== null ? data.tempStddev30d : (prev.tempStddev30d ?? null),
+          weightKg: data.weightKg > 0 ? data.weightKg : (prev.weightKg || 0),
+          bodyFatPct: data.bodyFatPct > 0 ? data.bodyFatPct : (prev.bodyFatPct || 0),
+          heightCm: data.heightCm > 0 ? data.heightCm : (prev.heightCm || 0),
+          bmi: data.bmi > 0 ? data.bmi : (prev.bmi || 0),
+          hydrationMl: data.hydrationMl !== undefined ? data.hydrationMl : (prev.hydrationMl || 0),
+          nutrition: data.nutrition && typeof data.nutrition === 'object' ? data.nutrition : (prev.nutrition || null),
+          mindfulnessMin: data.mindfulnessMin !== undefined ? data.mindfulnessMin : (prev.mindfulnessMin || 0),
+          mindfulnessCount: data.mindfulnessCount !== undefined ? data.mindfulnessCount : (prev.mindfulnessCount || 0),
+          ecgLatest: data.ecgLatest || prev.ecgLatest || null,
+          distanceKm: data.distanceKm || 0,
+          floors: data.floors || 0,
+          readiness: data.readiness || 0,
+          exercises: exList,
+          workoutMinutes: exTotalMin,
+          source: data.source || 'Fitbit Air · Google Health'
+        });
       }
 
       function formatClockFromHourFloat(hf) {
@@ -3856,38 +4165,20 @@
           }
           let merged = 0;
           for (const [dk, rec] of Object.entries(data.days)) {
-            const hasAny = rec.steps > 0 || rec.rhr > 0 || rec.hrv > 0 || rec.sleepHours > 0 || (rec.exercises && rec.exercises.length);
+            const hasAny = rec.steps > 0 || rec.rhr > 0 || rec.hrv > 0 || rec.sleepHours > 0 || (rec.exercises && rec.exercises.length) || rec.weightKg > 0 || rec.hydrationMl > 0 || rec.mindfulnessMin > 0;
             if (!hasAny) continue;
             const d = getDayData(dk);
-            d.fitbit = Object.assign({}, d.fitbit || {}, {
-              steps: rec.steps || 0,
-              rhr: rec.rhr || 0,
-              azm: rec.azm || 0,
-              calories: rec.calories || 0,
-              sleepScore: rec.sleepScore || 0,
-              deepMin: rec.deepMin || 0,
-              remMin: rec.remMin || 0,
-              lightMin: rec.lightMin || 0,
-              awakeMin: rec.awakeMin || 0,
-              awakenings: rec.awakenings || 0,
-              bedtime: rec.bedtime || '',
-              wakeTime: rec.wakeTime || '',
-              bedtimeHour: rec.bedtimeHour !== undefined ? rec.bedtimeHour : parseClockToHourFloat(rec.bedtime),
-              hrv: rec.hrv || 0,
-              spo2: rec.spo2 || 0,
-              respRate: rec.respRate || 0,
-              vo2Max: rec.vo2Max || 0,
-              tempDelta: rec.tempDelta !== undefined ? rec.tempDelta : null,
-              distanceKm: rec.distanceKm || 0,
-              floors: rec.floors || 0,
-              readiness: rec.readiness || 0,
-              exercises: Array.isArray(rec.exercises) ? rec.exercises : [],
-              workoutMinutes: rec.workoutMinutes || 0,
-              source: rec.source || 'Fitbit Air · Google Health'
-            });
+            d.fitbit = mergeFitbitRecord(d.fitbit, rec);
             if (rec.sleepHours > 0) d.sleep = rec.sleepHours;
             if (rec.workoutMinutes > 0) d.move = rec.workoutMinutes;
             merged++;
+          }
+          if (Array.isArray(data.missingScopes)) {
+            // Preserve ECG flag if single-day sync reported it
+            const prevMissing = Array.isArray(state.settings.healthMissingScopes) ? state.settings.healthMissingScopes : [];
+            const nextMissing = [...data.missingScopes];
+            if (prevMissing.includes('ECG') && !nextMissing.includes('ECG')) nextMissing.push('ECG');
+            state.settings.healthMissingScopes = nextMissing;
           }
           saveState();
           renderAll();
@@ -3963,6 +4254,12 @@
           if (!hasData) continue;
           const totalSt = (pfb.deepMin || 0) + (pfb.remMin || 0) + (pfb.lightMin || 0);
           const bedH = pfb.bedtimeHour !== undefined && pfb.bedtimeHour !== null ? pfb.bedtimeHour : parseClockToHourFloat(pfb.bedtime);
+          const dayTrimpObj = computeEdwardsTrimp({
+            hrZoneMin: pfb.hrZoneMin,
+            azm: pfb.azm || past.move || 0,
+            exercises: Array.isArray(pfb.exercises) ? pfb.exercises : [],
+            rhr: pfb.rhr || 62
+          });
           hist.push({
             dateKey: k,
             daysAgo: i,
@@ -3979,11 +4276,13 @@
             hrv: pfb.hrv || 0,
             spo2: pfb.spo2 || 0,
             respRate: pfb.respRate || 0,
+            tempDelta: pfb.tempDelta !== undefined ? pfb.tempDelta : null,
             steps: pfb.steps || 0,
             azm: pfb.azm || 0,
             workoutMin: pfb.workoutMinutes || past.move || 0,
             exercises: Array.isArray(pfb.exercises) ? pfb.exercises : [],
-            strain: computeStrainScore(pfb, past.move || 0),
+            trimp: pfb.trimp > 0 ? pfb.trimp : dayTrimpObj.trimp,
+            strain: dayTrimpObj.strain,
             momentum: computeDayMomentum(k)
           });
         }
@@ -3991,11 +4290,20 @@
         const histCount = hist.length;
         const rhr30 = hist.filter(x => x.rhr > 0).map(x => x.rhr);
         const hrv30 = hist.filter(x => x.hrv > 0).map(x => x.hrv);
+        const resp30 = hist.filter(x => x.respRate > 0).map(x => x.respRate);
+        const temp30 = hist.filter(x => x.tempDelta !== null && x.tempDelta !== undefined).map(x => Math.abs(Number(x.tempDelta)));
         const sleep30 = hist.filter(x => x.sleep > 0).map(x => x.sleep);
         const steps30 = hist.filter(x => x.steps > 0).map(x => x.steps);
         const deepPct30 = hist.filter(x => x.deepPct > 0).map(x => x.deepPct);
         const remPct30 = hist.filter(x => x.remPct > 0).map(x => x.remPct);
         const bed30 = hist.filter(x => x.bedH !== null).map(x => x.bedH);
+
+        const base = {
+          lnHrv: computeStdStats(hrv30.map(v => Math.log(v)), 0.12),
+          rhr: computeStdStats(rhr30, 2.0),
+          resp: computeStdStats(resp30, 0.7),
+          temp: computeStdStats(temp30, 0.25)
+        };
 
         const baseRhr = rhr30.length ? Math.round(avg(rhr30) * 10) / 10 : 0;
         const baseHrv = hrv30.length ? Math.round(avg(hrv30) * 10) / 10 : 0;
@@ -4005,11 +4313,12 @@
         const baseRemPct = remPct30.length ? Math.round(avg(remPct30)) : 0;
         const medianBedH = bed30.length ? median(bed30) : null;
 
-        // 7-day rolling sleep bank & recent averages
+        // 14-day exponentially decayed Sleep Debt (0.85/night, Van Dongen et al. 2003) + 7-day rolling avg
         const recent7 = hist.filter(x => x.daysAgo <= 7);
         const sleep7Vals = [...recent7.filter(x => x.sleep > 0).map(x => x.sleep), ...(d.sleep > 0 ? [d.sleep] : [])];
         const sleepAvg7 = sleep7Vals.length ? Math.round(avg(sleep7Vals) * 10) / 10 : 0;
-        const sleepDebt7 = sleep7Vals.length ? Math.round(sleep7Vals.reduce((acc, h) => acc + (sleepGoal - h), 0) * 10) / 10 : 0;
+        const sleepDebtObj = computeDecayedSleepDebt14(hist, d.sleep || 0, sleepGoal);
+        const sleepDebt7 = sleepDebtObj.netDebt;
 
         // Yesterday context (crucial for Late-Night Pre-Sleep at 3 AM!)
         const yestKey = addDays(dateKey, -1);
@@ -4021,32 +4330,63 @@
         // Today / selected day metrics
         const exercises = Array.isArray(fb.exercises) ? fb.exercises : [];
         const workoutMin = fb.workoutMinutes || d.move || 0;
-        const strain = computeStrainScore(fb, d.move || 0);
+        const todayTrimpObj = computeEdwardsTrimp({
+          hrZoneMin: fb.hrZoneMin,
+          azm: fb.azm || d.move || 0,
+          exercises,
+          rhr: fb.rhr || baseRhr || 62
+        });
+        const trimp = fb.trimp > 0 ? fb.trimp : todayTrimpObj.trimp;
+        const strain = todayTrimpObj.strain;
         const steps = fb.steps || 0;
         const totalStageMin = (fb.deepMin || 0) + (fb.remMin || 0) + (fb.lightMin || 0);
         const deepPct = totalStageMin > 0 ? Math.round(((fb.deepMin || 0) / totalStageMin) * 100) : 0;
         const remPct = totalStageMin > 0 ? Math.round(((fb.remMin || 0) / totalStageMin) * 100) : 0;
         const restorativePct = deepPct + remPct;
 
-        // Personal Recovery Score calibrated against YOUR baseline (not generic!)
-        let recovery = fb.readiness || 0;
-        if (d.sleep > 0 || fb.sleepScore > 0 || fb.hrv > 0 || fb.rhr > 0) {
-          let sum = 0, w = 0;
-          if (fb.sleepScore > 0) { sum += Math.min(100, fb.sleepScore) * 0.35; w += 0.35; }
-          else if (d.sleep > 0) { sum += Math.min(100, (d.sleep / sleepGoal) * 100) * 0.35; w += 0.35; }
-          if (fb.hrv > 0) {
-            const refHrv = baseHrv || 52;
-            const ratio = fb.hrv / refHrv;
-            sum += Math.min(100, Math.max(35, 80 + (ratio - 1) * 90)) * 0.35; w += 0.35;
-          }
-          if (fb.rhr > 0) {
-            const refRhr = baseRhr || 70;
-            const diff = fb.rhr - refRhr;
-            sum += Math.min(100, Math.max(40, 84 - diff * 5)) * 0.2; w += 0.2;
-          }
-          if (fb.spo2 > 0) { sum += (fb.spo2 >= 96 ? 95 : fb.spo2 >= 94 ? 78 : 60) * 0.1; w += 0.1; }
-          if (w > 0) recovery = Math.round(sum / w);
-        }
+        // Gabbett (2016) Acute:Chronic Workload Ratio (7d Acute TRIMP / 28d Chronic TRIMP)
+        const acuteArr = [...hist.filter(x => x.daysAgo >= 1 && x.daysAgo <= 6 && x.trimp > 0).map(x => x.trimp), ...(trimp > 0 ? [trimp] : [])];
+        const chronicArr = [...hist.filter(x => x.daysAgo >= 1 && x.daysAgo <= 27 && x.trimp > 0).map(x => x.trimp), ...(trimp > 0 ? [trimp] : [])];
+        const acuteLoad = acuteArr.length ? acuteArr.reduce((a, b) => a + b, 0) / 7 : 0;
+        const chronicLoad = chronicArr.length >= 7 ? chronicArr.reduce((a, b) => a + b, 0) / Math.min(28, chronicArr.length) : 0;
+        const acwr = chronicLoad > 10 ? Math.round((acuteLoad / chronicLoad) * 100) / 100 : (fb.acwr || 0);
+
+        // Standardized NSF / AASM / PSQI-aligned Sleep Score
+        const effSleepScore = d.sleep > 0
+          ? computeCalibratedSleepScore({
+              totalSleepMin: d.sleep * 60,
+              sleepEfficiency: fb.sleepEfficiency || 0,
+              deepMin: fb.deepMin || 0,
+              remMin: fb.remMin || 0,
+              lightMin: fb.lightMin || 0,
+              awakeMin: fb.awakeMin || 0,
+              latencyMin: fb.latencyMin || 0
+            })
+          : (fb.sleepScore || 0);
+
+        // Standardized Readiness (Plews ln(RMSSD) z-score + NSF Sleep + RHR z + Stability + ACWR)
+        const recovery = (d.sleep > 0 || effSleepScore > 0 || fb.hrv > 0 || fb.rhr > 0)
+          ? computeCalibratedReadiness({
+              sleepScore: effSleepScore,
+              sleepHours: d.sleep || 0,
+              hrv: fb.hrv || 0,
+              rhr: fb.rhr || 0,
+              spo2: fb.spo2 || 0,
+              respRate: fb.respRate || 0,
+              tempDelta: fb.tempDelta,
+              base,
+              acwr
+            })
+          : (fb.readiness || 0);
+
+        // Autonomic Stress Index (0-100, non-EDA physiological proxy)
+        const stressIndex = computeStressIndex({
+          hrv: fb.hrv || 0,
+          rhr: fb.rhr || 0,
+          respRate: fb.respRate || 0,
+          tempDelta: fb.tempDelta,
+          base
+        }) || (fb.stressIndex || 0);
 
         // 3. Build Body vs Your Normal Delta Chips (only meaningful comparisons, no static slop)
         const deltas = [];
@@ -4116,7 +4456,7 @@
 
         if (phase === 'LATE_NIGHT_PRE_SLEEP') {
           cardAccent = 'border-indigo-400/35 bg-indigo-500/10';
-          const needHrs = Math.min(9.5, Math.max(7.5, Math.round((sleepGoal + Math.max(0, sleepDebt7) * 0.25) * 2) / 2));
+          const needHrs = Math.min(9.5, Math.max(7.5, sleepGoal + sleepDebtObj.catchupAdd));
           headline = yestStrain >= 12 ? 'Heavy Day Behind You — Protect Tonight’s Sleep' : 'You’re Up Late — Shift Into Recovery Mode';
           const parts = [];
           if (yestTopEx) {
@@ -4243,7 +4583,7 @@
           }
         } else if (phase === 'EVENING_WINDDOWN') {
           focusTitle = 'Wrap Up & Prep Tonight';
-          const needHrs = Math.min(9.5, Math.max(7.5, Math.round((sleepGoal + Math.max(0, sleepDebt7) * 0.25 + (strain >= 14 ? 0.5 : 0)) * 2) / 2));
+          const needHrs = Math.min(9.5, Math.max(7.5, sleepGoal + sleepDebtObj.catchupAdd + (strain >= 14 ? 0.5 : 0)));
           if (strain >= 13 || topEx) {
             cardAccent = 'border-emerald-400/35 bg-emerald-500/10';
             headline = topEx ? `Strong Finish — ${topEx.type} Done, Now Recover` : 'High-Output Day in the Books';
@@ -4419,7 +4759,10 @@
           dateKey, dayLabel, phase, phaseBadge, phaseTone, cardAccent,
           headline, story, stripSummary, focusTitle, items,
           bodyStateLine, deltas, patterns, histCount,
-          recovery, strain, baseRhr, baseHrv, baseSleep, baseSteps, sleepDebt7, sleepAvg7
+          recovery, effSleepScore, strain, trimp, acwr, stressIndex,
+          baseRhr, baseHrv, baseSleep, baseSteps,
+          sleepDebt7, sleepDebtCatchup: sleepDebtObj.catchupAdd, sleepAvg7,
+          fb
         };
       }
 
@@ -4472,6 +4815,109 @@
               <button id="btnInlineHistorySync" class="shrink-0 px-3 py-1.5 rounded-lg surface-pill text-main text-xs font-semibold hover:bg-[var(--surface-hover)]">Sync 45d</button>
             </div>`;
 
+        const fb = intel.fb || {};
+        const zones = fb.hrZoneMin || {};
+        const zKcal = fb.hrZoneKcal || {};
+        const zTotal = (zones.light || 0) + (zones.fatBurn || 0) + (zones.cardio || 0) + (zones.peak || 0);
+        const hrZonesHtml = zTotal > 0 ? `
+          <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-main">Heart Rate Zones</span>
+              <span class="text-[11px] font-mono text-mute tabular-nums">${zTotal} min total</span>
+            </div>
+            <div class="h-2 w-full rounded-full overflow-hidden flex gap-0.5 bg-[var(--surface-hover)]">
+              <div style="width:${Math.round(((zones.light || 0) / zTotal) * 100)}%" class="bg-sky-300" title="Light"></div>
+              <div style="width:${Math.round(((zones.fatBurn || 0) / zTotal) * 100)}%" class="bg-emerald-400" title="Fat Burn"></div>
+              <div style="width:${Math.round(((zones.cardio || 0) / zTotal) * 100)}%" class="bg-amber-400" title="Cardio"></div>
+              <div style="width:${Math.round(((zones.peak || 0) / zTotal) * 100)}%" class="bg-rose-500" title="Peak"></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-nums">
+              <div><span class="text-mute">Light</span> <span class="font-mono text-main font-semibold">${zones.light || 0}m</span>${zKcal.light ? ` <span class="text-mute">(${zKcal.light})</span>` : ''}</div>
+              <div><span class="text-mute">Fat Burn</span> <span class="font-mono text-main font-semibold">${zones.fatBurn || 0}m</span>${zKcal.fatBurn ? ` <span class="text-mute">(${zKcal.fatBurn})</span>` : ''}</div>
+              <div><span class="text-mute">Cardio</span> <span class="font-mono text-main font-semibold">${zones.cardio || 0}m</span>${zKcal.cardio ? ` <span class="text-mute">(${zKcal.cardio})</span>` : ''}</div>
+              <div><span class="text-mute">Peak</span> <span class="font-mono text-main font-semibold">${zones.peak || 0}m</span>${zKcal.peak ? ` <span class="text-mute">(${zKcal.peak})</span>` : ''}</div>
+            </div>
+          </div>` : '';
+
+        const acwrBand = intel.acwr > 0
+          ? (intel.acwr > 1.5 ? 'Overload' : intel.acwr > 1.3 ? 'Caution' : intel.acwr >= 0.8 ? 'Optimal' : 'Underload')
+          : '';
+        const acwrTone = intel.acwr > 1.5 ? 'text-rose-500' : intel.acwr > 1.3 ? 'text-amber-500' : intel.acwr >= 0.8 ? 'text-emerald-500' : 'text-sub';
+        const showLoadGrid = intel.trimp > 0 || intel.stressIndex > 0 || intel.sleepDebt7 > 0 || intel.sleepAvg7 > 0;
+        const loadGridHtml = showLoadGrid ? `
+          <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2.5">
+            <div class="text-xs font-semibold text-main">Calculated Load &amp; Recovery</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="text-[11px] text-mute">Cardio Load (TRIMP)</div>
+                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.strain > 0 ? `${intel.strain}/21 · ${intel.trimp}` : '—'}</div>
+                ${intel.acwr > 0 ? `<div class="text-[11px] font-mono ${acwrTone} mt-0.5">ACWR ${intel.acwr} · ${acwrBand}</div>` : '<div class="text-[11px] text-sub mt-0.5">Edwards (1993) scale</div>'}
+              </div>
+              <div>
+                <div class="text-[11px] text-mute">Stress Index (est.)</div>
+                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.stressIndex > 0 ? `${intel.stressIndex}/100` : '—'}</div>
+                <div class="text-[11px] text-sub mt-0.5">HRV/RHR/Resp z-score (non-EDA)</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-mute">14d Sleep Debt (est.)</div>
+                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.sleepDebt7 > 0 ? `${intel.sleepDebt7}h unpaid` : '0.0h · Banked'}</div>
+                <div class="text-[11px] text-sub mt-0.5">${intel.sleepDebtCatchup > 0 ? `Add +${intel.sleepDebtCatchup}h tonight (0.85 decay)` : `7d avg ${intel.sleepAvg7 || '—'}h`}</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-mute">NSF Sleep Score (est.)</div>
+                <div class="text-xs font-mono font-semibold text-main tabular-nums mt-0.5">${intel.effSleepScore > 0 ? `${intel.effSleepScore}/100` : '—'}</div>
+                <div class="text-[11px] text-sub mt-0.5">${fb.latencyMin > 0 ? `Latency ${fb.latencyMin}m · ` : ''}${fb.sleepEfficiency > 0 ? `Eff ${fb.sleepEfficiency}%` : 'Duration + stages'}</div>
+              </div>
+            </div>
+          </div>` : '';
+
+        const extraRows = [];
+        if (fb.weightKg > 0 || fb.bodyFatPct > 0 || fb.bmi > 0) {
+          const bParts = [];
+          if (fb.weightKg > 0) bParts.push(`${fb.weightKg} kg`);
+          if (fb.bodyFatPct > 0) bParts.push(`${fb.bodyFatPct}% fat`);
+          if (fb.bmi > 0) bParts.push(`BMI ${fb.bmi}`);
+          extraRows.push(['Body Composition', bParts.join(' · ')]);
+        }
+        if (fb.hydrationMl > 0) {
+          extraRows.push(['Hydration', `${(fb.hydrationMl / 1000).toFixed(2)} L (${fb.hydrationMl} ml)`]);
+        }
+        if (fb.nutrition && fb.nutrition.kcal > 0) {
+          const n = fb.nutrition;
+          extraRows.push(['Nutrition', `${n.kcal} kcal · P ${n.proteinG || 0}g · C ${n.carbsG || 0}g · F ${n.fatG || 0}g`]);
+        }
+        if (fb.mindfulnessMin > 0) {
+          extraRows.push(['Mindfulness', `${fb.mindfulnessMin} min (${fb.mindfulnessCount || 1} session${(fb.mindfulnessCount || 1) === 1 ? '' : 's'})`]);
+        }
+        if (fb.ecgLatest && fb.ecgLatest.classification) {
+          const ecgTxt = String(fb.ecgLatest.classification).replace(/_/g, ' ');
+          extraRows.push(['Latest ECG', `${ecgTxt}${fb.ecgLatest.avgHr ? ` · ${fb.ecgLatest.avgHr} bpm` : ''}${fb.ecgLatest.date ? ` (${fb.ecgLatest.date})` : ''}`]);
+        }
+        if (fb.sedentaryMin > 0) {
+          extraRows.push(['Sedentary Time', `${Math.floor(fb.sedentaryMin / 60)}h ${fb.sedentaryMin % 60}m`]);
+        }
+        if (fb.hrAvg > 0) {
+          extraRows.push(['All-Day Heart Rate', `Avg ${fb.hrAvg} bpm · ${fb.hrMin || '—'}–${fb.hrMax || '—'} bpm`]);
+        }
+        const extraHtml = extraRows.length ? `
+          <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
+            <div class="text-xs font-semibold text-main">Extended Health Signals</div>
+            <div class="divide-y divide-[var(--border-subtle)]">
+              ${extraRows.map(([k, v]) => `
+                <div class="py-1.5 flex items-baseline justify-between gap-3 text-xs">
+                  <span class="text-mute">${k}</span>
+                  <span class="font-mono text-main tabular-nums text-right">${escapeHtml(v)}</span>
+                </div>`).join('')}
+            </div>
+          </div>` : '';
+
+        const missingScopes = Array.isArray(state.settings.healthMissingScopes) ? state.settings.healthMissingScopes : [];
+        const reconsentDrawerHtml = missingScopes.length ? `
+          <div class="pb-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs">
+            <span class="text-sub">Grant ${escapeHtml(missingScopes.join(', '))} permission to populate all signals.</span>
+            <a href="/auth/fitbit" class="shrink-0 font-semibold accent-text hover:underline">Reconnect →</a>
+          </div>` : '';
+
         box.innerHTML = `
           <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs">
@@ -4481,6 +4927,8 @@
             <h3 class="text-base font-bold text-main leading-snug">${intel.headline}</h3>
             <p class="text-xs text-sub leading-relaxed">${intel.story}</p>
           </div>
+
+          ${reconsentDrawerHtml}
 
           <div class="pb-3 border-b border-[var(--border-subtle)]">
             <div class="text-xs font-semibold text-main mb-1">${intel.focusTitle}</div>
@@ -4495,6 +4943,10 @@
             <p class="text-xs text-sub leading-relaxed">${intel.bodyStateLine}</p>
             ${deltasHtml}
           </div>
+
+          ${loadGridHtml}
+          ${hrZonesHtml}
+          ${extraHtml}
 
           <div>
             <div class="flex items-center justify-between mb-1">
