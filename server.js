@@ -932,6 +932,14 @@ function getApp() {
   return initPromise;
 }
 
+async function handler(req, res) {
+  const configuredApp = await getApp();
+  return configuredApp(req, res);
+}
+
+handler.app = app;
+handler.getApp = getApp;
+
 if (require.main === module) {
   getApp().then((configuredApp) => {
     configuredApp.listen(PORT, '0.0.0.0', () => {
@@ -940,4 +948,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, getApp };
+module.exports = handler;
