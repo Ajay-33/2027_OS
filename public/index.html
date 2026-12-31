@@ -78,29 +78,121 @@
       --glass-control: rgba(255, 255, 255, 0.52);
       --glass-control-hover: rgba(255, 255, 255, 0.86);
     }
-    body[data-theme="sapphire"] {
-      --accent-1: #3b82f6;
-      --accent-2: #60a5fa;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --accent-glow: rgba(59, 130, 246, 0.24);
-    }
-    body[data-theme="emerald"] {
-      --accent-1: #16a34a;
-      --accent-2: #22c55e;
-      --accent-soft: rgba(22, 163, 74, 0.15);
-      --accent-glow: rgba(22, 163, 74, 0.24);
-    }
-    body[data-theme="violet"] {
-      --accent-1: #9333ea;
-      --accent-2: #a855f7;
-      --accent-soft: rgba(147, 51, 234, 0.15);
-      --accent-glow: rgba(147, 51, 234, 0.24);
-    }
+    /* Curated Colorways — calibrated independently for Dark & Light modes */
+    :root,
+    body[data-theme="vermilion"],
     body[data-theme="ember"] {
-      --accent-1: #ff5a36;
-      --accent-2: #ff7a59;
-      --accent-soft: rgba(255, 90, 54, 0.14);
-      --accent-glow: rgba(255, 90, 54, 0.22);
+      --accent-1: #e06043;
+      --accent-2: #f29278;
+      --accent-soft: rgba(224, 96, 67, 0.14);
+      --accent-glow: rgba(224, 96, 67, 0.24);
+      --accent-wash-2: rgba(214, 164, 124, 0.085);
+      --ink-on-accent: #180b08;
+    }
+    body[data-mode="light"][data-theme="vermilion"],
+    body[data-mode="light"][data-theme="ember"] {
+      --accent-1: #bd3f26;
+      --accent-2: #d85a40;
+      --accent-soft: rgba(189, 63, 38, 0.11);
+      --accent-glow: rgba(189, 63, 38, 0.20);
+      --accent-wash-2: rgba(206, 152, 114, 0.12);
+      --ink-on-accent: #ffffff;
+    }
+
+    body[data-theme="matcha"],
+    body[data-theme="emerald"] {
+      --accent-1: #84a56e;
+      --accent-2: #b2cc9c;
+      --accent-soft: rgba(132, 165, 110, 0.15);
+      --accent-glow: rgba(132, 165, 110, 0.24);
+      --accent-wash-2: rgba(196, 184, 146, 0.08);
+      --ink-on-accent: #0e160b;
+    }
+    body[data-mode="light"][data-theme="matcha"],
+    body[data-mode="light"][data-theme="emerald"] {
+      --accent-1: #48683a;
+      --accent-2: #648952;
+      --accent-soft: rgba(72, 104, 58, 0.12);
+      --accent-glow: rgba(72, 104, 58, 0.20);
+      --accent-wash-2: rgba(176, 168, 126, 0.12);
+      --ink-on-accent: #f8faf6;
+    }
+
+    body[data-theme="glacier"],
+    body[data-theme="sapphire"] {
+      --accent-1: #72a4c7;
+      --accent-2: #a3cae3;
+      --accent-soft: rgba(114, 164, 199, 0.15);
+      --accent-glow: rgba(114, 164, 199, 0.24);
+      --accent-wash-2: rgba(132, 168, 192, 0.085);
+      --ink-on-accent: #09131c;
+    }
+    body[data-mode="light"][data-theme="glacier"],
+    body[data-mode="light"][data-theme="sapphire"] {
+      --accent-1: #2c5d80;
+      --accent-2: #487ea3;
+      --accent-soft: rgba(44, 93, 128, 0.11);
+      --accent-glow: rgba(44, 93, 128, 0.20);
+      --accent-wash-2: rgba(120, 158, 186, 0.12);
+      --ink-on-accent: #ffffff;
+    }
+
+    body[data-theme="brass"] {
+      --accent-1: #cca562;
+      --accent-2: #e5c88e;
+      --accent-soft: rgba(204, 165, 98, 0.15);
+      --accent-glow: rgba(204, 165, 98, 0.24);
+      --accent-wash-2: rgba(178, 148, 102, 0.085);
+      --ink-on-accent: #181208;
+    }
+    body[data-mode="light"][data-theme="brass"] {
+      --accent-1: #866326;
+      --accent-2: #a7803c;
+      --accent-soft: rgba(134, 99, 38, 0.12);
+      --accent-glow: rgba(134, 99, 38, 0.20);
+      --accent-wash-2: rgba(190, 158, 108, 0.13);
+      --ink-on-accent: #ffffff;
+    }
+
+    body[data-theme="oxblood"],
+    body[data-theme="violet"] {
+      --accent-1: #c96f78;
+      --accent-2: #e2a4aa;
+      --accent-soft: rgba(201, 111, 120, 0.15);
+      --accent-glow: rgba(201, 111, 120, 0.24);
+      --accent-wash-2: rgba(174, 122, 134, 0.085);
+      --ink-on-accent: #190b0d;
+    }
+    body[data-mode="light"][data-theme="oxblood"],
+    body[data-mode="light"][data-theme="violet"] {
+      --accent-1: #8d343f;
+      --accent-2: #b0505b;
+      --accent-soft: rgba(141, 52, 63, 0.11);
+      --accent-glow: rgba(141, 52, 63, 0.20);
+      --accent-wash-2: rgba(178, 128, 136, 0.12);
+      --ink-on-accent: #ffffff;
+    }
+
+    body[data-theme="monolith"] {
+      --accent-1: #e4e2dc;
+      --accent-2: #f8f7f3;
+      --accent-soft: rgba(228, 226, 220, 0.13);
+      --accent-glow: rgba(228, 226, 220, 0.18);
+      --accent-wash-2: rgba(180, 178, 172, 0.06);
+      --ink-on-accent: #101012;
+    }
+    body[data-mode="light"][data-theme="monolith"] {
+      --accent-1: #1f1f22;
+      --accent-2: #3f3f45;
+      --accent-soft: rgba(31, 31, 34, 0.09);
+      --accent-glow: rgba(31, 31, 34, 0.16);
+      --accent-wash-2: rgba(120, 118, 114, 0.09);
+      --ink-on-accent: #f7f6f2;
+    }
+
+    ::selection {
+      background: color-mix(in srgb, var(--accent-1) 30%, transparent);
+      color: var(--text-primary);
     }
 
     * { box-sizing: border-box; }
@@ -129,7 +221,7 @@
       pointer-events: none;
       background:
         radial-gradient(62vw 48vh at 12% 4%, color-mix(in srgb, var(--accent-1) 14%, transparent), transparent 68%),
-        radial-gradient(56vw 46vh at 88% 18%, rgba(120, 138, 195, 0.10), transparent 70%),
+        radial-gradient(56vw 46vh at 88% 18%, var(--accent-wash-2, rgba(160, 158, 150, 0.075)), transparent 70%),
         radial-gradient(60vw 52vh at 52% 96%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 72%);
       transition: background 0.45s var(--ease-out);
     }
@@ -644,7 +736,7 @@
     .heat-cell[data-heat-lvl="4"],
     .heat-legend-swatch[data-heat-lvl="4"] {
       background: var(--accent-1);
-      border-color: color-mix(in srgb, var(--accent-2) 60%, #ffffff 18%);
+      border-color: color-mix(in srgb, var(--accent-2) 70%, transparent);
     }
     .heat-cell:hover,
     .heat-cell.is-previewed {
@@ -979,7 +1071,7 @@
     }
   </style>
 </head>
-<body data-theme="ember" data-mode="dark" data-density="cozy" class="selection:bg-orange-500/25">
+<body data-theme="vermilion" data-mode="dark" data-density="cozy">
   <!-- Subtle Interactive Ambient Dot-Field Canvas -->
   <canvas id="spatialBgCanvas" aria-hidden="true"></canvas>
   <div id="themeWipeOverlay"></div>
@@ -2060,8 +2152,11 @@
       </div>
 
       <div>
-        <span class="block text-xs font-semibold text-sub mb-2">Accent Colorway</span>
-        <div id="themePickerRow" class="grid grid-cols-4 gap-2"></div>
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold text-sub">Accent Colorway</span>
+          <span id="activeThemeHint" class="text-[11px] text-mute">Tuned for dark &amp; light</span>
+        </div>
+        <div id="themePickerRow" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
       </div>
 
       <div class="space-y-3.5">
@@ -2359,12 +2454,24 @@
         'from-neutral-800 to-neutral-700'
       ];
 
+      const LEGACY_THEME_MAP = {
+        ember: 'vermilion',
+        emerald: 'matcha',
+        sapphire: 'glacier',
+        violet: 'oxblood'
+      };
       const THEMES = [
-        { id: 'ember', label: 'Signal', dot: '#ff5a36' },
-        { id: 'emerald', label: 'Moss', dot: '#16a34a' },
-        { id: 'sapphire', label: 'Cobalt', dot: '#3b82f6' },
-        { id: 'violet', label: 'Iris', dot: '#9333ea' }
+        { id: 'vermilion', label: 'Vermilion', vibe: 'Industrial clay', dark: ['#e06043', '#f29278'], light: ['#bd3f26', '#d85a40'] },
+        { id: 'matcha', label: 'Matcha', vibe: 'Botanical sage', dark: ['#84a56e', '#b2cc9c'], light: ['#48683a', '#648952'] },
+        { id: 'glacier', label: 'Glacier', vibe: 'Nordic mineral', dark: ['#72a4c7', '#a3cae3'], light: ['#2c5d80', '#487ea3'] },
+        { id: 'brass', label: 'Brass', vibe: 'Watchmaker gold', dark: ['#cca562', '#e5c88e'], light: ['#866326', '#a7803c'] },
+        { id: 'oxblood', label: 'Oxblood', vibe: 'Leather wine', dark: ['#c96f78', '#e2a4aa'], light: ['#8d343f', '#b0505b'] },
+        { id: 'monolith', label: 'Monolith', vibe: 'Silver & ink', dark: ['#e4e2dc', '#9e9c96'], light: ['#1f1f22', '#525259'] }
       ];
+      function normalizeThemeId(id) {
+        const mapped = LEGACY_THEME_MAP[id] || id;
+        return THEMES.some(t => t.id === mapped) ? mapped : 'vermilion';
+      }
 
       const PILLAR_COLORS = [
         { id: 'coral', name: 'Signal', hex: '#ff5a36', grad: 'linear-gradient(145deg, #2d1410 0%, #7d2817 48%, #ff5a36 115%)', glow: 'rgba(255,90,54,0.42)', text: 'text-orange-500', border: 'border-orange-500/40', bg: 'bg-orange-500/10' },
@@ -2414,7 +2521,7 @@
           account: { signedIn: false, email: '', name: '', syncInterval: '30' },
           settings: {
             ownerName: '',
-            theme: 'ember',
+            theme: 'vermilion',
             mode: 'dark',
             sleepGoal: 8,
             moveGoal: 30,
@@ -2484,7 +2591,7 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.settings && Array.isArray(parsed.habits) && Array.isArray(parsed.pillars)) {
-              parsed.settings.theme = parsed.settings.theme || 'ember';
+              parsed.settings.theme = normalizeThemeId(parsed.settings.theme);
               parsed.settings.mode = parsed.settings.mode || 'dark';
               parsed.settings.booksFinished = Number(parsed.settings.booksFinished) || 0;
               parsed.settings.stepsGoal = Number(parsed.settings.stepsGoal) || 10000;
@@ -2660,6 +2767,7 @@
         // Let the CSS variables & GLSL shader paint immediately, then refresh charts next frame
         requestAnimationFrame(() => {
           renderAll();
+          if (!document.getElementById('modalSettings')?.classList.contains('hidden')) renderThemePicker();
         });
       }
 
@@ -2894,7 +3002,9 @@
       }
 
       function applyTheme() {
-        document.body.dataset.theme = state.settings.theme || 'ember';
+        const resolved = normalizeThemeId(state.settings.theme);
+        state.settings.theme = resolved;
+        document.body.dataset.theme = resolved;
         const mode = state.settings.mode || 'dark';
         document.body.dataset.mode = mode;
         document.body.dataset.density = state.settings.density || 'cozy';
@@ -4197,14 +4307,27 @@
       function closeCmdModal() { document.getElementById('modalCmd').classList.add('hidden'); }
 
       function renderThemePicker() {
+        const cur = normalizeThemeId(state.settings.theme);
+        const mode = state.settings.mode || 'dark';
+        const curObj = THEMES.find(t => t.id === cur) || THEMES[0];
+        const hintEl = document.getElementById('activeThemeHint');
+        if (hintEl) hintEl.textContent = `${curObj.label} · ${curObj.vibe}`;
         document.getElementById('themePickerRow').innerHTML = THEMES.map(t => {
-          const active = (state.settings.theme || 'ember') === t.id;
+          const active = cur === t.id;
+          const pair = mode === 'light' ? t.light : t.dark;
           return `
-          <button type="button" data-pick-theme="${t.id}" class="flex flex-col items-center gap-1.5 py-2.5 px-1 rounded-xl border transition-all ${
-            active ? 'border-[var(--accent-1)] bg-[var(--surface-hover)] text-main font-semibold' : 'surface-pill text-sub hover:text-main'
+          <button type="button" data-pick-theme="${t.id}" class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all tap-spring ${
+            active
+              ? 'border-[var(--accent-1)] bg-[var(--accent-soft)] text-main shadow-sm'
+              : 'surface-pill text-sub hover:text-main'
           }">
-            <span class="w-5 h-5 rounded-full" style="background:${t.dot};"></span>
-            <span class="text-[11px]">${t.label}</span>
+            <span class="relative w-7 h-7 rounded-lg shrink-0 border border-white/15 shadow-inner flex items-center justify-center" style="background:linear-gradient(135deg, ${pair[0]} 0%, ${pair[1]} 100%);">
+              ${active ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="var(--ink-on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>` : ''}
+            </span>
+            <span class="min-w-0 leading-tight">
+              <span class="block text-xs font-semibold text-main truncate">${t.label}</span>
+              <span class="block text-[10px] text-mute truncate">${t.vibe}</span>
+            </span>
           </button>`;
         }).join('');
       }
@@ -4984,7 +5107,14 @@
       document.getElementById('btnCloseSettings').addEventListener('click', () => document.getElementById('modalSettings').classList.add('hidden'));
       document.getElementById('themePickerRow').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-pick-theme]'); if (!btn) return;
-        state.settings.theme = btn.dataset.pickTheme; saveState(); applyTheme(); renderThemePicker(); renderHeader();
+        state.settings.theme = normalizeThemeId(btn.dataset.pickTheme);
+        haptic(6);
+        saveState();
+        applyTheme();
+        renderThemePicker();
+        renderHeader();
+        if (typeof vitalityCore !== 'undefined' && vitalityCore.active) vitalityCore.drawFrame();
+        if (activeTab === 'year') renderYear();
       });
       document.getElementById('btnSaveSettings').addEventListener('click', () => {
         state.settings.ownerName = document.getElementById('settingOwnerName').value.trim();
