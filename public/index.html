@@ -1872,6 +1872,24 @@
             <option value="sleep">Sleep Hours</option>
             <option value="reading">Pages Read</option>
           </select>
+          <button id="btnImportYearData" type="button" class="surface-pill rounded-xl px-3 py-1.5 text-xs font-semibold text-main inline-flex items-center gap-1.5 hover:border-[var(--accent-1)] tap-spring whitespace-nowrap" title="Import full year of Fitbit Air / Google Health history month by month">
+            <svg id="iconYearImportSpin" class="w-3.5 h-3.5 text-[var(--accent-1)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="labelImportYearBtn">Import Year</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Year Import Progress Banner -->
+      <div id="yearImportBanner" class="hidden glass-card rounded-2xl p-4 space-y-2.5 border border-[var(--accent-1)]/40">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div id="yearImportTitle" class="text-xs font-semibold text-main truncate">Importing history...</div>
+            <div id="yearImportSub" class="text-[11px] text-sub tabular-nums mt-0.5">Fetching month by month so nothing times out</div>
+          </div>
+          <button id="btnCancelYearImport" type="button" class="surface-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-sub hover:text-main whitespace-nowrap shrink-0">Cancel</button>
+        </div>
+        <div class="h-1.5 w-full rounded-full bg-[var(--bg-surface-hover)] overflow-hidden">
+          <div id="yearImportProgressBar" class="h-full rounded-full bg-[var(--accent-1)] transition-all duration-300" style="width:0%"></div>
         </div>
       </div>
 
@@ -2442,6 +2460,11 @@
       'use strict';
 
       const STORAGE_KEY = 'ajay_2027_planner_v1';
+      let activeUserEmail = '';
+      function getStorageKey(email) {
+        const clean = String(email || activeUserEmail || '').trim().toLowerCase();
+        return clean ? `${STORAGE_KEY}::${clean}` : STORAGE_KEY;
+      }
       const MOODS = ['Rough', 'Low', 'Okay', 'Good', 'Great'];
       const ENERGIES = ['Empty', 'Low', 'Steady', 'High', 'Full'];
       const MOVE_TYPES = ['Gym', 'Run', 'Walk', 'Sports', 'Yoga'];
@@ -2585,18 +2608,31 @@
         };
       }
 
-      function loadState() {
+      function deepHydrateState(raw) {
+        const base = createDefaultState();
+        if (!raw || typeof raw !== 'object') return base;
+        const merged = Object.assign({}, base, raw);
+        merged.settings = Object.assign({}, base.settings, raw.settings || {});
+        merged.settings.theme = normalizeThemeId(merged.settings.theme);
+        merged.settings.mode = merged.settings.mode || 'dark';
+        merged.settings.booksFinished = Number(merged.settings.booksFinished) || 0;
+        merged.settings.stepsGoal = Number(merged.settings.stepsGoal) || 10000;
+        merged.settings.importedYears = (merged.settings.importedYears && typeof merged.settings.importedYears === 'object') ? merged.settings.importedYears : {};
+        merged.account = Object.assign({}, base.account, raw.account || {});
+        merged.habits = Array.isArray(raw.habits) ? raw.habits : base.habits;
+        merged.pillars = Array.isArray(raw.pillars) ? raw.pillars : base.pillars;
+        merged.days = (raw.days && typeof raw.days === 'object') ? raw.days : {};
+        merged.weeklyNotes = (raw.weeklyNotes && typeof raw.weeklyNotes === 'object') ? raw.weeklyNotes : {};
+        return merged;
+      }
+
+      function loadState(emailKey) {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(getStorageKey(emailKey));
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.settings && Array.isArray(parsed.habits) && Array.isArray(parsed.pillars)) {
-              parsed.settings.theme = normalizeThemeId(parsed.settings.theme);
-              parsed.settings.mode = parsed.settings.mode || 'dark';
-              parsed.settings.booksFinished = Number(parsed.settings.booksFinished) || 0;
-              parsed.settings.stepsGoal = Number(parsed.settings.stepsGoal) || 10000;
-              parsed.account = parsed.account || { signedIn: false, email: '', name: parsed.settings.ownerName || '', syncInterval: '30' };
-              return parsed;
+              return deepHydrateState(parsed);
             }
           }
         } catch (e) {}
@@ -2604,12 +2640,39 @@
       }
 
       let cloudSaveTimer = null;
+      let cloudSavePending = false;
+      let yearImportRunning = false;
+      let yearImportCancel = false;
       let isCloudSignedIn = false;
       let isFitbitConnected = false;
 
+      async function saveStateImmediate() {
+        try { localStorage.setItem(getStorageKey(), JSON.stringify(state)); } catch (e) {}
+        if (!isCloudSignedIn) return true;
+        clearTimeout(cloudSaveTimer);
+        cloudSavePending = true;
+        const badge = document.getElementById('liveSyncBadge');
+        if (badge) badge.textContent = 'Syncing...';
+        try {
+          const r = await fetch('/api/state', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state)
+          });
+          if (r.ok && badge) badge.textContent = 'Synced';
+          return r.ok;
+        } catch (e) {
+          if (badge) badge.textContent = 'Saved locally';
+          return false;
+        } finally {
+          cloudSavePending = false;
+        }
+      }
+
       function saveState(skipCloud = false) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        try { localStorage.setItem(getStorageKey(), JSON.stringify(state)); } catch (e) {}
         if (!skipCloud && isCloudSignedIn) {
+          cloudSavePending = true;
           const badge = document.getElementById('liveSyncBadge');
           if (badge) badge.textContent = 'Syncing...';
           clearTimeout(cloudSaveTimer);
@@ -2620,7 +2683,8 @@
               body: JSON.stringify(state)
             })
               .then(r => { if (r.ok && badge) { badge.textContent = 'Synced'; } })
-              .catch(() => { if (badge) badge.textContent = 'Saved locally'; });
+              .catch(() => { if (badge) badge.textContent = 'Saved locally'; })
+              .finally(() => { cloudSavePending = false; });
           }, 500);
         }
       }
@@ -3970,6 +4034,19 @@
           btn.classList.toggle('is-active', btn.dataset.trendRange === trendRange);
         });
         document.getElementById('heatmapMetricSelect').value = heatmapMetric;
+        const impBtn = document.getElementById('btnImportYearData');
+        const impLbl = document.getElementById('labelImportYearBtn');
+        if (impBtn && impLbl && !yearImportRunning) {
+          const curYr = new Date().getFullYear();
+          const doneAt = state.settings?.importedYears?.[String(selectedYear)];
+          if (selectedYear > curYr) {
+            impBtn.classList.add('opacity-50', 'pointer-events-none');
+            impLbl.textContent = `${selectedYear}`;
+          } else {
+            impBtn.classList.remove('opacity-50', 'pointer-events-none');
+            impLbl.textContent = doneAt ? `Re-sync ${selectedYear}` : (selectedYear < curYr ? `Import ${selectedYear}` : `Sync ${selectedYear}`);
+          }
+        }
 
         const grid = document.getElementById('yearHeatmapGrid');
         const mLabels = document.getElementById('yearMonthLabels');
@@ -4499,13 +4576,16 @@
       });
       document.getElementById('btnGoogleSignOut').addEventListener('click', async () => {
         try { await fetch('/auth/logout', { method: 'POST' }); } catch (e) {}
+        clearTimeout(cloudSaveTimer);
+        cloudSavePending = false;
+        yearImportCancel = true;
         isCloudSignedIn = false;
         isFitbitConnected = false;
-        state.account.signedIn = false;
-        saveState(true);
+        activeUserEmail = '';
+        state = createDefaultState();
         document.getElementById('modalAccount').classList.add('hidden');
         renderAll();
-        showToast('Signed Out', 'Switched to local mode');
+        showToast('Signed Out', 'Local workspace reset cleanly for account safety');
       });
 
       // Fitbit Modal
@@ -5337,64 +5417,70 @@
         return res.strain;
       }
 
-      function mergeFitbitRecord(existing, data) {
+      function mergeFitbitRecord(existing, data, options = {}) {
         const prev = existing && typeof existing === 'object' ? existing : {};
-        const exList = Array.isArray(data.exercises) ? data.exercises : (Array.isArray(prev.exercises) ? prev.exercises : []);
+        const coreOnly = Boolean(options && options.coreOnly);
+        const keepNum = (inc, old) => (coreOnly ? (Number(inc) > 0 ? Number(inc) : (Number(old) || 0)) : (inc !== undefined ? inc : (old || 0)));
+        const exList = (Array.isArray(data.exercises) && (data.exercises.length > 0 || !coreOnly))
+          ? data.exercises
+          : (Array.isArray(prev.exercises) ? prev.exercises : []);
         const exTotalMin = Number(data.workoutMinutes || exList.reduce((acc, e) => acc + (e.durationMin || 0), 0));
+        const hasZones = (z) => z && typeof z === 'object' && Object.values(z).some(v => Number(v) > 0);
+        const hasNut = (n) => n && typeof n === 'object' && Number(n.kcal || 0) > 0;
         return Object.assign({}, prev, {
-          steps: data.steps || 0,
-          rhr: data.rhr || 0,
-          azm: data.azm || 0,
-          calories: data.calories || 0,
-          activeCalories: data.activeCalories !== undefined ? data.activeCalories : (prev.activeCalories || 0),
-          hrAvg: data.hrAvg !== undefined ? data.hrAvg : (prev.hrAvg || 0),
-          hrMin: data.hrMin !== undefined ? data.hrMin : (prev.hrMin || 0),
-          hrMax: data.hrMax !== undefined ? data.hrMax : (prev.hrMax || 0),
-          hrZoneMin: data.hrZoneMin && typeof data.hrZoneMin === 'object' ? data.hrZoneMin : (prev.hrZoneMin || null),
-          hrZoneKcal: data.hrZoneKcal && typeof data.hrZoneKcal === 'object' ? data.hrZoneKcal : (prev.hrZoneKcal || null),
-          sedentaryMin: data.sedentaryMin !== undefined ? data.sedentaryMin : (prev.sedentaryMin || 0),
-          trimp: data.trimp !== undefined ? data.trimp : (prev.trimp || 0),
-          strain: data.strain !== undefined ? data.strain : (prev.strain || 0),
-          acwr: data.acwr !== undefined ? data.acwr : (prev.acwr || 0),
-          stressIndex: data.stressIndex !== undefined ? data.stressIndex : (prev.stressIndex || 0),
-          sleepScore: data.sleepScore || 0,
-          sleepEfficiency: data.sleepEfficiency || 0,
-          deepMin: data.deepMin || 0,
-          remMin: data.remMin || 0,
-          lightMin: data.lightMin || 0,
-          awakeMin: data.awakeMin || 0,
-          latencyMin: data.latencyMin !== undefined ? data.latencyMin : (prev.latencyMin || 0),
-          afterWakeMin: data.afterWakeMin !== undefined ? data.afterWakeMin : (prev.afterWakeMin || 0),
-          awakenings: data.awakenings || 0,
-          bedtime: data.bedtime || '',
-          wakeTime: data.wakeTime || '',
-          bedtimeHour: data.bedtimeHour !== undefined ? data.bedtimeHour : parseClockToHourFloat(data.bedtime),
-          hrv: data.hrv || 0,
-          deepHrv: data.deepHrv !== undefined ? data.deepHrv : (prev.deepHrv || 0),
-          spo2: data.spo2 || 0,
-          spo2Lower: data.spo2Lower !== undefined ? data.spo2Lower : (prev.spo2Lower || 0),
-          spo2Upper: data.spo2Upper !== undefined ? data.spo2Upper : (prev.spo2Upper || 0),
-          respRate: data.respRate || 0,
-          vo2Max: data.vo2Max || 0,
+          steps: keepNum(data.steps, prev.steps),
+          rhr: keepNum(data.rhr, prev.rhr),
+          azm: keepNum(data.azm, prev.azm),
+          calories: keepNum(data.calories, prev.calories),
+          activeCalories: keepNum(data.activeCalories, prev.activeCalories),
+          hrAvg: keepNum(data.hrAvg, prev.hrAvg),
+          hrMin: keepNum(data.hrMin, prev.hrMin),
+          hrMax: keepNum(data.hrMax, prev.hrMax),
+          hrZoneMin: hasZones(data.hrZoneMin) ? data.hrZoneMin : (hasZones(prev.hrZoneMin) ? prev.hrZoneMin : (data.hrZoneMin || prev.hrZoneMin || null)),
+          hrZoneKcal: hasZones(data.hrZoneKcal) ? data.hrZoneKcal : (hasZones(prev.hrZoneKcal) ? prev.hrZoneKcal : (data.hrZoneKcal || prev.hrZoneKcal || null)),
+          sedentaryMin: keepNum(data.sedentaryMin, prev.sedentaryMin),
+          trimp: keepNum(data.trimp, prev.trimp),
+          strain: keepNum(data.strain, prev.strain),
+          acwr: keepNum(data.acwr, prev.acwr),
+          stressIndex: keepNum(data.stressIndex, prev.stressIndex),
+          sleepScore: keepNum(data.sleepScore, prev.sleepScore),
+          sleepEfficiency: keepNum(data.sleepEfficiency, prev.sleepEfficiency),
+          deepMin: keepNum(data.deepMin, prev.deepMin),
+          remMin: keepNum(data.remMin, prev.remMin),
+          lightMin: keepNum(data.lightMin, prev.lightMin),
+          awakeMin: keepNum(data.awakeMin, prev.awakeMin),
+          latencyMin: keepNum(data.latencyMin, prev.latencyMin),
+          afterWakeMin: keepNum(data.afterWakeMin, prev.afterWakeMin),
+          awakenings: keepNum(data.awakenings, prev.awakenings),
+          bedtime: data.bedtime || prev.bedtime || '',
+          wakeTime: data.wakeTime || prev.wakeTime || '',
+          bedtimeHour: data.bedtimeHour !== undefined && data.bedtimeHour !== null ? data.bedtimeHour : (prev.bedtimeHour !== undefined ? prev.bedtimeHour : parseClockToHourFloat(data.bedtime)),
+          hrv: keepNum(data.hrv, prev.hrv),
+          deepHrv: keepNum(data.deepHrv, prev.deepHrv),
+          spo2: keepNum(data.spo2, prev.spo2),
+          spo2Lower: keepNum(data.spo2Lower, prev.spo2Lower),
+          spo2Upper: keepNum(data.spo2Upper, prev.spo2Upper),
+          respRate: keepNum(data.respRate, prev.respRate),
+          vo2Max: keepNum(data.vo2Max, prev.vo2Max),
           cardioFitnessLevel: data.cardioFitnessLevel || prev.cardioFitnessLevel || '',
-          runVo2Max: data.runVo2Max !== undefined ? data.runVo2Max : (prev.runVo2Max || 0),
-          tempDelta: data.tempDelta !== undefined ? data.tempDelta : null,
+          runVo2Max: keepNum(data.runVo2Max, prev.runVo2Max),
+          tempDelta: (data.tempDelta !== undefined && data.tempDelta !== null) ? data.tempDelta : (prev.tempDelta ?? null),
           tempStddev30d: data.tempStddev30d !== undefined && data.tempStddev30d !== null ? data.tempStddev30d : (prev.tempStddev30d ?? null),
           weightKg: data.weightKg > 0 ? data.weightKg : (prev.weightKg || 0),
           bodyFatPct: data.bodyFatPct > 0 ? data.bodyFatPct : (prev.bodyFatPct || 0),
           heightCm: data.heightCm > 0 ? data.heightCm : (prev.heightCm || 0),
           bmi: data.bmi > 0 ? data.bmi : (prev.bmi || 0),
-          hydrationMl: data.hydrationMl !== undefined ? data.hydrationMl : (prev.hydrationMl || 0),
-          nutrition: data.nutrition && typeof data.nutrition === 'object' ? data.nutrition : (prev.nutrition || null),
-          mindfulnessMin: data.mindfulnessMin !== undefined ? data.mindfulnessMin : (prev.mindfulnessMin || 0),
-          mindfulnessCount: data.mindfulnessCount !== undefined ? data.mindfulnessCount : (prev.mindfulnessCount || 0),
+          hydrationMl: keepNum(data.hydrationMl, prev.hydrationMl),
+          nutrition: hasNut(data.nutrition) ? data.nutrition : (hasNut(prev.nutrition) ? prev.nutrition : (data.nutrition || prev.nutrition || null)),
+          mindfulnessMin: keepNum(data.mindfulnessMin, prev.mindfulnessMin),
+          mindfulnessCount: keepNum(data.mindfulnessCount, prev.mindfulnessCount),
           ecgLatest: data.ecgLatest || prev.ecgLatest || null,
-          distanceKm: data.distanceKm || 0,
-          floors: data.floors || 0,
-          readiness: data.readiness || 0,
+          distanceKm: keepNum(data.distanceKm, prev.distanceKm),
+          floors: keepNum(data.floors, prev.floors),
+          readiness: keepNum(data.readiness, prev.readiness),
           exercises: exList,
-          workoutMinutes: exTotalMin,
-          source: data.source || 'Fitbit Air · Google Health'
+          workoutMinutes: exTotalMin || (prev.workoutMinutes || 0),
+          source: data.source || prev.source || 'Fitbit Air · Google Health'
         });
       }
 
@@ -5458,7 +5544,7 @@
             if (prevMissing.includes('ECG') && !nextMissing.includes('ECG')) nextMissing.push('ECG');
             state.settings.healthMissingScopes = nextMissing;
           }
-          saveState();
+          await saveStateImmediate();
           renderAll();
           const modal = document.getElementById('modalInsights');
           if (modal && !modal.classList.contains('hidden')) renderInsightsDrawer();
@@ -5474,6 +5560,112 @@
         } finally {
           if (spin) spin.classList.remove('spin-sync');
           if (lbl) lbl.textContent = '45d Sync';
+        }
+      }
+
+      async function pullFullYearHistory(year) {
+        if (yearImportRunning) return;
+        if (!isCloudSignedIn) {
+          openAccountModal();
+          showToast('Sign In Needed', 'Sign in with Google to import your full year.');
+          return;
+        }
+        const now = new Date();
+        const curYr = now.getFullYear();
+        const targetYr = Number(year);
+        if (targetYr > curYr) {
+          showToast('Future Year', `Nothing to import for ${targetYr} yet.`);
+          return;
+        }
+        const todayStr = getTodayKey();
+        const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const maxMonth = targetYr === curYr ? now.getMonth() : 11;
+        const windows = [];
+        for (let m = 0; m <= maxMonth; m++) {
+          const daysInMonth = new Date(targetYr, m + 1, 0).getDate();
+          const lastDay = (targetYr === curYr && m === now.getMonth()) ? now.getDate() : daysInMonth;
+          const mm = String(m + 1).padStart(2, '0');
+          const dd = String(lastDay).padStart(2, '0');
+          const endDate = `${targetYr}-${mm}-${dd}`;
+          if (endDate > todayStr) continue;
+          // /api/fitbit/history enforces min 7 days — safe because merge filters/keeps only non-empty days
+          windows.push({ label: monthNames[m], endDate, days: Math.max(7, lastDay) });
+        }
+        if (!windows.length) return;
+
+        yearImportRunning = true;
+        yearImportCancel = false;
+        const banner = document.getElementById('yearImportBanner');
+        const titleEl = document.getElementById('yearImportTitle');
+        const subEl = document.getElementById('yearImportSub');
+        const barEl = document.getElementById('yearImportProgressBar');
+        const spin = document.getElementById('iconYearImportSpin');
+        const btnLbl = document.getElementById('labelImportYearBtn');
+        if (banner) banner.classList.remove('hidden');
+        if (spin) spin.classList.add('spin-sync');
+        if (btnLbl) btnLbl.textContent = 'Importing...';
+        if (barEl) barEl.style.width = '4%';
+
+        let totalMerged = 0, failedMonths = 0, authBroken = false;
+        try {
+          for (let i = 0; i < windows.length; i++) {
+            if (yearImportCancel) break;
+            const win = windows[i];
+            const pct = Math.round((i / windows.length) * 100);
+            if (titleEl) titleEl.textContent = `Importing ${targetYr} · ${win.label} (${i + 1}/${windows.length})`;
+            if (subEl) subEl.textContent = `${totalMerged} days loaded so far · permanently saved to your cloud account`;
+            if (barEl) barEl.style.width = `${Math.max(4, pct)}%`;
+
+            try {
+              const res = await fetch(`/api/fitbit/history?days=${win.days}&endDate=${encodeURIComponent(win.endDate)}&mode=core`);
+              if (res.status === 401) {
+                authBroken = true;
+                openAccountModal();
+                showToast('Session Expired', 'Sign in with Google again to finish importing.');
+                break;
+              }
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok || !data.days) {
+                failedMonths++;
+                continue;
+              }
+              for (const [dk, rec] of Object.entries(data.days)) {
+                if (!dk.startsWith(`${targetYr}-`)) continue;
+                const hasAny = rec.steps > 0 || rec.rhr > 0 || rec.hrv > 0 || rec.sleepHours > 0 || (rec.exercises && rec.exercises.length) || rec.workoutMinutes > 0 || rec.distanceKm > 0;
+                if (!hasAny) continue;
+                const d = getDayData(dk);
+                d.fitbit = mergeFitbitRecord(d.fitbit, rec, { coreOnly: true });
+                if (rec.sleepHours > 0 && !(d.sleep > 0)) d.sleep = rec.sleepHours;
+                if (rec.workoutMinutes > 0 && !(d.move > 0)) d.move = rec.workoutMinutes;
+                totalMerged++;
+              }
+              if (activeTab === 'year' && selectedYear === targetYr) renderYear();
+              if ((i + 1) % 3 === 0) await saveStateImmediate();
+            } catch (err) {
+              failedMonths++;
+            }
+          }
+
+          if (!authBroken && !yearImportCancel) {
+            state.settings.importedYears = state.settings.importedYears || {};
+            state.settings.importedYears[String(targetYr)] = todayStr;
+            state.settings.initialBackfillDone = true;
+            if (barEl) barEl.style.width = '100%';
+            await saveStateImmediate();
+            showToast(
+              `${targetYr} Import Complete`,
+              failedMonths ? `${totalMerged} days saved (${failedMonths} mo skipped — retry anytime)` : `${totalMerged} days saved permanently to your account`
+            );
+          } else if (yearImportCancel) {
+            await saveStateImmediate();
+            showToast('Import Paused', `${totalMerged} days saved so far`);
+          }
+        } finally {
+          yearImportRunning = false;
+          yearImportCancel = false;
+          if (spin) spin.classList.remove('spin-sync');
+          if (banner) setTimeout(() => banner.classList.add('hidden'), 900);
+          renderAll();
         }
       }
 
@@ -6302,6 +6494,8 @@
       document.getElementById('btnOpenInsightsFromStrip').addEventListener('click', openInsightsDrawer);
       document.getElementById('btnCloseInsights').addEventListener('click', () => document.getElementById('modalInsights').classList.add('hidden'));
       document.getElementById('btnSyncHistory45')?.addEventListener('click', () => pullFitbitHistory(45, false));
+      document.getElementById('btnImportYearData')?.addEventListener('click', () => pullFullYearHistory(selectedYear));
+      document.getElementById('btnCancelYearImport')?.addEventListener('click', () => { yearImportCancel = true; });
       document.getElementById('insightsContent').addEventListener('click', (e) => {
         if (e.target.closest('#btnInlineHistorySync')) {
           pullFitbitHistory(45, false);
@@ -6648,6 +6842,16 @@
           if (me.user && me.user.email) {
             isCloudSignedIn = true;
             isFitbitConnected = Boolean(me.fitbitConnected);
+            activeUserEmail = String(me.user.email).trim().toLowerCase();
+
+            // Load this account's own local cache first (never bleed another user's cache)
+            const cachedUserState = localStorage.getItem(getStorageKey(activeUserEmail));
+            if (cachedUserState) {
+              state = loadState(activeUserEmail);
+            } else {
+              state = createDefaultState();
+            }
+
             state.account = {
               signedIn: true,
               email: me.user.email,
@@ -6657,16 +6861,20 @@
             };
             renderHeader();
 
-            const stRes = await fetch('/api/state');
-            if (stRes.ok) {
-              const cloud = await stRes.json();
-              if (cloud && cloud.state) {
-                state = Object.assign(createDefaultState(), cloud.state);
-              } else {
-                // First login: push local state up to cloud DB
-                saveState(false);
+            let cloudLoadedOk = false;
+            let cloudHadState = false;
+            try {
+              const stRes = await fetch('/api/state');
+              if (stRes.ok) {
+                cloudLoadedOk = true;
+                const cloud = await stRes.json();
+                if (cloud && cloud.state) {
+                  cloudHadState = true;
+                  state = deepHydrateState(cloud.state);
+                }
               }
-            }
+            } catch (err) {}
+
             state.account = {
               signedIn: true,
               email: me.user.email,
@@ -6677,7 +6885,12 @@
             if (!state.settings.ownerName && me.user.name) {
               state.settings.ownerName = me.user.name.split(' ')[0];
             }
-            saveState(true);
+            // Only initialize cloud state if /api/state genuinely succeeded with null (never overwrite on transient errors)
+            if (cloudLoadedOk && !cloudHadState) {
+              await saveStateImmediate();
+            } else {
+              saveState(true);
+            }
 
             const fbBadge = document.getElementById('fitbitConnBadge');
             if (fbBadge) {
@@ -6703,8 +6916,14 @@
               history.replaceState({}, '', '/');
             }
             if (isFitbitConnected) {
-              pullFitbitFromServer(selectedDate, true);
-            if (countFitbitHistoryDays() < 12) setTimeout(() => pullFitbitHistory(45, true), 1200);
+              await pullFitbitFromServer(selectedDate, true);
+              if (!state.settings.initialBackfillDone || countFitbitHistoryDays() < 12) {
+                const got = await pullFitbitHistory(45, true);
+                if (got > 0) {
+                  state.settings.initialBackfillDone = true;
+                  await saveStateImmediate();
+                }
+              }
               const mins = Math.max(5, parseInt(state.account.syncInterval || '30', 10));
               setInterval(() => pullFitbitFromServer(getTodayKey(), true), mins * 60 * 1000);
             }
@@ -6713,13 +6932,13 @@
       }
 
       document.addEventListener('visibilitychange', async () => {
-        if (document.visibilityState === 'visible' && isCloudSignedIn) {
+        if (document.visibilityState === 'visible' && isCloudSignedIn && !cloudSavePending && !yearImportRunning) {
           try {
             const stRes = await fetch('/api/state');
-            if (stRes.ok) {
+            if (stRes.ok && !cloudSavePending && !yearImportRunning) {
               const cloud = await stRes.json();
               if (cloud && cloud.state) {
-                state = Object.assign(createDefaultState(), cloud.state);
+                state = deepHydrateState(cloud.state);
                 saveState(true);
                 renderAll();
               }

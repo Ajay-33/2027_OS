@@ -1038,6 +1038,7 @@ async function configureApp() {
     if (!accessToken) return res.status(401).json({ error: 'Session expired. Sign in with Google again.' });
 
     const daysCount = Math.max(7, Math.min(60, parseInt(req.query.days || '45', 10) || 45));
+    const coreOnly = String(req.query.mode || '').toLowerCase() === 'core';
     const endStr = (req.query.endDate && /^\d{4}-\d{2}-\d{2}$/.test(req.query.endDate))
       ? req.query.endDate
       : new Date().toISOString().slice(0, 10);
@@ -1063,6 +1064,9 @@ async function configureApp() {
     const tempFilter = encodeURIComponent(`daily_sleep_temperature_derivations.date >= "${startStr}" AND daily_sleep_temperature_derivations.date < "${nextStr}"`);
     const exFilter = encodeURIComponent(`exercise.interval.civil_start_time >= "${startStr}" AND exercise.interval.civil_start_time < "${nextStr}"`);
 
+    const emptyRollup = Promise.resolve({ ok: true, status: 200, rollupDataPoints: [] });
+    const emptyReconcile = Promise.resolve({ ok: true, status: 200, dataPoints: [] });
+
     try {
       const [
         stepsR, calR, activeCalR, azmR, amR, distR, flrR,
@@ -1072,29 +1076,29 @@ async function configureApp() {
         weightR, bodyFatR, mindR
       ] = await Promise.all([
         fetchChunkedDailyRollup('steps', startStr, endStr, headers, 90),
-        fetchChunkedDailyRollup('total-calories', startStr, endStr, headers, 14),
-        fetchChunkedDailyRollup('active-energy-burned', startStr, endStr, headers, 14),
+        fetchChunkedDailyRollup('total-calories', startStr, endStr, headers, 31),
+        fetchChunkedDailyRollup('active-energy-burned', startStr, endStr, headers, 31),
         fetchChunkedDailyRollup('active-zone-minutes', startStr, endStr, headers, 90),
-        fetchChunkedDailyRollup('active-minutes', startStr, endStr, headers, 14),
+        fetchChunkedDailyRollup('active-minutes', startStr, endStr, headers, 31),
         fetchChunkedDailyRollup('distance', startStr, endStr, headers, 90),
         fetchChunkedDailyRollup('floors', startStr, endStr, headers, 90),
-        fetchChunkedDailyRollup('time-in-heart-rate-zone', startStr, endStr, headers, 14),
-        fetchChunkedDailyRollup('calories-in-heart-rate-zone', startStr, endStr, headers, 14),
-        fetchChunkedDailyRollup('heart-rate', startStr, endStr, headers, 14),
-        fetchChunkedDailyRollup('sedentary-period', startStr, endStr, headers, 14),
-        fetchChunkedDailyRollup('hydration-log', startStr, endStr, headers, 14),
-        fetchChunkedDailyRollup('nutrition-log', startStr, endStr, headers, 14),
+        coreOnly ? emptyRollup : fetchChunkedDailyRollup('time-in-heart-rate-zone', startStr, endStr, headers, 14),
+        coreOnly ? emptyRollup : fetchChunkedDailyRollup('calories-in-heart-rate-zone', startStr, endStr, headers, 14),
+        coreOnly ? emptyRollup : fetchChunkedDailyRollup('heart-rate', startStr, endStr, headers, 14),
+        coreOnly ? emptyRollup : fetchChunkedDailyRollup('sedentary-period', startStr, endStr, headers, 14),
+        coreOnly ? emptyRollup : fetchChunkedDailyRollup('hydration-log', startStr, endStr, headers, 14),
+        coreOnly ? emptyRollup : fetchChunkedDailyRollup('nutrition-log', startStr, endStr, headers, 14),
         fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints:reconcile?pageSize=100&filter=${sleepFilter}`, headers, 4),
         fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-resting-heart-rate/dataPoints:reconcile?pageSize=100&filter=${rhrFilter}`, headers, 2),
         fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints:reconcile?pageSize=100&filter=${hrvFilter}`, headers, 2),
         fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-oxygen-saturation/dataPoints:reconcile?pageSize=100&filter=${spo2Filter}`, headers, 2),
         fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-respiratory-rate/dataPoints:reconcile?pageSize=100&filter=${respFilter}`, headers, 2),
         fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-vo2-max/dataPoints:reconcile?pageSize=100&filter=${vo2Filter}`, headers, 2),
-        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-sleep-temperature-derivations/dataPoints:reconcile?pageSize=100&filter=${tempFilter}`, headers, 2),
+        coreOnly ? emptyReconcile : fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/daily-sleep-temperature-derivations/dataPoints:reconcile?pageSize=100&filter=${tempFilter}`, headers, 2),
         fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints:reconcile?pageSize=100&filter=${exFilter}`, headers, 4),
-        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/weight/dataPoints:reconcile?pageSize=100&filter=${encodeURIComponent(`weight.sample_time.civil_time >= "${startStr}" AND weight.sample_time.civil_time < "${nextStr}"`)}`, headers, 2),
-        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/body-fat/dataPoints:reconcile?pageSize=100&filter=${encodeURIComponent(`body_fat.sample_time.civil_time >= "${startStr}" AND body_fat.sample_time.civil_time < "${nextStr}"`)}`, headers, 2),
-        fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/mindfulness-session/dataPoints:reconcile?pageSize=100&filter=${encodeURIComponent(`mindfulness_session.interval.civil_start_time >= "${startStr}" AND mindfulness_session.interval.civil_start_time < "${nextStr}"`)}`, headers, 2)
+        coreOnly ? emptyReconcile : fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/weight/dataPoints:reconcile?pageSize=100&filter=${encodeURIComponent(`weight.sample_time.civil_time >= "${startStr}" AND weight.sample_time.civil_time < "${nextStr}"`)}`, headers, 2),
+        coreOnly ? emptyReconcile : fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/body-fat/dataPoints:reconcile?pageSize=100&filter=${encodeURIComponent(`body_fat.sample_time.civil_time >= "${startStr}" AND body_fat.sample_time.civil_time < "${nextStr}"`)}`, headers, 2),
+        coreOnly ? emptyReconcile : fetchReconcileAll(`https://health.googleapis.com/v4/users/me/dataTypes/mindfulness-session/dataPoints:reconcile?pageSize=100&filter=${encodeURIComponent(`mindfulness_session.interval.civil_start_time >= "${startStr}" AND mindfulness_session.interval.civil_start_time < "${nextStr}"`)}`, headers, 2)
       ]);
 
       if (!stepsR.ok && stepsR.json?.error) {
@@ -1423,12 +1427,15 @@ async function configureApp() {
       }
 
       const missingScopes = [];
-      if (hydrationR.status === 403 || nutritionR.status === 403) missingScopes.push('Nutrition & Hydration');
-      if (mindR.status === 403) missingScopes.push('Mindfulness');
+      if (!coreOnly) {
+        if (hydrationR.status === 403 || nutritionR.status === 403) missingScopes.push('Nutrition & Hydration');
+        if (mindR.status === 403) missingScopes.push('Mindfulness');
+      }
 
       res.json({
         startDate: startStr,
         endDate: endStr,
+        mode: coreOnly ? 'core' : 'full',
         syncedDaysCount: Object.keys(dayMap).length,
         days: dayMap,
         needsReconsent: missingScopes.length > 0,
