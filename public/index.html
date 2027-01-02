@@ -1190,16 +1190,17 @@
         </div>
 
         <div class="flex items-center justify-between sm:justify-start flex-wrap gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
-          <!-- Tactile water counter (compact chip on mobile, 8-dot strip on desktop) -->
+          <!-- Tactile water counter (clearly labeled on mobile & desktop; tap count to change goal) -->
           <div class="flex items-center gap-2 sm:gap-2.5 sm:pr-3 sm:border-r border-[var(--border-subtle)]">
-            <span class="hidden sm:inline text-xs font-medium text-sub">Water</span>
+            <span class="hidden sm:inline text-xs font-semibold text-sub">Water</span>
             <div id="waterDrops" class="hidden sm:flex items-center gap-1"></div>
-            <div class="sm:hidden flex items-center surface-pill rounded-xl p-0.5 gap-0.5">
-              <button type="button" id="btnWaterMinusMobile" class="w-8 h-8 rounded-lg flex items-center justify-center text-sub hover:text-main font-mono text-sm tap-spring" aria-label="Remove glass of water">−</button>
-              <span id="waterCountMobile" class="px-1.5 text-xs font-mono font-semibold text-main tabular-nums">0/8</span>
-              <button type="button" id="btnWaterPlusMobile" class="w-8 h-8 rounded-lg accent-btn flex items-center justify-center font-mono text-sm font-bold tap-spring" aria-label="Add glass of water">+</button>
+            <div class="sm:hidden flex items-center surface-pill rounded-xl p-0.5 pl-2.5 gap-1">
+              <span class="text-[11px] font-semibold text-sub mr-0.5">Water</span>
+              <button type="button" id="btnWaterMinusMobile" class="w-8 h-8 rounded-lg flex items-center justify-center text-sub hover:text-main font-mono text-sm tap-spring" aria-label="Remove water">−</button>
+              <button type="button" data-open-water-goal title="Tap to edit daily water goal (L)" id="waterCountMobile" class="px-1.5 text-xs font-mono font-semibold text-main tabular-nums hover:underline">0/2.5L</button>
+              <button type="button" id="btnWaterPlusMobile" class="w-8 h-8 rounded-lg accent-btn flex items-center justify-center font-mono text-sm font-bold tap-spring" aria-label="Add 500ml water" title="Add 500ml">+</button>
             </div>
-            <span id="waterCountLabel" class="hidden sm:inline text-xs font-mono text-main tabular-nums">0/8</span>
+            <button type="button" data-open-water-goal title="Tap to edit daily water goal (L)" id="waterCountLabel" class="hidden sm:inline text-xs font-mono text-main tabular-nums hover:underline">0/2.5L</button>
             <span id="waterSyncedHint" class="hidden text-[11px] font-mono text-sub tabular-nums"></span>
           </div>
 
@@ -1401,8 +1402,18 @@
 
             <div id="wrapAddHabit" class="expand-collapse">
               <div class="expand-inner space-y-2.5 pt-1">
-                <form id="formAddHabit" class="flex items-center gap-2">
-                  <input id="inputNewHabit" type="text" maxlength="40" placeholder="New daily habit..." class="flex-1 surface-pill rounded-xl px-3 py-2.5 text-sm text-main placeholder-[var(--text-muted)]" />
+                <form id="formAddHabit" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <input id="inputNewHabit" type="text" maxlength="40" placeholder="New daily habit..." class="flex-1 min-w-[160px] surface-pill rounded-xl px-3 py-2.5 text-sm text-main placeholder-[var(--text-muted)]" />
+                  <select id="selectNewHabitLink" aria-label="Auto-complete link" class="surface-pill rounded-xl px-2.5 py-2.5 text-xs text-sub bg-[var(--bg-surface)] focus:outline-none focus:border-[var(--accent-1)]">
+                    <option value="">Auto-detect</option>
+                    <option value="manual">Manual only</option>
+                    <option value="move">Link: Move goal</option>
+                    <option value="reading">Link: Read goal</option>
+                    <option value="sleep">Link: Sleep goal</option>
+                    <option value="steps">Link: Steps goal</option>
+                    <option value="water">Link: Water goal</option>
+                    <option value="focus">Link: Focus sprint</option>
+                  </select>
                   <button type="submit" class="px-4 py-2.5 rounded-xl accent-btn text-xs font-semibold tap-spring">Add</button>
                 </form>
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -2169,6 +2180,22 @@
         </button>
       </div>
 
+      <button type="button" id="btnOpenSetupWizard" class="w-full flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--accent-1)]/40 bg-[var(--accent-soft)] hover:border-[var(--accent-1)] text-left transition-all tap-spring">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center accent-btn shadow-sm">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1L12 3z"/></svg>
+          </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-xs sm:text-sm font-bold text-main">Guided Setup</span>
+              <span id="setupWizardStatusBadge" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-1)] border border-[var(--border-subtle)]">Configured</span>
+            </div>
+            <div class="text-[11px] text-sub truncate">Interactive setup · Look, targets, habits, pillars &amp; sync</div>
+          </div>
+        </div>
+        <svg class="w-4 h-4 text-[var(--accent-1)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+
       <div>
         <div class="flex items-center justify-between mb-2.5">
           <span class="text-xs font-semibold text-sub">Accent Colorway</span>
@@ -2202,7 +2229,7 @@
           <input id="settingEnable3d" type="checkbox" checked class="w-4 h-4 accent-[var(--accent-1)] rounded" />
         </label>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
           <div>
             <label for="settingSleepGoal" class="block text-xs text-sub mb-1">Sleep (h)</label>
             <input id="settingSleepGoal" type="number" step="0.5" min="4" max="12" class="w-full surface-pill rounded-xl px-2.5 py-2 text-sm text-main tabular-nums" />
@@ -2219,6 +2246,10 @@
             <label for="settingStepsGoal" class="block text-xs text-sub mb-1">Steps</label>
             <input id="settingStepsGoal" type="number" step="1000" min="1000" max="50000" class="w-full surface-pill rounded-xl px-2.5 py-2 text-sm text-main tabular-nums" />
           </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="settingWaterGoal" class="block text-xs text-sub mb-1">Water (L)</label>
+            <input id="settingWaterGoal" type="number" step="0.5" min="0.5" max="12" class="w-full surface-pill rounded-xl px-2.5 py-2 text-sm text-main tabular-nums" />
+          </div>
         </div>
         <button id="btnSaveSettings" class="w-full py-2.5 rounded-xl accent-btn text-sm font-semibold">
           Save Preferences
@@ -2231,6 +2262,45 @@
         <div class="grid grid-cols-2 gap-2">
           <button id="btnLoadDemo" class="surface-pill py-2 rounded-xl text-xs font-semibold text-main hover:bg-[var(--surface-hover)]">Load Sample Month</button>
           <button id="btnResetAll" class="surface-pill py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-[var(--surface-hover)]">Reset All Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INTERACTIVE GUIDED SETUP WIZARD ==================== -->
+  <div id="modalSetupWizard" class="sheet-modal hidden fixed inset-0 z-[55] flex items-center justify-center p-3 sm:p-4 bg-black/75">
+    <div class="glass-card rounded-2xl w-full max-w-lg border border-[var(--border-strong)] shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden">
+      <!-- Wizard Header -->
+      <div class="p-4 sm:p-5 border-b border-[var(--border-subtle)] space-y-3 shrink-0">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--accent-1)] font-semibold">Guided Setup</span>
+              <span id="wizardStepCounter" class="text-[10px] font-mono text-mute">Step 1 / 5</span>
+            </div>
+            <h2 id="wizardStepTitle" class="text-base sm:text-lg font-bold text-main mt-0.5 truncate">Make it yours</h2>
+          </div>
+          <button type="button" id="btnCloseWizard" class="p-1.5 rounded-lg surface-pill text-sub hover:text-main shrink-0" aria-label="Close setup wizard">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="h-1 w-full rounded-full bg-[var(--bg-surface)] overflow-hidden">
+          <div id="wizardProgressBar" class="h-full rounded-full transition-all duration-300" style="width:20%;background:linear-gradient(90deg,var(--accent-1),var(--accent-2));"></div>
+        </div>
+        <div id="wizardStepNav" class="grid grid-cols-5 gap-1.5"></div>
+      </div>
+
+      <!-- Wizard Scrollable Body -->
+      <div id="wizardStepBody" class="p-4 sm:p-5 overflow-y-auto elastic-scroll flex-1 space-y-4"></div>
+
+      <!-- Wizard Footer -->
+      <div class="p-4 sm:px-5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0 bg-[var(--bg-base)]/40">
+        <button type="button" id="btnWizardBack" class="surface-pill px-3.5 py-2 rounded-xl text-xs font-semibold text-sub hover:text-main tap-spring">Skip for now</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnWizardNext" class="accent-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold tap-spring inline-flex items-center gap-1.5">
+            <span>Next</span>
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
         </div>
       </div>
     </div>
@@ -2312,8 +2382,8 @@
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <button type="button" data-quick-action="water" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
-          <div class="text-sm font-bold text-main">+1 Water</div>
-          <div class="text-[11px] text-sub">Log a glass now</div>
+          <div id="quickAddWaterTitle" class="text-sm font-bold text-main">+500ml Water</div>
+          <div id="quickAddWaterSub" class="text-[11px] text-sub">Tap to log hydration</div>
         </button>
         <button type="button" data-quick-action="steps" class="surface-pill rounded-2xl p-3.5 text-left space-y-1 tap-spring">
           <div class="text-sm font-bold text-main">Quick Log</div>
@@ -2550,8 +2620,11 @@
             moveGoal: 30,
             readGoal: 20,
             stepsGoal: 10000,
+            waterGoal: 2.5,
+            waterUnit: 'L',
             currentBook: 'Atomic Habits',
-            booksFinished: 0
+            booksFinished: 0,
+            setupWizardCompleted: false
           },
           habits: [
             { id: 'h1', name: 'Workout / Move 30m' },
@@ -2623,7 +2696,44 @@
         merged.pillars = Array.isArray(raw.pillars) ? raw.pillars : base.pillars;
         merged.days = (raw.days && typeof raw.days === 'object') ? raw.days : {};
         merged.weeklyNotes = (raw.weeklyNotes && typeof raw.weeklyNotes === 'object') ? raw.weeklyNotes : {};
+        // One-time migration: legacy glasses (250ml each) -> litres (L)
+        if ((raw.settings && raw.settings.waterUnit) !== 'L') {
+          const oldGoal = Number(raw.settings?.waterGoal);
+          const migratedGoal = Number.isFinite(oldGoal) && oldGoal > 0
+            ? Math.max(0.5, Math.min(12, Math.round((oldGoal * 0.25) * 2) / 2))
+            : 2.5;
+          merged.settings.waterGoal = migratedGoal;
+          merged.settings.waterUnit = 'L';
+          if (raw.days && typeof raw.days === 'object') {
+            for (const dk of Object.keys(merged.days)) {
+              const dayObj = merged.days[dk];
+              if (dayObj && typeof dayObj.water === 'number' && dayObj.water > 0) {
+                dayObj.water = Math.round(dayObj.water * 0.25 * 100) / 100;
+              }
+            }
+          }
+        } else {
+          merged.settings.waterGoal = Math.max(0.5, Math.min(12, Math.round((Number(merged.settings.waterGoal) || 2.5) * 2) / 2));
+        }
         return merged;
+      }
+
+      function getWaterGoalL() {
+        const g = Number(state.settings.waterGoal);
+        return Number.isFinite(g) && g > 0 ? Math.max(0.5, Math.min(12, Math.round(g * 2) / 2)) : 2.5;
+      }
+      function getWaterStepL(goalL) {
+        const g = typeof goalL === 'number' ? goalL : getWaterGoalL();
+        return g > 4 ? 1 : 0.5;
+      }
+      function formatL(val) {
+        const n = Math.round((Number(val) || 0) * 100) / 100;
+        if (Number.isInteger(n)) return `${n}L`;
+        const oneDec = Math.round(n * 10) / 10;
+        return Math.abs(n - oneDec) < 0.001 ? `${oneDec.toFixed(1)}L` : `${n.toFixed(2)}L`;
+      }
+      function formatWaterStep(stepL) {
+        return stepL >= 1 ? `${stepL}L` : `${Math.round(stepL * 1000)}ml`;
       }
 
       function loadState(emailKey) {
@@ -3202,16 +3312,30 @@
           statusEl.textContent = 'Ready'; statusEl.className = 'text-xs font-medium text-mute';
         }
 
-        // Water drops
-        document.getElementById('waterDrops').innerHTML = Array.from({ length: 8 }, (_, idx) => {
-          const filled = idx < dayData.water;
-          return `<button data-water-idx="${idx + 1}" class="w-3 h-4 rounded-[3px] transition-all ${
-            filled ? 'bg-[var(--accent-1)]' : 'bg-[var(--surface-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-1)]'
-          }" title="${idx + 1} glass${idx === 0 ? '' : 'es'}"></button>`;
-        }).join('');
-        document.getElementById('waterCountLabel').textContent = `${dayData.water}/8`;
+        // Water drops (litres with smart tap step: 500ml up to 4L, 1L above 4L)
+        const waterGoal = getWaterGoalL();
+        const waterStep = getWaterStepL(waterGoal);
+        const stepLbl = formatWaterStep(waterStep);
+        const dotCount = Math.min(Math.max(1, Math.ceil(waterGoal / waterStep)), 12);
+        const wDropsEl = document.getElementById('waterDrops');
+        if (wDropsEl) {
+          wDropsEl.innerHTML = Array.from({ length: dotCount }, (_, idx) => {
+            const rawTarget = Math.min(waterGoal, Math.round(((idx + 1) / dotCount) * (waterGoal / waterStep)) * waterStep);
+            const targetVal = idx === dotCount - 1 ? waterGoal : Math.max(waterStep, Math.round(rawTarget * 100) / 100);
+            const filled = (dayData.water || 0) >= targetVal - 0.001;
+            return `<button data-water-idx="${targetVal}" class="w-3.5 h-4 rounded-[3px] transition-all ${
+              filled ? 'bg-[var(--accent-1)]' : 'bg-[var(--surface-hover)] border border-[var(--border-subtle)] hover:border-[var(--accent-1)]'
+            }" title="${formatL(targetVal)}"></button>`;
+          }).join('');
+        }
+        const waterSummaryText = `${formatL(dayData.water || 0)}/${formatL(waterGoal)}`;
+        document.getElementById('waterCountLabel').textContent = waterSummaryText;
         const wMob = document.getElementById('waterCountMobile');
-        if (wMob) wMob.textContent = `${dayData.water}/8`;
+        if (wMob) wMob.textContent = waterSummaryText;
+        const wPlusMob = document.getElementById('btnWaterPlusMobile');
+        if (wPlusMob) { wPlusMob.title = `Add ${stepLbl}`; wPlusMob.setAttribute('aria-label', `Add ${stepLbl} water`); }
+        const wMinusMob = document.getElementById('btnWaterMinusMobile');
+        if (wMinusMob) { wMinusMob.title = `Remove ${stepLbl}`; wMinusMob.setAttribute('aria-label', `Remove ${stepLbl} water`); }
         const scratchHint = document.getElementById('scratchStorageHint');
         if (scratchHint) scratchHint.textContent = state.account?.email ? 'Autosaved to browser & cloud' : 'Autosaved per day locally';
         const waterHintEl = document.getElementById('waterSyncedHint');
@@ -3466,6 +3590,7 @@
         document.getElementById('habitsTodayBadge').textContent = `${doneCount}/${state.habits.length} today`;
 
         const habitsListEl = document.getElementById('habitsList');
+        if (syncAutoHabits(selectedDate)) saveState();
         if (state.habits.length === 0) {
           habitsListEl.innerHTML = `<div class="text-xs text-mute py-4 text-center">No habits yet. Use "+ Habit" or a quick-add suggestion above.</div>`;
         } else {
@@ -3476,6 +3601,10 @@
             const streak = computeHabitStreak(h.id, selectedDate);
             const daysSince = streak === 0 ? computeDaysSince(h.id, selectedDate) : null;
             const isSwiped = swipedHabitId === h.id;
+            const autoInfo = getHabitAutoProgress(h, selectedDate);
+            const autoBadge = autoInfo
+              ? `<span class="text-[10px] font-mono ${autoInfo.met ? 'text-emerald-400' : 'text-mute'} tabular-nums">Auto · ${autoInfo.detail}</span>`
+              : '';
 
             const metaText = isSkipped
               ? `<span class="text-[11px] font-medium text-mute">Skipped</span>`
@@ -3493,7 +3622,7 @@
             }).join('');
 
             return `
-              <div class="swipe-wrap ${isSwiped ? 'swiped' : ''} border-b border-[var(--border-subtle)] last:border-b-0" data-habit-row="${h.id}" style="max-height:76px;">
+              <div class="swipe-wrap ${isSwiped ? 'swiped' : ''} border-b border-[var(--border-subtle)] last:border-b-0" data-habit-row="${h.id}" style="max-height:86px;">
                 <div class="swipe-actions-bg">
                   <button data-habit-skip="${h.id}" class="w-14 h-full rounded-lg bg-[var(--surface-hover)] text-main text-[11px] font-semibold flex items-center justify-center">
                     ${isSkipped ? 'Undo' : 'Skip'}
@@ -3513,8 +3642,13 @@
                         </svg>
                       </span>
                       <div class="min-w-0">
-                        <div class="text-sm truncate ${isDone ? 'text-main font-semibold' : isSkipped ? 'text-mute line-through' : 'text-main'}">${escapeHtml(h.name)}</div>
-                        <div class="flex items-center gap-[3px] mt-1">${dots}</div>
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="text-sm truncate ${isDone ? 'text-main font-semibold' : isSkipped ? 'text-mute line-through' : 'text-main'}">${escapeHtml(h.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 mt-1">
+                          <div class="flex items-center gap-[3px]">${dots}</div>
+                          ${autoBadge}
+                        </div>
                       </div>
                     </button>
                     <div class="flex items-center gap-2 shrink-0">
@@ -4358,13 +4492,16 @@
         { id: 'tab-year', label: 'Go to Year in Pixels', hint: 'View', run: () => { activeTab = 'year'; renderAll(); } },
         { id: 'act-move', label: 'Quick Log: +10 min Move', hint: 'Log', run: () => { const d = getDayData(selectedDate); d.move += 10; saveState(); renderAll(); showToast('+10 min Move', 'Updated'); } },
         { id: 'act-read', label: 'Quick Log: +5 pages Reading', hint: 'Log', run: () => { const d = getDayData(selectedDate); d.reading += 5; saveState(); renderAll(); showToast('+5 pages Reading', state.settings.currentBook); } },
-        { id: 'act-water', label: 'Quick Log: +1 glass Water', hint: 'Log', run: () => { const d = getDayData(selectedDate); d.water = Math.min(8, d.water + 1); saveState(); renderAll(); showToast('Water Logged', `${d.water}/8 glasses`); } },
+        { id: 'act-water', label: 'Quick Log: +Water (500ml / 1L)', hint: 'Log', run: () => { const wg = getWaterGoalL(); const step = getWaterStepL(wg); const d = getDayData(selectedDate); d.water = Math.min(wg, Math.round(((d.water || 0) + step) * 100) / 100); syncAutoHabits(selectedDate); saveState(); renderAll(); showToast(`+${formatWaterStep(step)} Water`, `${formatL(d.water)}/${formatL(wg)} today`); } },
         { id: 'act-timer', label: 'Start 25m Focus Timer', hint: 'Focus', run: () => { setStudioMode('timer'); setTimerPreset(25); startTimer(); showToast('Focus Timer Started', '25m sprint'); } },
-        { id: 'act-theme-m', label: 'Colorway: Signal (#ff5a36)', hint: 'Theme', run: () => { state.settings.theme = 'ember'; saveState(); renderAll(); } },
-        { id: 'act-theme-e', label: 'Colorway: Moss (#16a34a)', hint: 'Theme', run: () => { state.settings.theme = 'emerald'; saveState(); renderAll(); } },
-        { id: 'act-theme-s', label: 'Colorway: Cobalt (#3b82f6)', hint: 'Theme', run: () => { state.settings.theme = 'sapphire'; saveState(); renderAll(); } },
-        { id: 'act-theme-v', label: 'Colorway: Iris (#9333ea)', hint: 'Theme', run: () => { state.settings.theme = 'violet'; saveState(); renderAll(); } },
+        { id: 'act-theme-vermilion', label: 'Colorway: Vermilion (Industrial clay)', hint: 'Theme', run: () => { state.settings.theme = 'vermilion'; saveState(); renderAll(); } },
+        { id: 'act-theme-matcha', label: 'Colorway: Matcha (Botanical sage)', hint: 'Theme', run: () => { state.settings.theme = 'matcha'; saveState(); renderAll(); } },
+        { id: 'act-theme-glacier', label: 'Colorway: Glacier (Nordic mineral)', hint: 'Theme', run: () => { state.settings.theme = 'glacier'; saveState(); renderAll(); } },
+        { id: 'act-theme-brass', label: 'Colorway: Brass (Watchmaker gold)', hint: 'Theme', run: () => { state.settings.theme = 'brass'; saveState(); renderAll(); } },
+        { id: 'act-theme-oxblood', label: 'Colorway: Oxblood (Leather wine)', hint: 'Theme', run: () => { state.settings.theme = 'oxblood'; saveState(); renderAll(); } },
+        { id: 'act-theme-monolith', label: 'Colorway: Monolith (Silver & ink)', hint: 'Theme', run: () => { state.settings.theme = 'monolith'; saveState(); renderAll(); } },
         { id: 'act-demo', label: 'Load Sample Month + Fitbit Data', hint: 'Demo', run: () => loadSampleData() },
+        { id: 'act-wizard', label: 'Open Guided Setup Wizard', hint: 'Setup', run: () => openSetupWizard() },
         { id: 'act-settings', label: 'Open Preferences & Backup', hint: 'System', run: () => openSettingsModal() }
       ];
 
@@ -4409,7 +4546,78 @@
         }).join('');
       }
 
-      function openSettingsModal() {
+      function resolveHabitLink(h) {
+        if (!h) return 'manual';
+        if (h.autoLink && h.autoLink !== '') return h.autoLink;
+        const nm = String(h.name || '');
+        if (/\b(workout|move|exercise|gym|run|cardio|train)\b/i.test(nm)) return 'move';
+        if (/\b(read|reading|pages|book)\b/i.test(nm)) return 'reading';
+        if (/\b(water|hydrat|drink)\b/i.test(nm)) return 'water';
+        if (/\bsteps?\b/i.test(nm)) return 'steps';
+        if (/\b(deep work|focus block|pomodoro|sprint)\b/i.test(nm)) return 'focus';
+        if (/\b(sleep|bedtime|before midnight)\b/i.test(nm)) return 'sleep';
+        return 'manual';
+      }
+
+      function getHabitAutoProgress(h, dateKey) {
+        const link = resolveHabitLink(h);
+        if (link === 'manual') return null;
+        const d = state.days?.[dateKey];
+        const moveGoal = Number(state.settings.moveGoal) || 30;
+        const readGoal = Number(state.settings.readGoal) || 20;
+        const sleepGoal = Number(state.settings.sleepGoal) || 8;
+        const stepsGoal = Number(state.settings.stepsGoal) || 10000;
+        const waterGoal = getWaterGoalL();
+        if (link === 'move') {
+          const val = Number(d?.move) || 0;
+          return { link, met: val >= moveGoal, detail: `${val}/${moveGoal}m` };
+        }
+        if (link === 'reading') {
+          const val = Number(d?.reading) || 0;
+          return { link, met: val >= readGoal, detail: `${val}/${readGoal}p` };
+        }
+        if (link === 'water') {
+          const val = Number(d?.water) || 0;
+          return { link, met: val >= waterGoal - 0.001, detail: `${formatL(val)}/${formatL(waterGoal)}` };
+        }
+        if (link === 'steps') {
+          const val = Number(d?.fitbit?.steps) || 0;
+          const gLbl = stepsGoal >= 1000 ? `${Math.round(stepsGoal / 100) / 10}k` : stepsGoal;
+          return { link, met: val >= stepsGoal, detail: `${val >= 1000 ? (val / 1000).toFixed(1) + 'k' : val}/${gLbl}` };
+        }
+        if (link === 'focus') {
+          const val = Number(d?.focusSessions) || 0;
+          return { link, met: val >= 1, detail: `${val} sess` };
+        }
+        if (link === 'sleep') {
+          const isMidnight = /\b(midnight|bedtime)\b/i.test(String(h.name || ''));
+          const bedHr = d?.fitbit?.bedtimeHour;
+          if (isMidnight && typeof bedHr === 'number' && Number.isFinite(bedHr)) {
+            return { link, met: bedHr <= 24.05, detail: d.fitbit.bedtime || 'Bedtime' };
+          }
+          const val = Number(d?.sleep) || 0;
+          return { link, met: val >= sleepGoal, detail: `${val}/${sleepGoal}h` };
+        }
+        return null;
+      }
+
+      function syncAutoHabits(dateKey) {
+        const d = state.days?.[dateKey];
+        if (!d || !Array.isArray(state.habits)) return false;
+        d.habits = d.habits || {};
+        let changed = false;
+        for (const h of state.habits) {
+          if (d.habits[h.id] === 'skipped' || d.habits[h.id] === 'done') continue;
+          const info = getHabitAutoProgress(h, dateKey);
+          if (info && info.met) {
+            d.habits[h.id] = 'done';
+            changed = true;
+          }
+        }
+        return changed;
+      }
+
+      function openSettingsModal(focusId) {
         resetConfirmPending = false;
         document.getElementById('btnResetAll').textContent = 'Reset All Data';
         document.getElementById('settingOwnerName').value = state.settings.ownerName || '';
@@ -4421,8 +4629,13 @@
         document.getElementById('settingMoveGoal').value = state.settings.moveGoal || 30;
         document.getElementById('settingReadGoal').value = state.settings.readGoal || 20;
         document.getElementById('settingStepsGoal').value = state.settings.stepsGoal || 10000;
+        const wGoalEl = document.getElementById('settingWaterGoal');
+        if (wGoalEl) wGoalEl.value = getWaterGoalL();
+        const wizBadge = document.getElementById('setupWizardStatusBadge');
+        if (wizBadge) wizBadge.classList.toggle('hidden', !state.settings.setupWizardCompleted);
         renderThemePicker();
         document.getElementById('modalSettings').classList.remove('hidden');
+        if (focusId) setTimeout(() => { const el = document.getElementById(focusId); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); el.select?.(); } }, 160);
       }
 
       function loadSampleData() {
@@ -4445,7 +4658,7 @@
           d.move = [45, 25, 35, 30, 40, 55, 20][idx % 7];
           d.moveType = MOVE_TYPES[idx % MOVE_TYPES.length];
           d.reading = [22, 12, 25, 18, 20, 30, 10][idx % 7];
-          d.water = [7, 6, 8, 7, 8, 8, 5][idx % 7];
+          d.water = [2.0, 1.5, 2.5, 2.0, 2.5, 2.5, 1.5][idx % 7];
           d.focusSessions = [2, 1, 3, 2, 2, 1, 1][idx % 7];
           d.mood = ['Good', 'Okay', 'Great', 'Good', 'Good', 'Great', 'Okay'][idx % 7];
           d.energy = ['High', 'Steady', 'Full', 'Steady', 'High', 'Full', 'Low'][idx % 7];
@@ -4533,6 +4746,7 @@
           if (data.sleepHours > 0) d.sleep = data.sleepHours;
           // Workouts card now tracks ONLY logged Fitbit workouts (separate from all-day Active Zone Minutes)
           if (exTotalMin > 0) d.move = exTotalMin;
+          syncAutoHabits(dateKey);
           saveState();
           renderDashboard();
           if (!silent) {
@@ -4629,7 +4843,7 @@
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdModal(); }
         else if (e.key === 'Escape') {
           closeCmdModal();
-          ['modalSettings', 'modalAddPillar', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard', 'modalQuickAdd', 'modalMetricDetail', 'modalEditPillar', 'zenFocusOverlay'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          ['modalSettings', 'modalSetupWizard', 'modalAddPillar', 'modalFitbit', 'modalAccount', 'modalInsights', 'modalStoryCard', 'modalQuickAdd', 'modalMetricDetail', 'modalEditPillar', 'zenFocusOverlay'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
         }
       });
       document.getElementById('btnOpenCmd').addEventListener('click', openCmdModal);
@@ -4656,8 +4870,13 @@
       // Water
       document.getElementById('waterDrops').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-water-idx]'); if (!btn) return;
-        const idx = parseInt(btn.dataset.waterIdx, 10), d = getDayData(selectedDate);
-        d.water = d.water === idx ? idx - 1 : idx; saveState(); renderDashboard();
+        const target = parseFloat(btn.dataset.waterIdx) || 0;
+        const step = getWaterStepL();
+        const d = getDayData(selectedDate);
+        d.water = Math.abs((d.water || 0) - target) < 0.001
+          ? Math.max(0, Math.round((target - step) * 100) / 100)
+          : target;
+        syncAutoHabits(selectedDate); saveState(); renderDashboard();
       });
 
       // Timer
@@ -4718,9 +4937,17 @@
       document.getElementById('formAddHabit').addEventListener('submit', (e) => {
         e.preventDefault();
         const i = document.getElementById('inputNewHabit'), name = i.value.trim(); if (!name) return;
-        state.habits.push({ id: 'h_' + Date.now(), name }); i.value = '';
+        const linkSel = document.getElementById('selectNewHabitLink');
+        const autoLink = linkSel ? linkSel.value : '';
+        const newHabit = autoLink ? { id: 'h_' + Date.now(), name, autoLink } : { id: 'h_' + Date.now(), name };
+        state.habits.push(newHabit);
+        i.value = '';
+        if (linkSel) linkSel.value = '';
+        syncAutoHabits(selectedDate);
         document.getElementById('wrapAddHabit').classList.remove('is-open');
-        saveState(); renderDashboard(); showToast('Habit Added', name);
+        saveState(); renderDashboard();
+        const resolved = resolveHabitLink(newHabit);
+        showToast('Habit Added', resolved !== 'manual' ? `${name} (auto-linked to ${resolved})` : name);
       });
       // Real mobile touch swipe gesture on habit rows
       let habitTouchStartX = 0;
@@ -5206,6 +5433,12 @@
         state.settings.moveGoal = Math.max(5, Math.min(240, parseInt(document.getElementById('settingMoveGoal').value, 10) || 30));
         state.settings.readGoal = Math.max(1, Math.min(200, parseInt(document.getElementById('settingReadGoal').value, 10) || 20));
         state.settings.stepsGoal = Math.max(1000, Math.min(50000, parseInt(document.getElementById('settingStepsGoal').value, 10) || 10000));
+        const wGoalIn = document.getElementById('settingWaterGoal');
+        if (wGoalIn) {
+          state.settings.waterGoal = Math.max(0.5, Math.min(12, Math.round((parseFloat(wGoalIn.value) || 2.5) * 2) / 2));
+          state.settings.waterUnit = 'L';
+        }
+        syncAutoHabits(selectedDate);
         saveState(); vitalityCore.init(); document.getElementById('modalSettings').classList.add('hidden');
         renderAll(); showToast('Preferences Saved');
       });
@@ -5535,6 +5768,7 @@
             d.fitbit = mergeFitbitRecord(d.fitbit, rec);
             if (rec.sleepHours > 0) d.sleep = rec.sleepHours;
             if (rec.workoutMinutes > 0) d.move = rec.workoutMinutes;
+            syncAutoHabits(dk);
             merged++;
           }
           if (Array.isArray(data.missingScopes)) {
@@ -5637,6 +5871,7 @@
                 d.fitbit = mergeFitbitRecord(d.fitbit, rec, { coreOnly: true });
                 if (rec.sleepHours > 0 && !(d.sleep > 0)) d.sleep = rec.sleepHours;
                 if (rec.workoutMinutes > 0 && !(d.move > 0)) d.move = rec.workoutMinutes;
+                syncAutoHabits(dk);
                 totalMerged++;
               }
               if (activeTab === 'year' && selectedYear === targetYr) renderYear();
@@ -5948,9 +6183,9 @@
             title: `Aim for ~${needHrs}h of uninterrupted sleep`,
             body: medianBedH ? `Your usual bedtime over the last ${Math.min(histCount, 30)} days is around ${formatClockFromHourFloat(medianBedH)}. Getting off bright screens now protects your Deep Sleep window.` : 'Wrapping up screens now helps your heart rate drop faster in the first 90 minutes of sleep.'
           });
-          if (yestStrain >= 11 && (yestDay?.water || 0) < 6) {
+          if (yestStrain >= 11 && (yestDay?.water || 0) < getWaterGoalL() * 0.75) {
             items.push({
-              title: 'Quick glass of water before bed',
+              title: 'Quick water top-up before bed',
               body: `Yesterday’s physical load (${yestStrain}/21) was high — light hydration now helps keep overnight Resting HR steady.`
             });
           }
@@ -6065,8 +6300,9 @@
             story = `Today stayed lighter physically${steps > 0 ? ` (${steps.toLocaleString()} steps)` : ''}, which gives your body a great chance to top up its recovery battery overnight. Aim for ~${needHrs}h of sleep to wake up primed tomorrow.`;
             stripSummary = `Evening Wind-Down · Lighter load today — aim for ~${needHrs}h sleep to wake up green.`;
           }
-          if ((d.water || 0) < 6 && strain >= 8) {
-            items.push({ title: `Top up hydration (${d.water || 0}/8 glasses)`, body: 'Rehydrating before bed prevents overnight heart-rate drift after an active day.' });
+          const wgEvening = getWaterGoalL();
+          if ((d.water || 0) < wgEvening * 0.75 && strain >= 8) {
+            items.push({ title: `Top up hydration (${formatL(d.water || 0)}/${formatL(wgEvening)})`, body: 'Rehydrating before bed prevents overnight heart-rate drift after an active day.' });
           }
           items.push({ title: `Target ~${needHrs}h sleep tonight`, body: medianBedH ? `Your 30-day median bedtime is ${formatClockFromHourFloat(medianBedH)}. Winding down 30 min earlier improves Deep Sleep.` : 'Dim screens 30 min before bed to protect your Deep + REM cycles.' });
         } else if (phase === 'FUTURE_PREVIEW') {
@@ -6113,8 +6349,10 @@
               body: `Fitbit already logged ${workoutMin > 0 ? `${workoutMin}m workout` : `${fb.azm} active zone mins`} today.`
             });
           }
-          if ((d.water || 0) < 6 && (strain >= 7 || workoutMin >= 20)) {
-            items.push({ title: `Hydrate (+${8 - (d.water || 0)} glasses left)`, body: `You’ve burned ${fb.calories ? fb.calories.toLocaleString() + ' kcal' : 'solid energy'} so far — water now protects tonight’s HRV.` });
+          const wgLive = getWaterGoalL();
+          if ((d.water || 0) < wgLive * 0.75 && (strain >= 7 || workoutMin >= 20)) {
+            const leftL = Math.max(0, Math.round((wgLive - (d.water || 0)) * 100) / 100);
+            items.push({ title: `Hydrate (${formatL(leftL)} left)`, body: `You’ve burned ${fb.calories ? fb.calories.toLocaleString() + ' kcal' : 'solid energy'} so far — water now protects tonight’s HRV.` });
           }
           if (steps > 0 && steps < stepsGoal && (stepsGoal - steps) <= 2800 && items.length < 2) {
             items.push({ title: `${(stepsGoal - steps).toLocaleString()} steps left to ${Math.round(stepsGoal / 1000)}k`, body: 'A relaxed 15–20 minute evening walk closes your step goal effortlessly.' });
@@ -6346,7 +6584,7 @@
             <div class="flex flex-wrap gap-1.5 pt-1">
               <button type="button" data-brief-act="breathe" class="px-2.5 py-1.5 rounded-lg surface-pill text-[11px] font-semibold text-main tap-spring">Calm 4-7-8</button>
               <button type="button" data-brief-act="timer" class="px-2.5 py-1.5 rounded-lg surface-pill text-[11px] font-semibold text-main tap-spring">25m Sprint</button>
-              <button type="button" data-brief-act="water" class="px-2.5 py-1.5 rounded-lg surface-pill text-[11px] font-semibold text-main tap-spring">+1 Water</button>
+              <button type="button" data-brief-act="water" class="px-2.5 py-1.5 rounded-lg surface-pill text-[11px] font-semibold text-main tap-spring">+${formatWaterStep(getWaterStepL())} Water</button>
             </div>
           </div>` : '';
 
@@ -6545,15 +6783,35 @@
 
       // Mobile water +/− controls & Quick Action Sheet
       document.getElementById('btnWaterPlusMobile')?.addEventListener('click', () => {
+        const wg = getWaterGoalL();
+        const step = getWaterStepL(wg);
         const d = getDayData(selectedDate);
-        if (d.water < 8) { d.water++; haptic(8); saveState(); renderDashboard(); }
+        if ((d.water || 0) < wg - 0.001) {
+          d.water = Math.min(wg, Math.round(((d.water || 0) + step) * 100) / 100);
+          syncAutoHabits(selectedDate); haptic(8); saveState(); renderDashboard();
+        }
       });
       document.getElementById('btnWaterMinusMobile')?.addEventListener('click', () => {
+        const step = getWaterStepL();
         const d = getDayData(selectedDate);
-        if (d.water > 0) { d.water--; haptic(6); saveState(); renderDashboard(); }
+        if ((d.water || 0) > 0) {
+          d.water = Math.max(0, Math.round(((d.water || 0) - step) * 100) / 100);
+          haptic(6); saveState(); renderDashboard();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-water-goal]')) {
+          haptic(6);
+          openSettingsModal('settingWaterGoal');
+        }
       });
       document.getElementById('btnOpenQuickAdd')?.addEventListener('click', () => {
         haptic(6);
+        const wg = getWaterGoalL(), step = getWaterStepL(wg), lbl = formatWaterStep(step);
+        const qt = document.getElementById('quickAddWaterTitle');
+        const qs = document.getElementById('quickAddWaterSub');
+        if (qt) qt.textContent = `+${lbl} Water`;
+        if (qs) qs.textContent = `${formatL(getDayData(selectedDate).water || 0)} / ${formatL(wg)} today`;
         document.getElementById('modalQuickAdd')?.classList.remove('hidden');
       });
       document.getElementById('btnCloseQuickAdd')?.addEventListener('click', () => {
@@ -6566,10 +6824,13 @@
         document.getElementById('modalQuickAdd').classList.add('hidden');
         haptic(10);
         if (act === 'water') {
+          const wg = getWaterGoalL();
+          const step = getWaterStepL(wg);
           const d = getDayData(selectedDate);
-          d.water = Math.min(8, (d.water || 0) + 1);
+          d.water = Math.min(wg, Math.round(((d.water || 0) + step) * 100) / 100);
+          syncAutoHabits(selectedDate);
           saveState(); renderDashboard();
-          showToast('Hydration Logged', `${d.water}/8 glasses today.`);
+          showToast(`+${formatWaterStep(step)} Water`, `${formatL(d.water)}/${formatL(wg)} today.`);
         } else if (act === 'steps') {
           document.getElementById('btnOpenFitbitFromCard')?.click();
         } else if (act === 'memory') {
@@ -6681,10 +6942,13 @@
             document.querySelector('[data-studio-mode="timer"]')?.click();
             setTimeout(() => { document.getElementById('focusTimerCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!timerInterval) document.getElementById('btnTimerToggle')?.click(); }, 180);
           } else if (act === 'water') {
+            const wg = getWaterGoalL();
+            const step = getWaterStepL(wg);
             const d = getDayData(selectedDate);
-            d.water = Math.min(8, (d.water || 0) + 1);
+            d.water = Math.min(wg, Math.round(((d.water || 0) + step) * 100) / 100);
+            syncAutoHabits(selectedDate);
             saveState(); renderDashboard();
-            showToast('Hydration Logged', `${d.water}/8 glasses today.`);
+            showToast(`+${formatWaterStep(step)} Water`, `${formatL(d.water)}/${formatL(wg)} today.`);
           }
         }
       });
@@ -7492,6 +7756,591 @@
         btn.addEventListener('click', () => { storyStyle = btn.dataset.storyStyle; renderStoryCard(); });
       });
       document.getElementById('btnDownloadStoryPng')?.addEventListener('click', exportStoryCardPng);
+
+      // ==================== INTERACTIVE GUIDED SETUP WIZARD ====================
+      const WIZARD_STEPS = [
+        { short: 'Look', title: 'Make it yours' },
+        { short: 'Targets', title: 'Set your daily targets' },
+        { short: 'Habits', title: 'Link your daily habits' },
+        { short: 'Pillars', title: 'Shape your 2027 pillars' },
+        { short: 'Connect', title: 'Connect & start' }
+      ];
+      const WIZARD_TARGET_PRESETS = {
+        balanced: { label: 'Balanced', sub: '8h · 30m · 20p · 10k · 2.5L', sleepGoal: 8, moveGoal: 30, readGoal: 20, stepsGoal: 10000, waterGoal: 2.5 },
+        active: { label: 'Active', sub: '8h · 45m · 15p · 12k · 3.5L', sleepGoal: 8, moveGoal: 45, readGoal: 15, stepsGoal: 12000, waterGoal: 3.5 },
+        focus: { label: 'Deep Focus', sub: '7.5h · 25m · 30p · 8k · 2L', sleepGoal: 7.5, moveGoal: 25, readGoal: 30, stepsGoal: 8000, waterGoal: 2 }
+      };
+      const WIZARD_HABIT_SUGGESTIONS = [
+        { name: 'Workout / Move 30m', autoLink: 'move', tag: 'Move' },
+        { name: 'Read 20 Pages', autoLink: 'reading', tag: 'Read' },
+        { name: 'Drink 2.5L Water', autoLink: 'water', tag: 'Water' },
+        { name: 'Hit Daily Step Goal', autoLink: 'steps', tag: 'Steps' },
+        { name: 'Deep Work Block', autoLink: 'focus', tag: 'Focus' },
+        { name: 'Sleep Before Midnight', autoLink: 'sleep', tag: 'Sleep' },
+        { name: 'Evening Journal', autoLink: 'manual', tag: 'Manual' }
+      ];
+      const WIZARD_PILLAR_SUGGESTIONS = [
+        { title: 'HEALTH & STRENGTH', color: 'emerald', goal: 'Train 4x per week consistently' },
+        { title: 'CAREER & CRAFT', color: 'blue', goal: 'Ship one meaningful milestone this quarter' },
+        { title: 'FINANCIAL GOALS', color: 'amber', goal: 'Automate monthly savings or SIP' },
+        { title: 'READING & LEARNING', color: 'cyan', goal: 'Finish 3 books in Q1' },
+        { title: 'TRAVEL GOALS', color: 'coral', goal: 'Plan one weekend getaway' },
+        { title: 'PERSONAL & FAMILY', color: 'rose', goal: 'Call family every weekend' }
+      ];
+      const WIZARD_LINK_OPTIONS = [
+        { val: '', label: 'Auto-detect' },
+        { val: 'move', label: 'Move goal' },
+        { val: 'reading', label: 'Reading goal' },
+        { val: 'water', label: 'Water goal' },
+        { val: 'steps', label: 'Steps goal' },
+        { val: 'sleep', label: 'Sleep goal' },
+        { val: 'focus', label: 'Focus session' },
+        { val: 'manual', label: 'Manual only' }
+      ];
+      const WIZARD_LINK_LABEL = {
+        move: 'Move',
+        reading: 'Reading',
+        water: 'Water',
+        steps: 'Steps',
+        sleep: 'Sleep',
+        focus: 'Focus',
+        manual: 'Manual'
+      };
+      let wizardStep = 0;
+
+      function wizardCommitCurrentInputs() {
+        if (wizardStep === 0) {
+          const n = document.getElementById('wizardOwnerName');
+          if (n) state.settings.ownerName = n.value.trim();
+        } else if (wizardStep === 1) {
+          const s = document.getElementById('wizardSleepGoal');
+          const m = document.getElementById('wizardMoveGoal');
+          const r = document.getElementById('wizardReadGoal');
+          const st = document.getElementById('wizardStepsGoal');
+          const w = document.getElementById('wizardWaterGoal');
+          const bk = document.getElementById('wizardCurrentBook');
+          if (s) state.settings.sleepGoal = Math.max(4, Math.min(12, parseFloat(s.value) || 8));
+          if (m) state.settings.moveGoal = Math.max(5, Math.min(240, parseInt(m.value, 10) || 30));
+          if (r) state.settings.readGoal = Math.max(1, Math.min(200, parseInt(r.value, 10) || 20));
+          if (st) state.settings.stepsGoal = Math.max(1000, Math.min(50000, parseInt(st.value, 10) || 10000));
+          if (w) {
+            state.settings.waterGoal = Math.max(0.5, Math.min(12, Math.round((parseFloat(w.value) || 2.5) * 2) / 2));
+            state.settings.waterUnit = 'L';
+          }
+          if (bk && bk.value.trim()) state.settings.currentBook = bk.value.trim();
+        }
+      }
+
+      function wizardLiveRefreshChrome() {
+        applyTheme();
+        renderHeader();
+        if (typeof vitalityCore !== 'undefined' && vitalityCore.active) vitalityCore.drawFrame();
+        if (activeTab === 'year') renderYear();
+      }
+
+      function renderWizard() {
+        const total = WIZARD_STEPS.length;
+        const stepObj = WIZARD_STEPS[wizardStep];
+        const titleEl = document.getElementById('wizardStepTitle');
+        const counterEl = document.getElementById('wizardStepCounter');
+        const barEl = document.getElementById('wizardProgressBar');
+        const navEl = document.getElementById('wizardStepNav');
+        const bodyEl = document.getElementById('wizardStepBody');
+        const backBtn = document.getElementById('btnWizardBack');
+        const nextBtn = document.getElementById('btnWizardNext');
+        if (!bodyEl || !navEl) return;
+
+        titleEl.textContent = stepObj.title;
+        counterEl.textContent = `Step ${wizardStep + 1} / ${total}`;
+        barEl.style.width = `${Math.round(((wizardStep + 1) / total) * 100)}%`;
+
+        navEl.innerHTML = WIZARD_STEPS.map((st, idx) => {
+          const active = idx === wizardStep;
+          const done = idx < wizardStep;
+          return `<button type="button" data-wiz-goto="${idx}" class="px-1.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all tap-spring border ${
+            active
+              ? 'border-[var(--accent-1)] bg-[var(--accent-soft)] text-[var(--accent-1)]'
+              : done
+                ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-main'
+                : 'border-transparent text-mute hover:text-sub hover:bg-[var(--bg-surface)]/60'
+          }">${idx + 1}. ${st.short}</button>`;
+        }).join('');
+
+        backBtn.textContent = wizardStep === 0 ? 'Skip for now' : 'Back';
+        nextBtn.innerHTML = wizardStep === total - 1
+          ? `<span>Finish Setup</span><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+          : `<span>Next</span><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+
+        const curTheme = normalizeThemeId(state.settings.theme);
+        const curMode = state.settings.mode || 'dark';
+        const curDensity = state.settings.density || 'cozy';
+        const wg = getWaterGoalL();
+
+        if (wizardStep === 0) {
+          const swatches = THEMES.map(t => {
+            const active = curTheme === t.id;
+            const pair = curMode === 'light' ? t.light : t.dark;
+            return `<button type="button" data-wiz-theme="${t.id}" class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all tap-spring ${
+              active ? 'border-[var(--accent-1)] bg-[var(--accent-soft)] text-main shadow-sm' : 'surface-pill text-sub hover:text-main'
+            }">
+              <span class="w-7 h-7 rounded-lg shrink-0 border border-white/15 shadow-inner flex items-center justify-center" style="background:linear-gradient(135deg, ${pair[0]} 0%, ${pair[1]} 100%);">
+                ${active ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="var(--ink-on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>` : ''}
+              </span>
+              <span class="min-w-0 leading-tight">
+                <span class="block text-xs font-semibold text-main truncate">${t.label}</span>
+                <span class="block text-[10px] text-mute truncate">${t.vibe}</span>
+              </span>
+            </button>`;
+          }).join('');
+          bodyEl.innerHTML = `
+            <div class="space-y-4">
+              <div>
+                <label for="wizardOwnerName" class="block text-xs font-semibold text-sub mb-1.5">What should we call you?</label>
+                <input id="wizardOwnerName" type="text" maxlength="24" value="${escapeHtml(state.settings.ownerName || '')}" placeholder="e.g. Alex (optional — uses Google profile if signed in)" class="w-full surface-pill rounded-xl px-3.5 py-2.5 text-sm text-main focus:outline-none focus:border-[var(--accent-1)]" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-semibold text-sub">Appearance</span>
+                  <div class="inline-flex rounded-xl p-0.5 border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                    <button type="button" data-wiz-mode="dark" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition-all ${curMode === 'dark' ? 'accent-btn' : 'text-sub hover:text-main'}">Dark</button>
+                    <button type="button" data-wiz-mode="light" class="px-3 py-1 rounded-lg text-[11px] font-semibold transition-all ${curMode === 'light' ? 'accent-btn' : 'text-sub hover:text-main'}">Light</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${swatches}</div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--border-subtle)]">
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-pill">
+                  <span class="text-xs font-semibold text-main">Density</span>
+                  <div class="inline-flex rounded-lg p-0.5 bg-[var(--bg-base)]/60 border border-[var(--border-subtle)]">
+                    <button type="button" data-wiz-density="cozy" class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${curDensity === 'cozy' ? 'accent-btn' : 'text-sub'}">Cozy</button>
+                    <button type="button" data-wiz-density="compact" class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${curDensity === 'compact' ? 'accent-btn' : 'text-sub'}">Compact</button>
+                  </div>
+                </div>
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-pill cursor-pointer">
+                  <span class="text-xs font-semibold text-main">Dot-field canvas</span>
+                  <input id="wizardToggle3d" type="checkbox" ${state.settings.enable3d !== false ? 'checked' : ''} class="w-4 h-4 accent-[var(--accent-1)] rounded" />
+                </label>
+              </div>
+            </div>
+          `;
+        } else if (wizardStep === 1) {
+          const presetBtns = Object.entries(WIZARD_TARGET_PRESETS).map(([k, p]) => `
+            <button type="button" data-wiz-preset="${k}" class="p-2.5 rounded-xl surface-pill border border-[var(--border-subtle)] hover:border-[var(--accent-1)] text-left transition-all tap-spring">
+              <div class="text-xs font-semibold text-main">${p.label}</div>
+              <div class="text-[10px] text-mute tabular-nums mt-0.5">${p.sub}</div>
+            </button>
+          `).join('');
+          bodyEl.innerHTML = `
+            <div class="space-y-4">
+              <div>
+                <div class="text-[11px] font-semibold text-sub mb-2">Pick a starting preset (or tweak below)</div>
+                <div class="grid grid-cols-3 gap-2">${presetBtns}</div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="wizardSleepGoal" class="block text-xs text-sub mb-1">Sleep target (hours)</label>
+                  <input id="wizardSleepGoal" type="number" step="0.5" min="4" max="12" value="${state.settings.sleepGoal || 8}" class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main tabular-nums focus:outline-none focus:border-[var(--accent-1)]" />
+                </div>
+                <div>
+                  <label for="wizardMoveGoal" class="block text-xs text-sub mb-1">Workout / Move (min)</label>
+                  <input id="wizardMoveGoal" type="number" step="5" min="5" max="240" value="${state.settings.moveGoal || 30}" class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main tabular-nums focus:outline-none focus:border-[var(--accent-1)]" />
+                </div>
+                <div>
+                  <label for="wizardReadGoal" class="block text-xs text-sub mb-1">Reading (pages/day)</label>
+                  <input id="wizardReadGoal" type="number" step="5" min="1" max="200" value="${state.settings.readGoal || 20}" class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main tabular-nums focus:outline-none focus:border-[var(--accent-1)]" />
+                </div>
+                <div>
+                  <label for="wizardStepsGoal" class="block text-xs text-sub mb-1">Daily Steps</label>
+                  <input id="wizardStepsGoal" type="number" step="1000" min="1000" max="50000" value="${state.settings.stepsGoal || 10000}" class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main tabular-nums focus:outline-none focus:border-[var(--accent-1)]" />
+                </div>
+                <div>
+                  <label for="wizardWaterGoal" class="block text-xs text-sub mb-1">Water (L/day) · <span class="text-mute">+${formatWaterStep(getWaterStepL(wg))} tap</span></label>
+                  <input id="wizardWaterGoal" type="number" step="0.5" min="0.5" max="12" value="${wg}" class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main tabular-nums focus:outline-none focus:border-[var(--accent-1)]" />
+                </div>
+                <div>
+                  <label for="wizardCurrentBook" class="block text-xs text-sub mb-1">Current Book</label>
+                  <input id="wizardCurrentBook" type="text" maxlength="48" value="${escapeHtml(state.settings.currentBook || '')}" placeholder="e.g. Atomic Habits" class="w-full surface-pill rounded-xl px-3 py-2 text-sm text-main focus:outline-none focus:border-[var(--accent-1)]" />
+                </div>
+              </div>
+              <div class="text-[11px] text-mute bg-[var(--bg-surface)]/70 border border-[var(--border-subtle)] rounded-xl px-3 py-2">
+                These numbers drive your Today cards, water bar, Personal Brief advice, and auto-checked habits automatically.
+              </div>
+            </div>
+          `;
+        } else if (wizardStep === 2) {
+          const habits = Array.isArray(state.habits) ? state.habits : [];
+          const existingLinks = new Set(habits.map(h => resolveHabitLink(h)));
+          const existingNames = new Set(habits.map(h => String(h.name || '').toLowerCase().trim()));
+          const rowsHtml = habits.length === 0
+            ? `<div class="text-xs text-mute text-center py-4 border border-dashed border-[var(--border-subtle)] rounded-xl">No habits yet — tap a suggestion or add one below.</div>`
+            : habits.map((h, i) => {
+                const eff = resolveHabitLink(h);
+                const opts = WIZARD_LINK_OPTIONS.map(o => `<option value="${o.val}" ${(h.autoLink || '') === o.val ? 'selected' : ''}>${o.label}</option>`).join('');
+                return `
+                  <div class="flex items-center gap-2 p-2 rounded-xl surface-pill border border-[var(--border-subtle)]">
+                    <input type="text" data-wiz-habit-name="${i}" value="${escapeHtml(h.name || '')}" maxlength="40" class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-medium text-main focus:outline-none px-1.5" />
+                    <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${eff !== 'manual' ? 'bg-[var(--accent-soft)] text-[var(--accent-1)]' : 'bg-[var(--bg-base)]/60 text-mute'}">
+                      ${eff !== 'manual' ? `Auto · ${WIZARD_LINK_LABEL[eff] || eff}` : 'Manual'}
+                    </span>
+                    <select data-wiz-habit-link="${i}" aria-label="Habit auto-link" class="rounded-lg px-1.5 py-1 text-[11px] text-main bg-[var(--bg-surface)] border border-[var(--border-subtle)] shrink-0">${opts}</select>
+                    <button type="button" data-wiz-habit-del="${i}" class="p-1 text-mute hover:text-rose-500 shrink-0" aria-label="Remove habit">
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                  </div>`;
+              }).join('');
+
+          const chipsHtml = WIZARD_HABIT_SUGGESTIONS
+            .filter(s => !existingNames.has(s.name.toLowerCase()) && (s.autoLink === 'manual' || !existingLinks.has(s.autoLink)))
+            .map((s, idx) => `<button type="button" data-wiz-habit-add-sug="${escapeHtml(s.name)}" data-wiz-habit-sug-link="${s.autoLink}" class="surface-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-main hover:border-[var(--accent-1)] transition-all tap-spring">+ ${escapeHtml(s.name)} <span class="text-mute">(${s.tag})</span></button>`)
+            .join('');
+
+          bodyEl.innerHTML = `
+            <div class="space-y-3.5">
+              <div class="text-[11px] text-sub">
+                Link a habit to a daily target or Fitbit metric so it <span class="text-main font-semibold">checks itself off automatically</span> — no double-logging needed.
+              </div>
+              <div class="space-y-2">${rowsHtml}</div>
+              ${chipsHtml ? `<div class="space-y-1.5"><div class="text-[10px] font-mono uppercase tracking-wider text-mute">Quick Add</div><div class="flex flex-wrap gap-1.5">${chipsHtml}</div></div>` : ''}
+              <form id="wizardAddHabitForm" class="flex flex-wrap sm:flex-nowrap gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                <input id="wizardNewHabitInput" type="text" maxlength="40" placeholder="Custom habit (e.g. Meditate 10m)" class="flex-1 min-w-[140px] surface-pill rounded-xl px-3 py-2 text-xs sm:text-sm text-main focus:outline-none focus:border-[var(--accent-1)]" />
+                <select id="wizardNewHabitLink" class="surface-pill rounded-xl px-2 py-2 text-xs text-main bg-[var(--bg-surface)]">
+                  ${WIZARD_LINK_OPTIONS.map(o => `<option value="${o.val}">${o.label}</option>`).join('')}
+                </select>
+                <button type="submit" class="accent-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 tap-spring">Add</button>
+              </form>
+            </div>
+          `;
+        } else if (wizardStep === 3) {
+          const pillars = Array.isArray(state.pillars) ? state.pillars : [];
+          const existingTitles = new Set(pillars.map(p => String(p.title || '').toUpperCase().trim()));
+          const pRows = pillars.map((p, i) => {
+            const pc = PILLAR_COLORS.find(c => c.id === p.color) || PILLAR_COLORS[0];
+            const firstGoal = (p.goals && p.goals[0]) ? p.goals[0].text : '';
+            return `
+              <div class="p-2.5 rounded-xl surface-pill border border-[var(--border-subtle)] space-y-2">
+                <div class="flex items-center gap-2">
+                  <button type="button" data-wiz-pillar-color="${i}" title="Tap to change color" class="w-4 h-4 rounded-full shrink-0 border border-white/25 tap-spring" style="background:${pc.hex};"></button>
+                  <input type="text" data-wiz-pillar-title="${i}" value="${escapeHtml(p.title || '')}" maxlength="32" class="flex-1 min-w-0 bg-transparent text-xs font-bold uppercase tracking-wide text-main focus:outline-none" />
+                  ${pillars.length > 1 ? `<button type="button" data-wiz-pillar-del="${i}" class="p-1 text-mute hover:text-rose-500 shrink-0" aria-label="Remove pillar"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>` : ''}
+                </div>
+                <input type="text" data-wiz-pillar-goal="${i}" value="${escapeHtml(firstGoal)}" maxlength="72" placeholder="Top Q1 resolution for this pillar..." class="w-full rounded-lg px-2.5 py-1.5 text-xs text-sub bg-[var(--bg-base)]/50 border border-[var(--border-subtle)] focus:outline-none focus:border-[var(--accent-1)] focus:text-main" />
+              </div>`;
+          }).join('');
+
+          const pChips = WIZARD_PILLAR_SUGGESTIONS
+            .filter(s => !existingTitles.has(s.title))
+            .map(s => `<button type="button" data-wiz-pillar-add-sug="${escapeHtml(s.title)}" data-wiz-pillar-sug-color="${s.color}" data-wiz-pillar-sug-goal="${escapeHtml(s.goal)}" class="surface-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-main hover:border-[var(--accent-1)] transition-all tap-spring">+ ${escapeHtml(s.title)}</button>`)
+            .join('');
+
+          bodyEl.innerHTML = `
+            <div class="space-y-3.5">
+              <div class="text-[11px] text-sub">
+                Pick the big areas you care about in 2027 and jot one Q1 goal per pillar. Tap a color dot to restyle it.
+              </div>
+              <div class="space-y-2">${pRows}</div>
+              ${pChips ? `<div class="space-y-1.5"><div class="text-[10px] font-mono uppercase tracking-wider text-mute">Quick Add Pillar</div><div class="flex flex-wrap gap-1.5">${pChips}</div></div>` : ''}
+              <form id="wizardAddPillarForm" class="flex gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                <input id="wizardNewPillarInput" type="text" maxlength="32" placeholder="Add custom pillar (e.g. Music)" class="flex-1 min-w-0 surface-pill rounded-xl px-3 py-2 text-xs sm:text-sm text-main focus:outline-none focus:border-[var(--accent-1)]" />
+                <button type="submit" class="accent-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 tap-spring">Add</button>
+              </form>
+            </div>
+          `;
+        } else {
+          const acc = state.account || {};
+          const themeObj = THEMES.find(t => t.id === curTheme) || THEMES[0];
+          const habits = Array.isArray(state.habits) ? state.habits : [];
+          const autoCount = habits.filter(h => resolveHabitLink(h) !== 'manual').length;
+          const pillars = Array.isArray(state.pillars) ? state.pillars : [];
+          const curYr = new Date().getFullYear();
+          const recapYr = curYr >= 2027 ? curYr - 1 : curYr;
+          const importedMap = state.settings.importedYears || {};
+
+          bodyEl.innerHTML = `
+            <div class="space-y-3.5">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-wiz-goto="0" class="p-2.5 rounded-xl surface-pill border border-[var(--border-subtle)] hover:border-[var(--accent-1)] text-left transition-all">
+                  <div class="text-[10px] font-mono uppercase text-mute">Look &amp; Name</div>
+                  <div class="text-xs font-semibold text-main truncate mt-0.5">${escapeHtml(state.settings.ownerName || 'Default')} · ${themeObj.label}</div>
+                </button>
+                <button type="button" data-wiz-goto="1" class="p-2.5 rounded-xl surface-pill border border-[var(--border-subtle)] hover:border-[var(--accent-1)] text-left transition-all">
+                  <div class="text-[10px] font-mono uppercase text-mute">Daily Targets</div>
+                  <div class="text-xs font-semibold text-main truncate mt-0.5">${state.settings.sleepGoal || 8}h · ${state.settings.moveGoal || 30}m · ${formatL(wg)}</div>
+                </button>
+                <button type="button" data-wiz-goto="2" class="p-2.5 rounded-xl surface-pill border border-[var(--border-subtle)] hover:border-[var(--accent-1)] text-left transition-all">
+                  <div class="text-[10px] font-mono uppercase text-mute">Habits</div>
+                  <div class="text-xs font-semibold text-main truncate mt-0.5">${habits.length} total · ${autoCount} auto-linked</div>
+                </button>
+                <button type="button" data-wiz-goto="3" class="p-2.5 rounded-xl surface-pill border border-[var(--border-subtle)] hover:border-[var(--accent-1)] text-left transition-all">
+                  <div class="text-[10px] font-mono uppercase text-mute">2027 Pillars</div>
+                  <div class="text-xs font-semibold text-main truncate mt-0.5">${pillars.length} active pillars</div>
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl border ${acc.signedIn ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-[var(--border-subtle)] surface-pill'} flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-main">Google Account &amp; Cloud Sync</div>
+                  <div class="text-[11px] text-sub truncate">${acc.signedIn ? `Connected · ${escapeHtml(acc.email || 'Synced')}` : 'Sign in to back up across devices & link Fitbit Air'}</div>
+                </div>
+                <button type="button" id="btnWizOpenAccount" class="${acc.signedIn ? 'surface-pill text-main' : 'accent-btn'} px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 tap-spring">${acc.signedIn ? 'Manage' : 'Sign In'}</button>
+              </div>
+
+              <div class="p-3.5 rounded-xl surface-pill border border-[var(--border-subtle)] space-y-2.5">
+                <div>
+                  <div class="text-xs font-bold text-main">Fitbit Air &amp; History Import</div>
+                  <div class="text-[11px] text-sub">${acc.signedIn ? 'Pull your real sleep, steps, workouts, HRV & past year recap.' : 'Sign in with Google above first to enable health sync.'}</div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btnWizSyncToday" class="surface-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-main hover:border-[var(--accent-1)] tap-spring">Sync Today</button>
+                  <button type="button" id="btnWizSync45" class="surface-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-main hover:border-[var(--accent-1)] tap-spring">45-Day Baseline</button>
+                  <button type="button" id="btnWizImportYear" class="surface-pill px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--accent-1)] border-[var(--accent-1)]/40 hover:border-[var(--accent-1)] tap-spring">${importedMap[String(recapYr)] ? `Re-import ${recapYr}` : `Import ${recapYr} Recap`}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      function openSetupWizard(startStep = 0) {
+        wizardStep = Math.max(0, Math.min(WIZARD_STEPS.length - 1, Number(startStep) || 0));
+        document.getElementById('modalSettings')?.classList.add('hidden');
+        renderWizard();
+        document.getElementById('modalSetupWizard')?.classList.remove('hidden');
+      }
+
+      function closeSetupWizard(markCompleted = false) {
+        wizardCommitCurrentInputs();
+        if (markCompleted) {
+          state.settings.setupWizardCompleted = true;
+        }
+        syncAutoHabits(selectedDate);
+        saveState();
+        applyTheme();
+        vitalityCore.init();
+        document.getElementById('modalSetupWizard')?.classList.add('hidden');
+        renderAll();
+      }
+
+      document.getElementById('btnOpenSetupWizard')?.addEventListener('click', () => openSetupWizard(0));
+      document.getElementById('btnCloseWizard')?.addEventListener('click', () => closeSetupWizard(false));
+      document.getElementById('btnWizardBack')?.addEventListener('click', () => {
+        wizardCommitCurrentInputs();
+        if (wizardStep === 0) {
+          closeSetupWizard(false);
+        } else {
+          wizardStep--;
+          renderWizard();
+        }
+      });
+      document.getElementById('btnWizardNext')?.addEventListener('click', () => {
+        wizardCommitCurrentInputs();
+        saveState();
+        if (wizardStep >= WIZARD_STEPS.length - 1) {
+          closeSetupWizard(true);
+          showToast('Setup Complete', 'Your targets, habits, and look are live.');
+        } else {
+          wizardStep++;
+          renderWizard();
+        }
+      });
+
+      document.getElementById('modalSetupWizard')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modalSetupWizard') { closeSetupWizard(false); return; }
+        const gotoBtn = e.target.closest('[data-wiz-goto]');
+        if (gotoBtn) {
+          wizardCommitCurrentInputs();
+          wizardStep = Number(gotoBtn.dataset.wizGoto) || 0;
+          renderWizard();
+          return;
+        }
+        const thBtn = e.target.closest('[data-wiz-theme]');
+        if (thBtn) {
+          state.settings.theme = normalizeThemeId(thBtn.dataset.wizTheme);
+          haptic(6); saveState(); wizardLiveRefreshChrome(); renderWizard(); return;
+        }
+        const modeBtn = e.target.closest('[data-wiz-mode]');
+        if (modeBtn) {
+          const nextMode = modeBtn.dataset.wizMode === 'light' ? 'light' : 'dark';
+          if ((state.settings.mode || 'dark') !== nextMode) {
+            state.settings.mode = nextMode;
+            haptic(6); saveState(); wizardLiveRefreshChrome(); renderWizard();
+          }
+          return;
+        }
+        const denBtn = e.target.closest('[data-wiz-density]');
+        if (denBtn) {
+          state.settings.density = denBtn.dataset.wizDensity === 'compact' ? 'compact' : 'cozy';
+          saveState(); applyTheme(); renderWizard(); return;
+        }
+        const preBtn = e.target.closest('[data-wiz-preset]');
+        if (preBtn) {
+          const p = WIZARD_TARGET_PRESETS[preBtn.dataset.wizPreset];
+          if (p) {
+            state.settings.sleepGoal = p.sleepGoal;
+            state.settings.moveGoal = p.moveGoal;
+            state.settings.readGoal = p.readGoal;
+            state.settings.stepsGoal = p.stepsGoal;
+            state.settings.waterGoal = p.waterGoal;
+            saveState(); haptic(6); renderWizard();
+            showToast(`${p.label} Targets Applied`, 'Feel free to fine-tune any number.');
+          }
+          return;
+        }
+        const hDel = e.target.closest('[data-wiz-habit-del]');
+        if (hDel) {
+          const idx = Number(hDel.dataset.wizHabitDel);
+          if (Array.isArray(state.habits) && idx >= 0 && idx < state.habits.length) {
+            state.habits.splice(idx, 1); saveState(); renderWizard();
+          }
+          return;
+        }
+        const hSug = e.target.closest('[data-wiz-habit-add-sug]');
+        if (hSug) {
+          state.habits = Array.isArray(state.habits) ? state.habits : [];
+          state.habits.push({
+            id: 'h_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+            name: hSug.dataset.wizHabitAddSug,
+            autoLink: hSug.dataset.wizHabitSugLink || ''
+          });
+          haptic(6); saveState(); renderWizard(); return;
+        }
+        const pCol = e.target.closest('[data-wiz-pillar-color]');
+        if (pCol) {
+          const idx = Number(pCol.dataset.wizPillarColor);
+          const p = state.pillars?.[idx];
+          if (p) {
+            const curI = PILLAR_COLORS.findIndex(c => c.id === p.color);
+            p.color = PILLAR_COLORS[(curI + 1) % PILLAR_COLORS.length].id;
+            saveState(); renderWizard();
+          }
+          return;
+        }
+        const pDel = e.target.closest('[data-wiz-pillar-del]');
+        if (pDel) {
+          const idx = Number(pDel.dataset.wizPillarDel);
+          if (Array.isArray(state.pillars) && state.pillars.length > 1 && idx >= 0 && idx < state.pillars.length) {
+            state.pillars.splice(idx, 1);
+            if (!state.pillars.some(x => x.id === selectedPillarId)) selectedPillarId = state.pillars[0].id;
+            saveState(); renderWizard();
+          }
+          return;
+        }
+        const pSug = e.target.closest('[data-wiz-pillar-add-sug]');
+        if (pSug) {
+          state.pillars = Array.isArray(state.pillars) ? state.pillars : [];
+          const newP = {
+            id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+            title: pSug.dataset.wizPillarAddSug,
+            color: pSug.dataset.wizPillarSugColor || 'coral',
+            vision: '',
+            goals: pSug.dataset.wizPillarSugGoal ? [{ id: 'g_' + Date.now(), text: pSug.dataset.wizPillarSugGoal, quarter: 'Q1', done: false }] : []
+          };
+          state.pillars.push(newP);
+          if (!selectedPillarId) selectedPillarId = newP.id;
+          haptic(6); saveState(); renderWizard(); return;
+        }
+        if (e.target.closest('#btnWizOpenAccount')) {
+          closeSetupWizard(false);
+          openAccountModal();
+          return;
+        }
+        if (e.target.closest('#btnWizSyncToday')) {
+          if (!isCloudSignedIn) { closeSetupWizard(false); openAccountModal(); showToast('Sign In Needed', 'Sign in with Google to sync Fitbit Air.'); return; }
+          pullFitbitFromServer(selectedDate, false);
+          return;
+        }
+        if (e.target.closest('#btnWizSync45')) {
+          if (!isCloudSignedIn) { closeSetupWizard(false); openAccountModal(); showToast('Sign In Needed', 'Sign in with Google to pull 45-day baselines.'); return; }
+          pullFitbitHistory(45, false);
+          return;
+        }
+        if (e.target.closest('#btnWizImportYear')) {
+          if (!isCloudSignedIn) { closeSetupWizard(false); openAccountModal(); showToast('Sign In Needed', 'Sign in with Google to import your full year.'); return; }
+          const curYr = new Date().getFullYear();
+          const recapYr = curYr >= 2027 ? curYr - 1 : curYr;
+          selectedYear = recapYr;
+          closeSetupWizard(true);
+          activeTab = 'year';
+          renderAll();
+          pullFullYearHistory(recapYr);
+          return;
+        }
+      });
+
+      document.getElementById('modalSetupWizard')?.addEventListener('change', (e) => {
+        if (e.target.id === 'wizardToggle3d') {
+          state.settings.enable3d = e.target.checked;
+          saveState(); vitalityCore.init(); return;
+        }
+        const hLink = e.target.closest('[data-wiz-habit-link]');
+        if (hLink) {
+          const idx = Number(hLink.dataset.wizHabitLink);
+          if (state.habits?.[idx]) {
+            state.habits[idx].autoLink = hLink.value;
+            saveState(); renderWizard();
+          }
+          return;
+        }
+      });
+
+      document.getElementById('modalSetupWizard')?.addEventListener('input', (e) => {
+        if (e.target.id === 'wizardOwnerName') {
+          state.settings.ownerName = e.target.value.trim();
+          renderHeader();
+          return;
+        }
+        const hName = e.target.closest('[data-wiz-habit-name]');
+        if (hName) {
+          const idx = Number(hName.dataset.wizHabitName);
+          if (state.habits?.[idx]) state.habits[idx].name = hName.value;
+          return;
+        }
+        const pTitle = e.target.closest('[data-wiz-pillar-title]');
+        if (pTitle) {
+          const idx = Number(pTitle.dataset.wizPillarTitle);
+          if (state.pillars?.[idx]) state.pillars[idx].title = pTitle.value.trim() || state.pillars[idx].title;
+          return;
+        }
+        const pGoal = e.target.closest('[data-wiz-pillar-goal]');
+        if (pGoal) {
+          const idx = Number(pGoal.dataset.wizPillarGoal);
+          const p = state.pillars?.[idx];
+          if (p) {
+            p.goals = Array.isArray(p.goals) ? p.goals : [];
+            if (p.goals[0]) {
+              p.goals[0].text = pGoal.value;
+            } else if (pGoal.value.trim()) {
+              p.goals.push({ id: 'g_' + Date.now(), text: pGoal.value.trim(), quarter: 'Q1', done: false });
+            }
+          }
+        }
+      });
+
+      document.getElementById('modalSetupWizard')?.addEventListener('submit', (e) => {
+        if (e.target.id === 'wizardAddHabitForm') {
+          e.preventDefault();
+          const inp = document.getElementById('wizardNewHabitInput');
+          const sel = document.getElementById('wizardNewHabitLink');
+          const val = (inp?.value || '').trim();
+          if (!val) return;
+          state.habits = Array.isArray(state.habits) ? state.habits : [];
+          state.habits.push({ id: 'h_' + Date.now(), name: val, autoLink: sel?.value || '' });
+          haptic(6); saveState(); renderWizard(); return;
+        }
+        if (e.target.id === 'wizardAddPillarForm') {
+          e.preventDefault();
+          const inp = document.getElementById('wizardNewPillarInput');
+          const val = (inp?.value || '').trim().toUpperCase();
+          if (!val) return;
+          state.pillars = Array.isArray(state.pillars) ? state.pillars : [];
+          const nextCol = PILLAR_COLORS[state.pillars.length % PILLAR_COLORS.length].id;
+          const newP = { id: 'p_' + Date.now(), title: val, color: nextCol, vision: '', goals: [] };
+          state.pillars.push(newP);
+          if (!selectedPillarId) selectedPillarId = newP.id;
+          haptic(6); saveState(); renderWizard(); return;
+        }
+      });
 
       // Boot + Cloud Session Hydrate
       renderAll();
